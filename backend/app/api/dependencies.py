@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts import find_user_by_token
 from app.api.errors import ApiError
+from app.api.rate_limit import RateLimits, client_key
 from app.db.models import User
 from app.settings import Settings
 
@@ -21,8 +22,19 @@ def get_settings(request: Request) -> Settings:
     return settings
 
 
+def get_rate_limits(request: Request) -> RateLimits:
+    limits: RateLimits = request.app.state.rate_limits
+    return limits
+
+
+def get_client_key(request: Request) -> str:
+    return client_key(request, get_settings(request).client_ip_header)
+
+
 Session = Annotated[AsyncSession, Depends(open_session)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+Limits = Annotated[RateLimits, Depends(get_rate_limits)]
+ClientKey = Annotated[str, Depends(get_client_key)]
 BearerToken = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
 
 

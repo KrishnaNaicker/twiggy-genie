@@ -1,9 +1,12 @@
 import time
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import dataclass
 from ipaddress import IPv6Address, ip_address, ip_network
 
 from fastapi import Request
+
+from app.api.errors import ApiError
 
 WINDOW_SECONDS = 60
 
@@ -17,16 +20,30 @@ class RateLimiter:
         self.window = 0
         self.counts: Counter[str] = Counter()
 
-    def retry_after(self, key: str) -> int | None:
-        """Record a request. Return the seconds to wait if it is over the limit."""
+    def check(self, key: str) -> None:
+        """Record a request and refuse it if the key is over its limit."""
         window, elapsed = divmod(self.clock(), WINDOW_SECONDS)
         if window != self.window:
             self.window = int(window)
             self.counts.clear()
         self.counts[key] += 1
         if self.counts[key] <= self.limit:
-            return None
-        return WINDOW_SECONDS - int(elapsed)
+            return
+        retry_after = WINDOW_SECONDS - int(elapsed)
+        raise ApiError(
+            429,
+            "RATE_LIMITED",
+            f"Too many requests. Try again in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+@dataclass(frozen=True)
+class RateLimits:
+    eval_tokens: RateLimiter
+    signups: RateLimiter
+    logins: RateLimiter
+    logins_per_email: RateLimiter
 
 
 def client_key(request: Request, trusted_header: str | None) -> str:

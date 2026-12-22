@@ -1,10 +1,9 @@
-from fastapi import APIRouter
-from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.accounts import build_user, issue_token
-from app.api.dependencies import AppSettings, CurrentUser, Session
+from app.api.dependencies import AppSettings, ClientKey, CurrentUser, Limits, Session
 from app.api.errors import ApiError
 from app.api.schemas import LoginRequest, ProfileResponse, SignupRequest, TokenResponse
 from app.db.models import User
@@ -13,7 +12,15 @@ from app.security import hash_password, password_matches
 router = APIRouter(prefix="/api")
 
 
-@router.post("/auth/signup", status_code=201)
+def limit_signups(limits: Limits, client: ClientKey) -> None:
+    limits.signups.check(client)
+
+
+def limit_logins(limits: Limits, client: ClientKey) -> None:
+    limits.logins.check(client)
+
+
+@router.post("/auth/signup", status_code=201, dependencies=[Depends(limit_signups)])
 async def signup(body: SignupRequest, session: Session, settings: AppSettings) -> TokenResponse:
     user = build_user(
         name=body.name,
@@ -24,7 +31,7 @@ async def signup(body: SignupRequest, session: Session, settings: AppSettings) -
         address_line=body.address,
     )
     user.email = body.email
-    user.password_hash = await run_in_threadpool(hash_password, body.password)
+    user.password_hash = await hash_password(body.password)
     session.add(user)
     try:
         token = await issue_token(session, user, label="web", days=settings.login_token_days)
@@ -34,11 +41,16 @@ async def signup(body: SignupRequest, session: Session, settings: AppSettings) -
     return TokenResponse(token=token)
 
 
-@router.post("/auth/login")
-async def login(body: LoginRequest, session: Session, settings: AppSettings) -> TokenResponse:
+@router.post("/auth/login", dependencies=[Depends(limit_logins)])
+async def login(
+    body: LoginRequest, session: Session, settings: AppSettings, limits: Limits
+) -> TokenResponse:
+    limits.logins_per_email.check(body.email.lower())
     user = await session.scalar(select(User).where(User.email == body.email))
     stored_hash = user.password_hash if user else None
-    matches = await run_in_threadpool(password_matches, body.password, stored_hash)
+    # Hand the connection back first, or logins queueing to hash would drain the pool.
+    await session.commit()
+    matches = await password_matches(body.password, stored_hash)
     if user is None or not matches:
         raise ApiError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.")
     token = await issue_token(session, user, label="web", days=settings.login_token_days)

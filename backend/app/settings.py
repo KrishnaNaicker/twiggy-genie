@@ -19,5 +19,8 @@ class Settings(BaseSettings):
     login_token_days: int = 7
     eval_token_days: int = 45
     eval_tokens_per_minute: int = 60
+    signups_per_minute: int = 10
+    logins_per_minute: int = 20
+    logins_per_email_per_minute: int = 5
     client_ip_header: str | None = None
     port: int = 8000

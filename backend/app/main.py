@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.api import auth, eval_token, health
 from app.api.errors import install_error_handlers
-from app.api.rate_limit import RateLimiter
+from app.api.rate_limit import RateLimiter, RateLimits
 from app.db.engine import build_engine
 from app.settings import Settings
 
@@ -23,7 +23,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
     app.state.settings = settings
     app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
-    app.state.eval_token_limiter = RateLimiter(settings.eval_tokens_per_minute)
+    app.state.rate_limits = RateLimits(
+        eval_tokens=RateLimiter(settings.eval_tokens_per_minute),
+        signups=RateLimiter(settings.signups_per_minute),
+        logins=RateLimiter(settings.logins_per_minute),
+        logins_per_email=RateLimiter(settings.logins_per_email_per_minute),
+    )
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)

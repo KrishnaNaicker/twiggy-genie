@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
 from app.__main__ import server_config
+from app.api.errors import ApiError
 from app.api.rate_limit import RateLimiter
 from app.main import create_app
 from app.settings import Settings
@@ -136,8 +137,10 @@ def test_the_limit_resets_with_the_next_window() -> None:
     now = 30.0
     limiter = RateLimiter(limit=1, clock=lambda: now)
 
-    assert limiter.retry_after("a") is None
-    assert limiter.retry_after("a") == 30
+    limiter.check("a")
+    with pytest.raises(ApiError) as refusal:
+        limiter.check("a")
+    assert refusal.value.headers == {"Retry-After": "30"}
 
     now = 60.0
-    assert limiter.retry_after("a") is None
+    limiter.check("a")
