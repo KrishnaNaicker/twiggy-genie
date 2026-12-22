@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.api import auth, eval_token, health
+from app.api import auth, eval_token, health, restaurants
 from app.api.errors import install_error_handlers
 from app.api.rate_limit import RateLimiter, RateLimits
 from app.db.engine import build_engine
@@ -33,4 +33,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(eval_token.router)
+    app.include_router(restaurants.router)
     return app

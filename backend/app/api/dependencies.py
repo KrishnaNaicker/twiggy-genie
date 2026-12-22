@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -9,6 +10,7 @@ from app.accounts import find_user_by_token
 from app.api.errors import ApiError
 from app.api.rate_limit import RateLimits, client_key
 from app.db.models import User
+from app.services.context import Context
 from app.settings import Settings
 
 
@@ -51,3 +53,10 @@ async def get_current_user(bearer: BearerToken, session: Session) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_context(session: Session, user: CurrentUser, settings: AppSettings) -> Context:
+    return Context(session=session, user=user, settings=settings, now=datetime.now(UTC))
+
+
+CurrentContext = Annotated[Context, Depends(get_context)]

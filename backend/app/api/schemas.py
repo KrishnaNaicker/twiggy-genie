@@ -1,14 +1,9 @@
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
 from app.domain.cities import find_city
-
-# Postgres text columns can't hold NUL characters.
-ShortText = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=200, pattern=r"^[^\x00]*$"),
-]
+from app.domain.text import ShortText
 
 
 class ProfileInput(BaseModel):

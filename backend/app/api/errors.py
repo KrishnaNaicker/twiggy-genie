@@ -5,6 +5,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.domain.errors import RuleError
+
+RULE_STATUS = {
+    "RESTAURANT_NOT_FOUND": 404,
+    "DISH_NOT_FOUND": 404,
+}
+
 
 class ApiError(Exception):
     def __init__(
@@ -28,6 +35,11 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def handle_api_error(_: Request, error: ApiError) -> JSONResponse:
         return error_response(error)
+
+    @app.exception_handler(RuleError)
+    async def handle_broken_rule(_: Request, error: RuleError) -> JSONResponse:
+        status = RULE_STATUS[error.code]
+        return error_response(ApiError(status, error.code, error.message, details=error.details))
 
     @app.exception_handler(RequestValidationError)
     async def handle_invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:
