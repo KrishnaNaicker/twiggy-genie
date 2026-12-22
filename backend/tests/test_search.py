@@ -293,6 +293,27 @@ async def test_an_unknown_restaurant_name_with_nothing_close_is_empty(client: As
     assert (found["exact_match"], found["results"]) == (False, [])
 
 
+@pytest.mark.parametrize("query", ["Spice Junction 13", "spice junction", "spise junction 13"])
+async def test_a_closed_restaurant_is_reported_as_closed(client: AsyncClient, query: str) -> None:
+    found = await search(client, query=query)
+
+    assert found["results"] == []
+    assert found["empty_reason"].startswith("Spice Junction 13 is closed")
+    assert "include_closed: true" in found["empty_reason"]
+
+
+async def test_include_closed_shows_the_closed_restaurant(client: AsyncClient) -> None:
+    found = await search(client, query="Spice Junction 13", include_closed=True)
+
+    assert [(match["id"], match["is_open"]) for match in found["results"]] == [("R013", False)]
+
+
+async def test_a_closed_restaurant_in_another_city_is_not_mentioned(client: AsyncClient) -> None:
+    found = await search(client, {"city": "Pune"}, query="Spice Junction 13")
+
+    assert "closed" not in found["empty_reason"]
+
+
 async def test_a_food_word_in_a_restaurant_name_is_not_a_match(client: AsyncClient) -> None:
     found = await search(client, {"city": "Mumbai"}, query="biryani")
 

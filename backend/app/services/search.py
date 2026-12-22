@@ -35,6 +35,18 @@ class Match(NamedTuple):
     score: float
 
 
+class ClosedRestaurant(NamedTuple):
+    name: str
+    is_exact: bool
+
+    @property
+    def explanation(self) -> str:
+        return (
+            f"{self.name} is closed and can't take orders. To see its menu anyway, search again"
+            " with include_closed: true."
+        )
+
+
 async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResults:
     if filters.query is not None:
         advice = explain_negative(filters.query)
@@ -45,9 +57,14 @@ async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResu
         if problem is not None:
             return no_results(ctx, filters, problem)
         filters = filters.model_copy(update={"cuisine": cuisine})
+    closed = await find_closed_restaurant(ctx, filters)
+    if closed is not None and closed.is_exact:
+        return no_results(ctx, filters, closed.explanation)
     matches = await find_matches(ctx, filters)
     exact = [match for match in matches if match.score >= EXACT_SCORE]
     relevant = exact or matches
+    if closed is not None and not relevant:
+        return no_results(ctx, filters, closed.explanation)
     safe = [match for match in relevant if match.dish.safe_for_you]
     return SearchResults(
         results=summarise_restaurants(ctx, safe)[: filters.limit],
@@ -88,6 +105,26 @@ async def resolve_cuisine(
     if cuisine is None:
         return None, f"Twiggy has no cuisine called {wanted!r}. {choices}"
     return None, f"No {cuisine} restaurants are available in {city}. {choices}"
+
+
+async def find_closed_restaurant(ctx: Context, filters: SearchFilters) -> ClosedRestaurant | None:
+    """Find the closed restaurant a query names, so it isn't reported as missing."""
+    if filters.query is None or filters.include_closed:
+        return None
+    score = func.similarity(filters.query, Restaurant.name)
+    row = (
+        await ctx.session.execute(
+            select(Restaurant.name, score)
+            .where(
+                Restaurant.city == ctx.user.city,
+                Restaurant.is_open.is_(False),
+                score >= SIMILAR_NAME_SCORE,
+            )
+            .order_by(score.desc())
+            .limit(1)
+        )
+    ).first()
+    return ClosedRestaurant(row[0], is_exact=row[1] >= EXACT_SCORE) if row else None
 
 
 async def find_matches(ctx: Context, filters: SearchFilters) -> list[Match]:
