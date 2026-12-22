@@ -1,0 +1,25 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from app.api import health
+from app.db.engine import build_engine
+from app.settings import Settings
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    engine = build_engine(settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        await engine.dispose()
+
+    app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
+    app.include_router(health.router)
+    return app
