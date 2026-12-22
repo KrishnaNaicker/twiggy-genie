@@ -1,0 +1,152 @@
+from collections import defaultdict
+from itertools import islice
+from typing import NamedTuple
+
+from sqlalchemy import ColumnElement, Select, case, func, literal, select
+
+from app.db.models import Dish, Restaurant
+from app.domain.eta import distance_km
+from app.services.catalogue import describe_dish, listing_notice, travel_to_user
+from app.services.context import Context
+from app.services.views import (
+    BlockedMatch,
+    DishView,
+    RestaurantMatch,
+    SearchFilters,
+    SearchResults,
+)
+
+# pg_trgm scores 1 when every part of the query appears in the name.
+EXACT_SCORE = 1.0
+SIMILAR_SCORE = 0.4
+# Names don't say what a kitchen cooks: "Biryani Express 31" sells desserts. A name therefore only
+# counts when the query resembles all of it, not when they share one word.
+SIMILAR_NAME_SCORE = 0.6
+TOP_MATCHES = 3
+MAX_BLOCKED_MATCHES = 3
+
+
+class Match(NamedTuple):
+    restaurant: Restaurant
+    dish: DishView
+    score: float
+
+
+async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResults:
+    matches = await find_matches(ctx, filters)
+    exact = [match for match in matches if match.score >= EXACT_SCORE]
+    relevant = exact or matches
+    safe = [match for match in relevant if match.dish.safe_for_you]
+    return SearchResults(
+        results=summarise_restaurants(ctx, safe)[: filters.limit],
+        exact_match=bool(exact),
+        applied_filters=describe_filters(ctx, filters),
+        empty_reason=None if safe else explain_empty(ctx, relevant),
+        blocked_matches=[] if safe else describe_blocked(relevant),
+    )
+
+
+async def find_matches(ctx: Context, filters: SearchFilters) -> list[Match]:
+    """Find dishes that pass every filter, best match first, whether or not they are safe."""
+    rows = await ctx.session.execute(matching_dishes(ctx.user.city, filters))
+    travel: dict[str, int] = {}
+    matches = []
+    for dish, restaurant, score in rows:
+        if restaurant.id not in travel:
+            travel[restaurant.id] = travel_to_user(ctx, restaurant)
+        view = describe_dish(ctx, dish, travel[restaurant.id])
+        if filters.max_eta_minutes is None or view.eta_minutes <= filters.max_eta_minutes:
+            matches.append(Match(restaurant, view, score))
+    return sorted(
+        matches, key=lambda match: (-match.score, -match.dish.rating, match.dish.eta_minutes)
+    )
+
+
+def matching_dishes(city: str, filters: SearchFilters) -> Select[Dish, Restaurant, float]:
+    score = relevance(filters.query)
+    conditions = [Restaurant.city == city, score >= SIMILAR_SCORE]
+    if not filters.include_closed:
+        conditions.append(Restaurant.is_open.is_(True))
+    if filters.cuisine is not None:
+        conditions.append(func.lower(Restaurant.cuisine) == filters.cuisine.lower())
+    if filters.min_rating is not None:
+        conditions.append(Restaurant.rating >= filters.min_rating)
+    if filters.veg:
+        conditions.append(Dish.veg_type == "veg")
+    if filters.max_price is not None:
+        conditions.append(Dish.price <= filters.max_price)
+    if filters.min_spice is not None:
+        conditions.append(Dish.spice_level >= filters.min_spice)
+    if filters.max_spice is not None:
+        conditions.append(Dish.spice_level <= filters.max_spice)
+    return (
+        select(Dish, Restaurant, score)
+        .join(Restaurant, Restaurant.id == Dish.restaurant_id)
+        .where(*conditions)
+        .order_by(Dish.id)
+    )
+
+
+def relevance(query: str | None) -> ColumnElement[float]:
+    if query is None:
+        return literal(EXACT_SCORE)
+    name_score = func.similarity(query, Restaurant.name)
+    return func.greatest(
+        case((name_score >= SIMILAR_NAME_SCORE, name_score), else_=0),
+        func.word_similarity(query, Restaurant.cuisine),
+        func.word_similarity(query, Dish.name),
+    )
+
+
+def summarise_restaurants(ctx: Context, matches: list[Match]) -> list[RestaurantMatch]:
+    by_restaurant: defaultdict[str, list[Match]] = defaultdict(list)
+    for match in matches:
+        by_restaurant[match.restaurant.id].append(match)
+    ranked = sorted(
+        by_restaurant.values(), key=lambda group: (-group[0].score, -group[0].restaurant.rating)
+    )
+    return [summarise_restaurant(ctx, group) for group in ranked]
+
+
+def summarise_restaurant(ctx: Context, matches: list[Match]) -> RestaurantMatch:
+    restaurant = matches[0].restaurant
+    return RestaurantMatch(
+        id=restaurant.id,
+        name=restaurant.name,
+        cuisine=restaurant.cuisine,
+        rating=restaurant.rating,
+        is_open=restaurant.is_open,
+        open_hours=restaurant.open_hours,
+        description=restaurant.description,
+        notice=listing_notice(restaurant),
+        distance_km=round(distance_km(restaurant, ctx.user), 1),
+        best_eta_minutes=min(match.dish.eta_minutes for match in matches),
+        safe_dish_count=len(matches),
+        top_matches=[match.dish for match in matches[:TOP_MATCHES]],
+    )
+
+
+def describe_filters(ctx: Context, filters: SearchFilters) -> dict[str, object]:
+    return filters.model_dump(exclude_defaults=True) | {
+        "city": ctx.user.city,
+        "diet": ctx.user.diet,
+        "allergens": ctx.user.allergens + ctx.user.custom_allergens,
+    }
+
+
+def explain_empty(ctx: Context, blocked: list[Match]) -> str:
+    if blocked:
+        return "Dishes matched, but every one conflicts with the user's allergies or diet."
+    return f"Nothing in {ctx.user.city} matches. Try another search or fewer filters."
+
+
+def describe_blocked(matches: list[Match]) -> list[BlockedMatch]:
+    """Name what was held back so it can be explained, without ids that could be ordered."""
+    held_back = dict.fromkeys(
+        (match.dish.name, match.restaurant.name, " ".join(match.dish.blocked_reasons))
+        for match in matches
+    )
+    return [
+        BlockedMatch(dish_name=dish, restaurant_name=restaurant, reason=reason)
+        for dish, restaurant, reason in islice(held_back, MAX_BLOCKED_MATCHES)
+    ]

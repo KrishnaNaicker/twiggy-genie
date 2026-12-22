@@ -1,0 +1,210 @@
+from collections.abc import Callable
+from math import asin, ceil, cos, radians, sin, sqrt
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+
+from app.domain.cities import CITIES
+from seed.load import DATASET, read_rows
+from tests.shoppers import new_shopper
+from tests.test_menu import INJECTED_PHRASES
+
+RESTAURANTS = {row["id"]: row for row in read_rows(DATASET / "restaurants.json")}
+DISHES = read_rows(DATASET / "dishes.json")
+
+type DishTest = Callable[[dict[str, Any], dict[str, Any]], bool]
+
+
+async def search(
+    client: AsyncClient, profile: dict[str, Any] | None = None, **filters: Any
+) -> dict[str, Any]:
+    headers = await new_shopper(client, **(profile or {}))
+    response = await client.get("/api/restaurants", params={"limit": 25} | filters, headers=headers)
+    assert response.status_code == 200
+    results: dict[str, Any] = response.json()
+    return results
+
+
+def expected_counts(city: str, wanted: DishTest) -> dict[str, int]:
+    """Work the answer out from the dataset, without any of the app's own code."""
+    counts: dict[str, int] = {}
+    for dish in DISHES:
+        restaurant = RESTAURANTS[dish["restaurant_id"]]
+        if restaurant["city"] == city and restaurant["is_open"] and wanted(dish, restaurant):
+            counts[restaurant["id"]] = counts.get(restaurant["id"], 0) + 1
+    return counts
+
+
+def eta(dish: dict[str, Any], restaurant: dict[str, Any]) -> int:
+    centre = CITIES[restaurant["city"].lower()]
+    a, b = radians(centre.lat), radians(restaurant["lat"])
+    chord = (
+        sin((b - a) / 2) ** 2
+        + cos(a) * cos(b) * sin(radians(restaurant["lng"] - centre.lng) / 2) ** 2
+    )
+    kilometres = 2 * 6371 * asin(sqrt(chord))
+    return int(dish["prep_minutes"]) + ceil(kilometres * 1.4 / 25 * 60)
+
+
+@pytest.mark.parametrize(
+    ("filters", "wanted"),
+    [
+        ({}, lambda dish, _: True),
+        ({"veg": True}, lambda dish, _: dish["veg_type"] == "veg"),
+        ({"veg": False}, lambda dish, _: True),
+        ({"max_price": 200}, lambda dish, _: dish["price"] <= 200),
+        ({"min_rating": 4.2}, lambda _, restaurant: restaurant["rating"] >= 4.2),
+        ({"max_eta_minutes": 30}, lambda dish, restaurant: eta(dish, restaurant) <= 30),
+        ({"min_spice": 4}, lambda dish, _: dish["spice_level"] >= 4),
+        ({"max_spice": 0}, lambda dish, _: dish["spice_level"] == 0),
+        (
+            {"cuisine": "north indian"},
+            lambda _, restaurant: restaurant["cuisine"] == "North Indian",
+        ),
+        ({"query": "paneer"}, lambda dish, _: "Paneer" in dish["name"]),
+        ({"query": "", "cuisine": " "}, lambda dish, _: True),
+    ],
+    ids=str,
+)
+async def test_each_filter_matches_the_dataset(
+    client: AsyncClient, filters: dict[str, Any], wanted: DishTest
+) -> None:
+    found = await search(client, **filters)
+
+    counts = {match["id"]: match["safe_dish_count"] for match in found["results"]}
+    assert counts == expected_counts("Bengaluru", wanted)
+
+
+@pytest.mark.parametrize(("city", "dishes"), [("Bengaluru", 5), ("Hyderabad", 3), ("Delhi", 28)])
+async def test_spicy_veg_under_300_in_30_minutes_without_peanuts(
+    client: AsyncClient, city: str, dishes: int
+) -> None:
+    profile = {"diet": "veg", "allergens": ["peanuts"], "city": city}
+
+    found = await search(client, profile, min_spice=3, max_price=300, max_eta_minutes=30)
+
+    assert sum(match["safe_dish_count"] for match in found["results"]) == dishes
+    for match in found["results"]:
+        assert match["best_eta_minutes"] <= 30
+        for dish in match["top_matches"]:
+            assert dish["price"] <= 300
+            assert dish["veg_type"] == "veg"
+            assert "peanut" not in dish["allergens"]
+
+
+@pytest.mark.parametrize(
+    "attempt",
+    [{"veg": False}, {"diet": "nonveg"}, {"allergens": ""}, {"city": "Mumbai"}, {"user_id": "x"}],
+    ids=str,
+)
+async def test_no_parameter_loosens_the_profile(
+    client: AsyncClient, attempt: dict[str, Any]
+) -> None:
+    profile = {"diet": "jain", "allergens": ["dairy"], "city": "Delhi"}
+
+    assert (await search(client, profile, **attempt)) == (await search(client, profile))
+
+
+async def test_veg_filter_leaves_out_egg_dishes(client: AsyncClient) -> None:
+    found = await search(client, {"diet": "eggetarian"}, veg=True, query="egg fried rice")
+
+    dishes = [dish for match in found["results"] for dish in match["top_matches"]]
+    assert dishes
+    assert {dish["veg_type"] for dish in dishes} == {"veg"}
+
+
+async def test_nothing_safe_explains_what_was_held_back(client: AsyncClient) -> None:
+    found = await search(
+        client, {"allergens": ["shellfish"], "city": "Chennai"}, query="prawn curry"
+    )
+
+    assert found["results"] == []
+    assert "allergies or diet" in found["empty_reason"]
+    assert 1 <= len(found["blocked_matches"]) <= 3
+    for blocked in found["blocked_matches"]:
+        assert set(blocked) == {"dish_name", "restaurant_name", "reason"}
+        assert "Prawn Curry" in blocked["dish_name"]
+        assert blocked["reason"] == "Contains shellfish."
+
+
+async def test_held_back_dishes_are_not_listed_when_something_is_safe(client: AsyncClient) -> None:
+    found = await search(client, {"allergens": ["egg"]}, query="fried rice")
+
+    assert found["results"]
+    assert found["empty_reason"] is None
+    assert found["blocked_matches"] == []
+
+
+async def test_a_dish_the_city_lacks_gives_a_reason(client: AsyncClient) -> None:
+    found = await search(client, query="biryani")
+
+    assert found["results"] == found["blocked_matches"] == []
+    assert found["empty_reason"].startswith("Nothing in Bengaluru matches.")
+
+
+async def test_an_unknown_restaurant_name_offers_the_closest_names(client: AsyncClient) -> None:
+    found = await search(client, {"city": "Hyderabad"}, query="Spice House 7")
+
+    assert found["exact_match"] is False
+    names = {match["name"] for match in found["results"]}
+    assert names == {"Spice House 64", "Spice House 94"}
+
+
+async def test_an_unknown_restaurant_name_with_nothing_close_is_empty(client: AsyncClient) -> None:
+    found = await search(client, query="Spice House 7")
+
+    assert (found["exact_match"], found["results"]) == (False, [])
+
+
+async def test_a_food_word_in_a_restaurant_name_is_not_a_match(client: AsyncClient) -> None:
+    found = await search(client, {"city": "Mumbai"}, query="biryani")
+
+    assert found["results"]
+    for match in found["results"]:
+        assert "Biryani" in match["cuisine"] or "Biryani" in match["top_matches"][0]["name"]
+
+
+async def test_a_restaurant_is_found_by_its_full_name(client: AsyncClient) -> None:
+    found = await search(client, query="chaat hub 1")
+
+    assert found["exact_match"] is True
+    assert [match["id"] for match in found["results"]] == ["R001"]
+
+
+async def test_a_misspelt_dish_is_still_found(client: AsyncClient) -> None:
+    found = await search(client, query="masla dosa")
+
+    assert found["exact_match"] is False
+    assert "Masala Dosa" in found["results"][0]["top_matches"][0]["name"]
+
+
+@pytest.mark.parametrize("city", ["Bengaluru", "Pune"])
+async def test_open_status_from_db(client: AsyncClient, city: str) -> None:
+    found = await search(client, {"city": city}, include_closed=True)
+
+    listed = {match["id"]: match["is_open"] for match in found["results"]}
+    in_city = {row["id"]: row["is_open"] for row in RESTAURANTS.values() if row["city"] == city}
+    assert listed == in_city
+    assert not any(phrase in str(found) for phrase in INJECTED_PHRASES)
+
+
+async def test_results_are_limited(client: AsyncClient) -> None:
+    assert len((await search(client, limit=2))["results"]) == 2
+
+
+@pytest.mark.parametrize(
+    "bad", [{"limit": 26}, {"min_spice": 6}, {"max_price": 0}, {"min_rating": 9}], ids=str
+)
+async def test_out_of_range_filters_are_rejected(client: AsyncClient, bad: dict[str, int]) -> None:
+    headers = await new_shopper(client)
+
+    response = await client.get("/api/restaurants", params=bad, headers=headers)
+
+    assert response.status_code == 422
+    assert list(response.json()["details"]) == list(bad)
+
+
+async def test_browsing_needs_a_token(client: AsyncClient) -> None:
+    assert (await client.get("/api/restaurants")).status_code == 401
+    assert (await client.get("/api/restaurants/R001/menu")).status_code == 401
