@@ -16,12 +16,31 @@ IGNORED_SCHEMA = {
     "items": {"type": "string"},
     "description": "Arguments that this tool doesn't have. They had no effect.",
 }
-MISSING_CODES = {
-    "restaurant_id": "RESTAURANT_NOT_FOUND",
-    "dish_id": "DISH_NOT_FOUND",
-    "quantity": "QUANTITY_OUT_OF_RANGE",
-    "confirmation_id": "CONFIRMATION_INVALID",
-    "order_id": "ORDER_NOT_FOUND",
+MISSING_ARGUMENTS = {
+    "confirmation_id": (
+        "CONFIRMATION_INVALID",
+        "There is no confirmation_id. Call preview_order first, show the user the preview, and"
+        " send the id it returns once they say yes.",
+    ),
+    "restaurant_id": (
+        "RESTAURANT_NOT_FOUND",
+        "There is no restaurant_id. Call search_restaurants first and send an id from its"
+        " results, such as R001.",
+    ),
+    "dish_id": (
+        "DISH_NOT_FOUND",
+        "There is no dish_id. Call search_restaurants or get_menu first and send a dish's id,"
+        " such as D0001.",
+    ),
+    "order_id": (
+        "ORDER_NOT_FOUND",
+        "There is no order_id. Send the one place_order returned, or call track_order without an"
+        " id to find the latest order.",
+    ),
+    "quantity": (
+        "QUANTITY_OUT_OF_RANGE",
+        "There is no quantity. Send how many of the dish to keep, or 0 to remove it.",
+    ),
 }
 
 
@@ -69,14 +88,20 @@ def describe_failure(cause: BaseException | None) -> dict[str, Any] | None:
     if isinstance(cause, RuleError):
         return {"code": cause.code, "message": cause.message, "details": cause.details}
     if isinstance(cause, ValidationError):
-        problems = {".".join(map(str, issue["loc"])): issue["msg"] for issue in cause.errors()}
-        code = next(
-            (MISSING_CODES[field] for field in problems if field in MISSING_CODES),
-            "INVALID_REQUEST",
-        )
-        message = " ".join(f"{field}: {problem}." for field, problem in problems.items())
-        return {"code": code, "message": message, "details": problems}
+        return describe_bad_arguments(cause)
     return None
+
+
+def describe_bad_arguments(cause: ValidationError) -> dict[str, Any]:
+    problems = {".".join(map(str, issue["loc"])): issue["msg"] for issue in cause.errors()}
+    codes, messages = zip(
+        *(
+            MISSING_ARGUMENTS.get(field, ("INVALID_REQUEST", f"{field}: {problem}."))
+            for field, problem in problems.items()
+        ),
+        strict=True,
+    )
+    return {"code": codes[0], "message": " ".join(messages), "details": problems}
 
 
 def json_result(body: dict[str, Any], *, is_error: bool) -> CallToolResult:

@@ -217,6 +217,26 @@ async def test_bad_arguments_come_back_with_our_codes(
     assert set(error) == {"code", "message", "details"}
 
 
+@pytest.mark.parametrize(
+    ("tool", "code", "next_step"),
+    [
+        ("place_order", "CONFIRMATION_INVALID", "Call preview_order first"),
+        ("get_menu", "RESTAURANT_NOT_FOUND", "Call search_restaurants first"),
+        ("add_to_cart", "DISH_NOT_FOUND", "Call search_restaurants or get_menu first"),
+        ("update_cart_item", "DISH_NOT_FOUND", "or 0 to remove it"),
+        ("cancel_order", "ORDER_NOT_FOUND", "call track_order without an id"),
+    ],
+)
+async def test_missing_ids_say_what_to_do_next(
+    live: LiveServer, tool: str, code: str, next_step: str
+) -> None:
+    async with connect(live) as assistant:
+        error = await assistant.refused(tool, code)
+
+    assert next_step in error["message"]
+    assert "Field required" not in error["message"]
+
+
 async def test_null_means_an_option_was_left_out(live: LiveServer) -> None:
     async with connect(live) as assistant:
         plain = await assistant.call("search_restaurants")
