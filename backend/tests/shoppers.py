@@ -12,7 +12,7 @@ type OpenContext = Callable[[dict[str, str]], AbstractAsyncContextManager[Contex
 
 
 def stop_rate_limit_clock(app: FastAPI) -> None:
-    """Keep a new minute from starting mid-test, which would reset the limits by chance."""
+    """Keep time from passing mid-test, which could free up a limit by chance."""
     limits: RateLimits = app.state.rate_limits
     for limiter in (limits.eval_tokens, limits.signups, limits.logins, limits.logins_per_email):
         limiter.clock = lambda: 0.0

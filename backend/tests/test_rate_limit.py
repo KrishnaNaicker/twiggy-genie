@@ -1,4 +1,5 @@
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterable
+from contextlib import suppress
 
 import pytest
 from fastapi import FastAPI
@@ -135,14 +136,75 @@ async def test_addresses_in_one_ipv6_network_share_a_limit(proxied: AsyncClient)
     assert statuses == [200] * LIMIT + [429]
 
 
-def test_the_limit_resets_with_the_next_window() -> None:
-    now = 30.0
-    limiter = RateLimiter(limit=1, clock=lambda: now)
+class ManualClock:
+    def __init__(self) -> None:
+        self.now = 0.0
 
+    def __call__(self) -> float:
+        return self.now
+
+
+def count_allowed(limiter: RateLimiter, clock: ManualClock, times: Iterable[float]) -> int:
+    allowed = 0
+    for clock.now in times:
+        with suppress(ApiError):
+            limiter.check("a")
+            allowed += 1
+    return allowed
+
+
+@pytest.mark.parametrize("start", [0, 30, 55, 57.4, 58, 59.9])
+def test_a_burst_across_the_minute_gets_one_allowance(start: float) -> None:
+    clock = ManualClock()
+    limiter = RateLimiter(limit=20, clock=clock)
+
+    burst = [start + 0.22 * attempt for attempt in range(40)]
+
+    assert count_allowed(limiter, clock, burst) == 20
+
+
+def test_no_sixty_seconds_ever_holds_more_than_the_limit() -> None:
+    clock = ManualClock()
+    limiter = RateLimiter(limit=5, clock=clock)
+    allowed: list[float] = []
+
+    for second in range(600):
+        clock.now = float(second)
+        with suppress(ApiError):
+            limiter.check("a")
+            allowed.append(clock.now)
+
+    assert len(allowed) == 50
+    assert all(sixth - first >= 60 for first, sixth in zip(allowed, allowed[5:], strict=False))
+
+
+def test_each_request_is_forgotten_sixty_seconds_after_it_was_made() -> None:
+    clock = ManualClock()
+    limiter = RateLimiter(limit=2, clock=clock)
     limiter.check("a")
+    clock.now = 45
+    limiter.check("a")
+
+    clock.now = 50.5
     with pytest.raises(ApiError) as refusal:
         limiter.check("a")
-    assert refusal.value.headers == {"Retry-After": "30"}
+    assert refusal.value.headers == {"Retry-After": "10"}
 
-    now = 60.0
+    clock.now = 60
     limiter.check("a")
+    with pytest.raises(ApiError):
+        limiter.check("a")
+
+
+def test_memory_holds_only_recent_callers_and_allowed_requests() -> None:
+    clock = ManualClock()
+    limiter = RateLimiter(limit=3, clock=clock)
+    for visitor in range(1000):
+        limiter.check(f"visitor-{visitor}")
+    count_allowed(limiter, clock, [1.0] * 500)
+    assert len(limiter.allowed["a"]) == 3
+
+    clock.now = 61.5
+    limiter.check("someone new")
+
+    assert list(limiter.allowed) == ["someone new"]

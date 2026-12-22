@@ -1,8 +1,9 @@
 import time
-from collections import Counter
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from ipaddress import IPv6Address, ip_address, ip_network
+from math import ceil
 
 from fastapi import Request
 
@@ -12,30 +13,41 @@ WINDOW_SECONDS = 60
 
 
 class RateLimiter:
-    """Count requests per key in fixed one-minute windows, in this process only."""
+    """Allow each key a number of requests in any 60 seconds, counted in this process only."""
 
     def __init__(self, limit: int, clock: Callable[[], float] = time.monotonic) -> None:
         self.limit = limit
         self.clock = clock
-        self.window = 0
-        self.counts: Counter[str] = Counter()
+        self.allowed: dict[str, deque[float]] = {}
+        self.next_cleanup = 0.0
 
     def check(self, key: str) -> None:
-        """Record a request and refuse it if the key is over its limit."""
-        window, elapsed = divmod(self.clock(), WINDOW_SECONDS)
-        if window != self.window:
-            self.window = int(window)
-            self.counts.clear()
-        self.counts[key] += 1
-        if self.counts[key] <= self.limit:
+        """Record a request, or refuse it if the key has used up its last 60 seconds."""
+        now = self.clock()
+        self.forget_idle_keys(now)
+        # Refused requests aren't recorded, so a key never holds more entries than its limit.
+        recent = self.allowed.setdefault(key, deque())
+        while recent and recent[0] <= now - WINDOW_SECONDS:
+            recent.popleft()
+        if len(recent) < self.limit:
+            recent.append(now)
             return
-        retry_after = WINDOW_SECONDS - int(elapsed)
+        retry_after = ceil(recent[0] + WINDOW_SECONDS - now)
         raise ApiError(
             429,
             "RATE_LIMITED",
             f"Too many requests. Try again in {retry_after} seconds.",
             headers={"Retry-After": str(retry_after)},
         )
+
+    def forget_idle_keys(self, now: float) -> None:
+        """Once a minute, drop callers who haven't been seen for one, so memory can't build up."""
+        if now < self.next_cleanup:
+            return
+        self.next_cleanup = now + WINDOW_SECONDS
+        self.allowed = {
+            key: times for key, times in self.allowed.items() if times[-1] > now - WINDOW_SECONDS
+        }
 
 
 @dataclass(frozen=True)
