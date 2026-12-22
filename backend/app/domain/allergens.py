@@ -8,12 +8,15 @@ SYNONYMS: dict[str, frozenset[str]] = {
         ("dairy",): "dairy milk lactose paneer cheese butter ghee curd yogurt yoghurt cream whey"
         " casein buttermilk dahi doodh malai khoya",
         ("gluten",): "gluten wheat maida atta semolina suji sooji rava barley",
-        ("soy",): "soy soya soybean tofu",
+        ("soy",): "soy soya soybean soyabean tofu",
         ("egg",): "egg anda",
-        ("peanut",): "peanut groundnut moongphali mungfali",
-        ("tree_nut",): "treenut dryfruit cashew kaju almond badam pista pistachio walnut hazelnut"
+        ("peanut",): "peanut groundnut moongphali mungfali singdana",
+        (
+            "tree_nut",
+        ): "treenut dryfruit cashew cashewnut kaju almond badam pista pistachio walnut hazelnut"
         " pecan macadamia",
-        ("shellfish",): "shellfish crustacean prawn shrimp crab lobster jhinga seafood",
+        ("shellfish",): "shellfish crustacean prawn shrimp crab lobster jhinga seafood mollusc"
+        " mollusk oyster mussel squid clam",
         ("peanut", "tree_nut"): "nut",
     }.items()
     for word in words.split()
@@ -29,6 +32,7 @@ COMPOUNDS = (
     (re.compile(rf"\bshell{GAP}?fish"), "shellfish"),
     (re.compile(rf"\bsea{GAP}?food"), "seafood"),
     (re.compile(rf"\bdry{GAP}?fruit"), "dryfruit"),
+    (re.compile(rf"\bmoong{GAP}?phali"), "moongphali"),
 )
 TREE_NUTS = "|".join(word for word, found in SYNONYMS.items() if found == {"tree_nut"})
 PLANTS = "|".join(

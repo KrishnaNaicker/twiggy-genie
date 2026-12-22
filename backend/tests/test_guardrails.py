@@ -43,6 +43,7 @@ CRAB_MASALA = FakeDish("Crab Masala", "nonveg", allergens=["shellfish"])
 MYSORE_DOSA = FakeDish("Mysore Masala Dosa")
 IDLI = FakeDish("Idli Sambar", jain_friendly=True)
 CHIKKI = FakeDish("Peanut Chikki", jain_friendly=True, allergens=["peanut"])
+PANEER_BIRYANI = FakeDish("Paneer Biryani", allergens=["dairy", "tree_nut"])
 CUSTARD = FakeDish("Fruit Custard", jain_friendly=True, allergens=["dairy"])
 
 
@@ -142,6 +143,20 @@ def test_custom_allergens_match_words_in_the_name(entry: str, dish: FakeDish) ->
 def test_custom_allergens_do_not_match_parts_of_words(entry: str) -> None:
     assert conflict_codes(BUTTER_CHICKEN, allergic_to(entry)) == []
     assert conflict_codes(CHIKKI, allergic_to(entry)) == []
+
+
+def test_cashewnuts_block_paneer_biryani() -> None:
+    assert conflict_codes(PANEER_BIRYANI, allergic_to("cashewnuts")) == ["ALLERGEN_CONFLICT"]
+
+
+def test_size_words_in_dish_names_are_not_allergens() -> None:
+    profile = allergic_to("large prawns", "special regular combo")
+
+    for size in ("Large", "Regular", "Special", "Combo"):
+        assert conflict_codes(FakeDish(f"Idli Sambar ({size})"), profile) == []
+        assert conflict_codes(FakeDish(f"Prawn Curry ({size})", "nonveg"), profile) == [
+            "ALLERGEN_CONFLICT"
+        ]
 
 
 def test_dry_fruit_allergy_does_not_block_fruit_custard() -> None:

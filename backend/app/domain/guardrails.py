@@ -19,6 +19,8 @@ RESTRICTED_LABELS = {"egg": "an egg dish", "nonveg": "non-vegetarian"}
 
 # The dataset never tags fish, so these allergens can only be recognised by dish name.
 NAMES_COVERED = {"seafood": {"fish", "prawn", "crab"}}
+# These say how a dish is served, so an allergy to "large prawns" mustn't block every large dish.
+SIZE_WORDS = {"combo", "large", "regular", "special"}
 
 
 class DishFacts(Protocol):
@@ -72,7 +74,8 @@ def allergen_conflicts(dish: DishFacts, profile: FoodProfile) -> list[Conflict]:
 
 
 def name_mentions(dish_name: str, custom_allergen: str) -> bool:
-    in_name = {form for word in meaningful_words(dish_name) for form in word_forms(word)}
+    name_words = [word for word in meaningful_words(dish_name) if word not in SIZE_WORDS]
+    in_name = {form for word in name_words for form in word_forms(word)}
     return any(
         not in_name.isdisjoint(NAMES_COVERED.get(word, word_forms(word)))
         for word in meaningful_words(custom_allergen)

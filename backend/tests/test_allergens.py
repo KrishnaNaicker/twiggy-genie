@@ -41,6 +41,18 @@ from app.domain.allergens import normalise_allergens
         ("barley", ["gluten"]),
         ("mungfali", ["peanut"]),
         ("anda", ["egg"]),
+        ("cashewnut", ["tree_nut"]),
+        ("Cashewnuts", ["tree_nut"]),
+        ("soyabean", ["soy"]),
+        ("soyabeans", ["soy"]),
+        ("moong phali", ["peanut"]),
+        ("singdana", ["peanut"]),
+        ("oysters", ["shellfish"]),
+        ("mussels", ["shellfish"]),
+        ("squid", ["shellfish"]),
+        ("clams", ["shellfish"]),
+        ("molluscs", ["shellfish"]),
+        ("mollusk", ["shellfish"]),
     ],
 )
 def test_allergen_synonyms(entry: str, expected: list[str]) -> None:
