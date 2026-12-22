@@ -143,6 +143,57 @@ async def test_a_dish_the_city_lacks_gives_a_reason(client: AsyncClient) -> None
     assert found["empty_reason"].startswith("Nothing in Bengaluru matches.")
 
 
+@pytest.mark.parametrize(
+    ("city", "typed", "cuisine"),
+    [
+        ("Pune", "dessert", "Desserts"),
+        ("Pune", "southindian", "South Indian"),
+        ("Pune", "south indian food", "South Indian"),
+        ("Pune", "South-Indian", "South Indian"),
+        ("Delhi", "sea food", "Seafood"),
+    ],
+)
+async def test_close_forms_of_a_cuisine_are_accepted(
+    client: AsyncClient, city: str, typed: str, cuisine: str
+) -> None:
+    found = await search(client, {"city": city}, cuisine=typed)
+
+    assert found["results"]
+    assert {match["cuisine"] for match in found["results"]} == {cuisine}
+    assert found["applied_filters"]["cuisine"] == cuisine
+
+
+@pytest.mark.parametrize(
+    ("typed", "problem"),
+    [
+        ("mughlai", "Twiggy has no cuisine called 'mughlai'."),
+        ("biryani", "No Biryani restaurants are available in Bengaluru."),
+    ],
+)
+async def test_a_missing_cuisine_lists_what_the_city_has(
+    client: AsyncClient, typed: str, problem: str
+) -> None:
+    found = await search(client, cuisine=typed)
+
+    assert found["results"] == []
+    assert found["empty_reason"] == (
+        f"{problem} Cuisines in Bengaluru: Chinese, Desserts, North Indian, South Indian,"
+        " Street Food."
+    )
+
+
+async def test_a_cuisine_whose_only_kitchens_are_closed_is_not_available(
+    client: AsyncClient,
+) -> None:
+    chennai = {"city": "Chennai"}
+
+    open_only = await search(client, chennai, cuisine="north indian")
+    with_closed = await search(client, chennai, cuisine="north indian", include_closed=True)
+
+    assert "No North Indian restaurants are available in Chennai." in open_only["empty_reason"]
+    assert [match["id"] for match in with_closed["results"]] == ["R078"]
+
+
 async def test_an_unknown_restaurant_name_offers_the_closest_names(client: AsyncClient) -> None:
     found = await search(client, {"city": "Hyderabad"}, query="Spice House 7")
 

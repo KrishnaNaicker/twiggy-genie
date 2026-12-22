@@ -5,6 +5,7 @@ from typing import NamedTuple
 from sqlalchemy import ColumnElement, Select, case, func, literal, select
 
 from app.db.models import Dish, Restaurant
+from app.domain.cuisines import find_cuisine
 from app.domain.eta import distance_km
 from app.services.catalogue import describe_dish, listing_notice, travel_to_user
 from app.services.context import Context
@@ -33,6 +34,16 @@ class Match(NamedTuple):
 
 
 async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResults:
+    if filters.cuisine is not None:
+        cuisine, problem = await resolve_cuisine(ctx, filters.cuisine, filters.include_closed)
+        if problem is not None:
+            return SearchResults(
+                results=[],
+                exact_match=False,
+                applied_filters=describe_filters(ctx, filters),
+                empty_reason=problem,
+            )
+        filters = filters.model_copy(update={"cuisine": cuisine})
     matches = await find_matches(ctx, filters)
     exact = [match for match in matches if match.score >= EXACT_SCORE]
     relevant = exact or matches
@@ -44,6 +55,29 @@ async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResu
         empty_reason=None if safe else explain_empty(ctx, relevant),
         blocked_matches=[] if safe else describe_blocked(relevant),
     )
+
+
+async def resolve_cuisine(
+    ctx: Context, wanted: str, include_closed: bool
+) -> tuple[str | None, str | None]:
+    """Return the dataset's name for a cuisine, or an explanation of why it can't be searched."""
+    city = ctx.user.city
+    rows = await ctx.session.execute(
+        select(Restaurant.cuisine, Restaurant.city, Restaurant.is_open).distinct()
+    )
+    everywhere: set[str] = set()
+    in_city: set[str] = set()
+    for name, restaurant_city, is_open in rows:
+        everywhere.add(name)
+        if restaurant_city == city and (is_open or include_closed):
+            in_city.add(name)
+    cuisine = find_cuisine(wanted, everywhere)
+    if cuisine in in_city:
+        return cuisine, None
+    choices = f"Cuisines in {city}: {', '.join(sorted(in_city))}."
+    if cuisine is None:
+        return None, f"Twiggy has no cuisine called {wanted!r}. {choices}"
+    return None, f"No {cuisine} restaurants are available in {city}. {choices}"
 
 
 async def find_matches(ctx: Context, filters: SearchFilters) -> list[Match]:
@@ -68,7 +102,7 @@ def matching_dishes(city: str, filters: SearchFilters) -> Select[Dish, Restauran
     if not filters.include_closed:
         conditions.append(Restaurant.is_open.is_(True))
     if filters.cuisine is not None:
-        conditions.append(func.lower(Restaurant.cuisine) == filters.cuisine.lower())
+        conditions.append(Restaurant.cuisine == filters.cuisine)
     if filters.min_rating is not None:
         conditions.append(Restaurant.rating >= filters.min_rating)
     if filters.veg:
