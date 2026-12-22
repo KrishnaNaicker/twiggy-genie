@@ -199,7 +199,15 @@ def test_quantities_within_bounds_are_accepted(quantity: int) -> None:
     assert check_quantity(quantity) == quantity
 
 
-@pytest.mark.parametrize("quantity", [0, -1, 21, 1000, 2.5, "two", "2", None, True])
+@pytest.mark.parametrize("quantity", [2, 2.0, "2", " 2 ", "2.0"])
+def test_whole_numbers_count_however_they_are_sent(quantity: object) -> None:
+    assert check_quantity(quantity) == 2
+
+
+@pytest.mark.parametrize(
+    "quantity",
+    [0, -1, 21, 1000, 2.5, "two", "2.5", "0", "21", "-1", "", 21.0, float("nan"), None, True, [2]],
+)
 def test_quantity_bounds(quantity: object) -> None:
     with pytest.raises(RuleError) as refusal:
         check_quantity(quantity)

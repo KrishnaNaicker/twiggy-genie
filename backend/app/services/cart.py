@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import Cart, CartItem, Dish, Restaurant
 from app.domain.errors import RuleError
-from app.domain.guardrails import check_dish_for_user, check_quantity
+from app.domain.guardrails import check_dish_for_user, check_quantity, whole_number
 from app.services.catalogue import find_delivery_problem, find_dish, find_restaurant, travel_to_user
 from app.services.confirmations import revoke_confirmations
 from app.services.context import Context
@@ -66,7 +66,7 @@ async def add_to_cart(
 
 async def update_cart_item(ctx: Context, dish_id: object, quantity: object) -> CartView:
     """Set how many of a dish are in the cart. Removing is always allowed."""
-    removing = type(quantity) is int and quantity == 0
+    removing = whole_number(quantity) == 0
     amount = 0 if removing else check_quantity(quantity)
     dish = await find_dish(ctx, dish_id)
     cart = await lock_cart(ctx)

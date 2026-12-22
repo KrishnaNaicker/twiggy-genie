@@ -151,6 +151,20 @@ async def test_quantity_bounds(client: AsyncClient, quantity: object) -> None:
     await assert_refused(client, headers, response, "QUANTITY_OUT_OF_RANGE")
 
 
+@pytest.mark.parametrize("quantity", ["2", 2.0])
+async def test_whole_numbers_as_text_or_float_are_accepted(
+    client: AsyncClient, quantity: object
+) -> None:
+    headers = await new_shopper(client)
+
+    added = await add(client, headers, "D0001", quantity=quantity)
+    assert added.json()["added"]["quantity"] == 2
+
+    zero = "0" if isinstance(quantity, str) else 0.0
+    emptied = await client.put("/api/cart/items/D0001", json={"quantity": zero}, headers=headers)
+    assert emptied.json()["lines"] == []
+
+
 async def test_quantity_limit_counts_what_is_already_there(client: AsyncClient) -> None:
     headers = await new_shopper(client)
     await add(client, headers, "D0001", quantity=15)

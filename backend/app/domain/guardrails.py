@@ -1,5 +1,6 @@
 """The food safety and ordering rules. Every caller, web or MCP, goes through these functions."""
 
+import re
 from collections.abc import Iterable, Sequence
 from typing import NamedTuple, Protocol
 
@@ -7,6 +8,7 @@ from app.domain.allergens import meaningful_words, normalise_allergens, word_for
 from app.domain.errors import RuleError
 
 MAX_QUANTITY = 20
+WHOLE_NUMBER_TEXT = re.compile(r"\d{1,6}(\.0+)?", re.ASCII)
 HIGH_VALUE_TOTAL = 2000
 
 ALLOWED_VEG_TYPES = {
@@ -122,10 +124,20 @@ def delivery_conflict(
     )
 
 
-def check_quantity(quantity: object) -> int:
+def whole_number(value: object) -> int | None:
+    """Read 2, 2.0 or "2" as 2. Assistants send all three."""
+    if isinstance(value, str) and WHOLE_NUMBER_TEXT.fullmatch(value.strip()):
+        value = float(value)
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     # isinstance would let True through as 1.
-    if type(quantity) is int and 1 <= quantity <= MAX_QUANTITY:
-        return quantity
+    return value if type(value) is int else None
+
+
+def check_quantity(quantity: object) -> int:
+    number = whole_number(quantity)
+    if number is not None and 1 <= number <= MAX_QUANTITY:
+        return number
     raise RuleError(
         "QUANTITY_OUT_OF_RANGE",
         f"Quantity must be a whole number from 1 to {MAX_QUANTITY} per dish.",
