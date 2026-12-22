@@ -2,10 +2,16 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.accounts import build_user, issue_token
+from app.accounts import build_user, change_profile, issue_token
 from app.api.dependencies import AppSettings, ClientKey, CurrentUser, Limits, Session
 from app.api.errors import ApiError
-from app.api.schemas import LoginRequest, ProfileResponse, SignupRequest, TokenResponse
+from app.api.schemas import (
+    LoginRequest,
+    ProfileChanges,
+    ProfileResponse,
+    SignupRequest,
+    TokenResponse,
+)
 from app.db.models import User
 from app.security import hash_password, password_matches
 
@@ -60,6 +66,19 @@ async def login(
 
 @router.get("/me")
 async def read_profile(user: CurrentUser) -> ProfileResponse:
+    return describe_profile(user)
+
+
+@router.patch("/me")
+async def update_profile(
+    body: ProfileChanges, user: CurrentUser, session: Session
+) -> ProfileResponse:
+    change_profile(user, body.model_dump(exclude_unset=True))
+    await session.commit()
+    return describe_profile(user)
+
+
+def describe_profile(user: User) -> ProfileResponse:
     return ProfileResponse(
         name=user.name,
         email=user.email,

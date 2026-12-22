@@ -205,6 +205,7 @@ async def test_no_route_creates_an_order(client: AsyncClient, app: FastAPI, db: 
         "POST /api/auth/signup",
         "POST /api/auth/login",
         "POST /api/eval/token",
+        "PATCH /api/me",
         "POST /api/cart/items",
         "PUT /api/cart/items/{dish_id}",
         "POST /api/orders/{order_id}/cancel",
