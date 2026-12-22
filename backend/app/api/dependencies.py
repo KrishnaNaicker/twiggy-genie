@@ -2,7 +2,13 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.accounts import find_user_by_token
+from app.api.errors import ApiError
+from app.db.models import User
+from app.settings import Settings
 
 
 async def open_session(request: Request) -> AsyncIterator[AsyncSession]:
@@ -10,4 +16,26 @@ async def open_session(request: Request) -> AsyncIterator[AsyncSession]:
         yield session
 
 
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
 Session = Annotated[AsyncSession, Depends(open_session)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
+BearerToken = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
+
+
+async def get_current_user(bearer: BearerToken, session: Session) -> User:
+    user = await find_user_by_token(session, bearer.credentials) if bearer else None
+    if user is None:
+        raise ApiError(
+            401,
+            "UNAUTHORIZED",
+            "Send a valid token as 'Authorization: Bearer <token>'.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
