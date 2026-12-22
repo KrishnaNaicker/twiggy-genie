@@ -1,8 +1,20 @@
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, WithJsonSchema
 
+from app.domain.guardrails import MAX_QUANTITY
 from app.domain.text import OptionalText
+
+# The schema shows the limits but any value is accepted, so our own check can word the refusal.
+QuantityToAdd = Annotated[
+    object, WithJsonSchema({"type": "integer", "minimum": 1, "maximum": MAX_QUANTITY})
+]
+QuantityToSet = Annotated[
+    object,
+    WithJsonSchema(
+        {"type": "integer", "minimum": 0, "maximum": MAX_QUANTITY, "description": "0 removes it."}
+    ),
+]
 
 
 class DishView(BaseModel):
@@ -80,3 +92,27 @@ class MenuRestaurant(BaseModel):
 class Menu(BaseModel):
     restaurant: MenuRestaurant
     dishes: list[DishView]
+
+
+class CartLine(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    unit_price: int
+    line_total: int
+
+
+class CartView(BaseModel):
+    restaurant_id: str | None = None
+    restaurant_name: str | None = None
+    lines: list[CartLine] = []
+    subtotal: int = 0
+    total: int = 0
+    eta_minutes: int | None = None
+    deliverable: bool = True
+    delivery_problem: str | None = None
+
+
+class AddedToCart(BaseModel):
+    cart: CartView
+    added: CartLine
