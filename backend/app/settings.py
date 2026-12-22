@@ -18,3 +18,6 @@ class Settings(BaseSettings):
     database_url: SecretStr
     login_token_days: int = 7
     eval_token_days: int = 45
+    eval_tokens_per_minute: int = 60
+    client_ip_header: str | None = None
+    port: int = 8000

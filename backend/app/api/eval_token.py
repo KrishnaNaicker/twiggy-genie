@@ -1,13 +1,27 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request
 
 from app.accounts import build_user, issue_token
 from app.api.dependencies import AppSettings, Session
+from app.api.errors import ApiError
+from app.api.rate_limit import client_key
 from app.api.schemas import ProfileInput, TokenResponse
 
 router = APIRouter(prefix="/api/eval")
 
 
-@router.post("/token")
+def limit_token_requests(request: Request, settings: AppSettings) -> None:
+    key = client_key(request, settings.client_ip_header)
+    retry_after = request.app.state.eval_token_limiter.retry_after(key)
+    if retry_after is not None:
+        raise ApiError(
+            429,
+            "RATE_LIMITED",
+            f"Too many tokens requested. Try again in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+@router.post("/token", dependencies=[Depends(limit_token_requests)])
 async def create_eval_token(
     body: ProfileInput, session: Session, settings: AppSettings
 ) -> TokenResponse:
