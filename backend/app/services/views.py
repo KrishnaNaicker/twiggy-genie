@@ -1,4 +1,5 @@
-from typing import Annotated, Any
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, WithJsonSchema
 
@@ -116,3 +117,22 @@ class CartView(BaseModel):
 class AddedToCart(BaseModel):
     cart: CartView
     added: CartLine
+
+
+class OrderStep(BaseModel):
+    status: str
+    at: datetime
+
+
+class OrderStatus(BaseModel):
+    order_id: str
+    status: str
+    timeline: list[OrderStep]
+    eta_minutes: int
+    minutes_remaining: int | None
+    cancellable: bool
+
+
+class CancelledOrder(BaseModel):
+    order_id: str
+    status: Literal["CANCELLED"] = "CANCELLED"

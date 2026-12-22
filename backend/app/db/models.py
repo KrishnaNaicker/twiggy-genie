@@ -173,6 +173,7 @@ class Order(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    # Each item keeps its prep_minutes, because the simulator needs prep and travel separately.
     items: Mapped[list[dict[str, Any]]]
     total: Mapped[int]
     address: Mapped[dict[str, Any]]

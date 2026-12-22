@@ -26,4 +26,5 @@ class Settings(BaseSettings):
     same_city_delivery_only: bool = True
     road_factor: float = 1.4
     delivery_speed_kmh: float = 25
+    simulator_speed: float = 15
     port: int = 8000
