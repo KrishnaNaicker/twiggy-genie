@@ -16,7 +16,7 @@ REMOVED_TEXT_NOTICE = (
 )
 
 
-async def get_menu(ctx: Context, restaurant_id: str) -> Menu:
+async def get_menu(ctx: Context, restaurant_id: object) -> Menu:
     restaurant = await find_restaurant(ctx, restaurant_id)
     dishes = await ctx.session.scalars(select(Dish).where(Dish.restaurant_id == restaurant.id))
     travel = travel_to_user(ctx, restaurant)
@@ -37,9 +37,9 @@ async def get_menu(ctx: Context, restaurant_id: str) -> Menu:
     )
 
 
-async def find_restaurant(ctx: Context, restaurant_id: str) -> Restaurant:
+async def find_restaurant(ctx: Context, restaurant_id: object) -> Restaurant:
     restaurant = None
-    if RESTAURANT_ID.fullmatch(restaurant_id):
+    if isinstance(restaurant_id, str) and RESTAURANT_ID.fullmatch(restaurant_id):
         restaurant = await ctx.session.get(Restaurant, restaurant_id)
     if restaurant is None:
         raise RuleError(
@@ -49,8 +49,10 @@ async def find_restaurant(ctx: Context, restaurant_id: str) -> Restaurant:
     return restaurant
 
 
-async def find_dish(ctx: Context, dish_id: str) -> Dish:
-    dish = await ctx.session.get(Dish, dish_id) if DISH_ID.fullmatch(dish_id) else None
+async def find_dish(ctx: Context, dish_id: object) -> Dish:
+    dish = None
+    if isinstance(dish_id, str) and DISH_ID.fullmatch(dish_id):
+        dish = await ctx.session.get(Dish, dish_id)
     if dish is None:
         raise RuleError(
             "DISH_NOT_FOUND",

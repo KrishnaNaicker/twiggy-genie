@@ -158,6 +158,18 @@ async def test_quantity_limit_counts_what_is_already_there(client: AsyncClient) 
     assert (await read_cart(client, headers))["lines"][0]["quantity"] == 15
 
 
+async def test_a_dish_can_be_checked_against_its_restaurant(client: AsyncClient) -> None:
+    headers = await new_shopper(client)
+
+    wrong = await add(client, headers, "D0001", restaurant_id="R007")
+    await assert_refused(client, headers, wrong, "DISH_RESTAURANT_MISMATCH")
+    assert "Mysore Masala Dosa from Chaat Hub 1 (R001)" in wrong.json()["message"]
+    unknown = await add(client, headers, "D0001", restaurant_id="R999")
+    await assert_refused(client, headers, unknown, "RESTAURANT_NOT_FOUND")
+
+    assert (await add(client, headers, "D0001", restaurant_id="R001")).status_code == 200
+
+
 async def test_dishes_from_a_second_restaurant_need_replace_cart(client: AsyncClient) -> None:
     headers = await new_shopper(client)
     await add(client, headers, "D0001")

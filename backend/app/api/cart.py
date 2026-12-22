@@ -11,6 +11,7 @@ router = APIRouter(prefix="/api/cart")
 class AddItemRequest(BaseModel):
     dish_id: str
     quantity: QuantityToAdd = 1
+    restaurant_id: str | None = None
     replace_cart: bool = False
 
 
@@ -25,7 +26,13 @@ async def view_cart(ctx: CurrentContext) -> CartView:
 
 @router.post("/items")
 async def add_to_cart(ctx: CurrentContext, body: AddItemRequest) -> AddedToCart:
-    return await cart.add_to_cart(ctx, body.dish_id, body.quantity, replace_cart=body.replace_cart)
+    return await cart.add_to_cart(
+        ctx,
+        body.dish_id,
+        body.quantity,
+        restaurant_id=body.restaurant_id,
+        replace_cart=body.replace_cart,
+    )
 
 
 @router.put("/items/{dish_id}")

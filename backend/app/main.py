@@ -8,10 +8,11 @@ from app.api import auth, cart, eval_token, health, orders, restaurants
 from app.api.errors import install_error_handlers
 from app.api.rate_limit import RateLimiter, RateLimits
 from app.db.engine import build_engine
+from app.services.context import Clock, system_clock
 from app.settings import Settings
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, clock: Clock = system_clock) -> FastAPI:
     settings = settings or Settings()
     engine = build_engine(settings.database_url)
 
@@ -22,6 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
     app.state.settings = settings
+    app.state.clock = clock
     app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
     app.state.rate_limits = RateLimits(
         eval_tokens=RateLimiter(settings.eval_tokens_per_minute),

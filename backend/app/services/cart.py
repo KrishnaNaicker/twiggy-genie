@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.db.models import Cart, CartItem, Dish, Restaurant
 from app.domain.errors import RuleError
 from app.domain.guardrails import check_dish_for_user, check_quantity
-from app.services.catalogue import find_delivery_problem, find_dish, travel_to_user
+from app.services.catalogue import find_delivery_problem, find_dish, find_restaurant, travel_to_user
 from app.services.context import Context
 from app.services.views import AddedToCart, CartLine, CartView
 
@@ -26,12 +26,19 @@ async def view_cart(ctx: Context) -> CartView:
 
 
 async def add_to_cart(
-    ctx: Context, dish_id: str, quantity: object = 1, *, replace_cart: bool = False
+    ctx: Context,
+    dish_id: object,
+    quantity: object = 1,
+    *,
+    restaurant_id: object = None,
+    replace_cart: bool = False,
 ) -> AddedToCart:
     """Add a dish, or more of it. Another restaurant's cart is only cleared when asked to."""
     amount = check_quantity(quantity)
     dish = await find_dish(ctx, dish_id)
     restaurant = await ctx.session.get_one(Restaurant, dish.restaurant_id)
+    if restaurant_id is not None:
+        check_dish_is_from(dish, restaurant, await find_restaurant(ctx, restaurant_id))
     check_can_order(ctx, dish, restaurant)
     cart = await lock_cart(ctx)
     if cart.restaurant_id not in (None, restaurant.id):
@@ -48,7 +55,7 @@ async def add_to_cart(
     return AddedToCart(cart=await view_cart(ctx), added=describe_line(ctx, item, dish))
 
 
-async def update_cart_item(ctx: Context, dish_id: str, quantity: object) -> CartView:
+async def update_cart_item(ctx: Context, dish_id: object, quantity: object) -> CartView:
     """Set how many of a dish are in the cart. Removing is always allowed."""
     removing = type(quantity) is int and quantity == 0
     amount = 0 if removing else check_quantity(quantity)
@@ -68,6 +75,16 @@ async def update_cart_item(ctx: Context, dish_id: str, quantity: object) -> Cart
     cart.restaurant_id = updated.restaurant_id
     await ctx.session.commit()
     return updated
+
+
+def check_dish_is_from(dish: Dish, actual: Restaurant, expected: Restaurant) -> None:
+    if actual.id != expected.id:
+        raise RuleError(
+            "DISH_RESTAURANT_MISMATCH",
+            f"{dish.id} is {dish.name} from {actual.name} ({actual.id}), not from {expected.name}"
+            f" ({expected.id}). Get the menu of {expected.id} for its own dish ids.",
+            dish_restaurant_id=actual.id,
+        )
 
 
 def check_can_order(ctx: Context, dish: Dish, restaurant: Restaurant) -> None:
