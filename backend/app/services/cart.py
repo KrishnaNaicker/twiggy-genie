@@ -97,6 +97,12 @@ def check_dish_is_from(dish: Dish, actual: Restaurant, expected: Restaurant) -> 
         )
 
 
+async def empty_cart(ctx: Context, cart: Cart) -> None:
+    await ctx.session.execute(delete(CartItem).where(CartItem.user_id == ctx.user.id))
+    cart.restaurant_id = None
+    cart.updated_at = ctx.now
+
+
 async def lock_cart(ctx: Context) -> Cart:
     """Hold the user's cart until commit, so that parallel edits apply one after another."""
     await ctx.session.execute(insert(Cart).values(user_id=ctx.user.id).on_conflict_do_nothing())
@@ -115,7 +121,7 @@ async def clear_other_restaurant(
             " replace_cart: true.",
             cart_restaurant_id=current.id,
         )
-    await ctx.session.execute(delete(CartItem).where(CartItem.user_id == ctx.user.id))
+    await empty_cart(ctx, cart)
 
 
 def describe_cart(ctx: Context, restaurant: Restaurant, items: Sequence[CartRow]) -> CartView:

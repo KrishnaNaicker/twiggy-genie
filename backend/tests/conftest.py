@@ -1,5 +1,7 @@
 import os
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager
+from typing import Any
 
 import pytest
 from alembic import command
@@ -10,11 +12,15 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
+from app.accounts import find_user_by_token
 from app.db.engine import psycopg_url
+from app.db.models import Base
 from app.main import create_app
+from app.services.context import Context
 from app.settings import REPO_ROOT, Settings
 from seed.load import load_catalogue
 from tests.local_database import require_local_test_database
+from tests.shoppers import OpenContext
 
 DEFAULT_TEST_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54329/twiggy_test"
 
@@ -69,3 +75,35 @@ async def app(settings: Settings) -> AsyncIterator[FastAPI]:
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
         yield client
+
+
+@pytest.fixture
+def open_context(app: FastAPI) -> OpenContext:
+    """Open the same context a request would, to call a service that has no web route."""
+
+    @asynccontextmanager
+    async def open_for(headers: dict[str, str]) -> AsyncIterator[Context]:
+        async with app.state.sessions() as session:
+            token = headers["Authorization"].removeprefix("Bearer ")
+            user = await find_user_by_token(session, token)
+            assert user is not None
+            yield Context(session, user, app.state.settings, now=app.state.clock())
+
+    return open_for
+
+
+@pytest.fixture
+def change_catalogue(engine: Engine) -> Iterator[Callable[[type[Base], str, dict[str, Any]], None]]:
+    """Edit a seeded row for one test and put it back afterwards."""
+    originals: list[tuple[type[Base], str, dict[str, Any]]] = []
+
+    def write(model: type[Base], row_id: str, values: dict[str, Any]) -> None:
+        with Session(engine) as db, db.begin():
+            row = db.get_one(model, row_id)
+            originals.append((model, row_id, {name: getattr(row, name) for name in values}))
+            for name, value in values.items():
+                setattr(row, name, value)
+
+    yield write
+    for model, row_id, values in reversed(originals.copy()):
+        write(model, row_id, values)

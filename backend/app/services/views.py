@@ -139,6 +139,15 @@ class OrderPreview(BaseModel):
     unverified_allergens: list[str]
 
 
+class PlacedOrder(BaseModel):
+    order_id: str
+    status: Literal["PLACED"] = "PLACED"
+    total: int
+    eta_minutes: int
+    delivery_address: str
+    placed_at: datetime
+
+
 class OrderStep(BaseModel):
     status: str
     at: datetime

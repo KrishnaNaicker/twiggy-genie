@@ -1,17 +1,23 @@
 import hashlib
 import json
+import secrets
 from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any
 
-from app.db.models import Confirmation, Restaurant, User
+from app.db.models import CartItem, Confirmation, Dish, Order, Restaurant, User
 from app.domain.errors import RuleError
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, ack_required, add_avoided
-from app.services.cart import CartRow, describe_cart, load_items, lock_cart
-from app.services.confirmations import new_confirmation_id, revoke_confirmations
+from app.services.cart import CartRow, describe_cart, empty_cart, load_items, lock_cart
+from app.services.confirmations import (
+    find_usable_confirmation,
+    new_confirmation_id,
+    revoke_confirmations,
+    stale_confirmation,
+)
 from app.services.context import Context
 from app.services.order_checks import check_can_order
-from app.services.views import CartView, OrderCheck, OrderPreview
+from app.services.views import CartView, OrderCheck, OrderPreview, PlacedOrder
 
 
 async def preview_order(
@@ -71,6 +77,79 @@ async def confirm_cart(ctx: Context, max_total: int | None, avoid: Sequence[str]
         checks=describe_checks(ctx, cart, rules, max_total),
         unverified_allergens=list(rules.custom_allergens),
     )
+
+
+async def place_order(
+    ctx: Context, confirmation_id: object, acknowledge: Sequence[str] = ()
+) -> PlacedOrder:
+    """Turn a confirmed preview into one order. Everything is saved together or not at all."""
+    await lock_profile(ctx)
+    cart = await lock_cart(ctx)
+    confirmation = await find_usable_confirmation(ctx, confirmation_id)
+    items = await load_items(ctx)
+    address = address_of(ctx.user)
+    if fingerprint(items) != confirmation.cart_hash or address != confirmation.snapshot["address"]:
+        raise stale_confirmation()
+    restaurant = await ctx.session.get_one(Restaurant, items[0][1].restaurant_id)
+    rules = add_avoided(ctx.user, confirmation.snapshot["avoid"])
+    check_can_order(ctx, restaurant, [dish for _, dish in items], rules)
+    shown = describe_cart(ctx, restaurant, items)
+    check_acknowledged(shown.total, ctx.user.budget, acknowledge)
+    order = Order(
+        id=f"ORD-{secrets.token_hex(6).upper()}",
+        user_id=ctx.user.id,
+        restaurant_id=restaurant.id,
+        items=[describe_order_item(item, dish) for item, dish in items],
+        total=shown.total,
+        address=address,
+        eta_minutes=shown.eta_minutes,
+        placed_at=ctx.now,
+        confirmation_id=confirmation.id,
+    )
+    ctx.session.add(order)
+    confirmation.used_at = ctx.now
+    confirmation.order_id = order.id
+    await empty_cart(ctx, cart)
+    await ctx.session.commit()
+    return PlacedOrder(
+        order_id=order.id,
+        total=order.total,
+        eta_minutes=order.eta_minutes,
+        delivery_address=address_text(ctx.user),
+        placed_at=order.placed_at,
+    )
+
+
+def check_acknowledged(total: int, budget: int, acknowledged: Sequence[str]) -> None:
+    needed = ack_required(total, budget)
+    if set(needed) <= set(acknowledged):
+        return
+    limits = {
+        "HIGH_VALUE": f"above the ₹{HIGH_VALUE_TOTAL} limit",
+        "OVER_BUDGET": f"above the user's ₹{budget} budget",
+    }
+    reasons = " and ".join(limits[warning] for warning in needed)
+    raise RuleError(
+        "ACK_REQUIRED",
+        f"Nothing was ordered. The total is ₹{total}, which is {reasons}. Tell the user this and"
+        " get a clear yes to it first. Then call place_order again with the same confirmation_id"
+        f" and acknowledge: {json.dumps(needed)}.",
+        total=total,
+        high_value_limit=HIGH_VALUE_TOTAL,
+        budget=budget,
+        acknowledge=needed,
+    )
+
+
+def describe_order_item(item: CartItem, dish: Dish) -> dict[str, Any]:
+    return {
+        "dish_id": dish.id,
+        "name": dish.name,
+        "quantity": item.quantity,
+        "unit_price": dish.price,
+        "line_total": dish.price * item.quantity,
+        "prep_minutes": dish.prep_minutes,
+    }
 
 
 async def lock_profile(ctx: Context) -> None:

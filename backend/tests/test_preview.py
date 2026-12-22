@@ -1,36 +1,16 @@
-from collections.abc import AsyncIterator, Callable
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from app.accounts import find_user_by_token
 from app.db.models import Confirmation
 from app.domain.errors import RuleError
-from app.services.context import Context, system_clock
 from app.services.ordering import preview_order
 from app.services.views import OrderPreview
-from tests.shoppers import new_shopper
+from tests.shoppers import OpenContext, new_shopper
 from tests.test_cart import add, dish_id
-
-type OpenContext = Callable[[dict[str, str]], AbstractAsyncContextManager[Context]]
-
-
-@pytest.fixture
-def open_context(app: FastAPI) -> OpenContext:
-    @asynccontextmanager
-    async def open_for(headers: dict[str, str]) -> AsyncIterator[Context]:
-        async with app.state.sessions() as session:
-            token = headers["Authorization"].removeprefix("Bearer ")
-            user = await find_user_by_token(session, token)
-            assert user is not None
-            yield Context(session, user, app.state.settings, now=system_clock())
-
-    return open_for
 
 
 async def preview(

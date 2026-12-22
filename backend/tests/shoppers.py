@@ -1,6 +1,12 @@
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from typing import Any
 
 from httpx import AsyncClient
+
+from app.services.context import Context
+
+type OpenContext = Callable[[dict[str, str]], AbstractAsyncContextManager[Context]]
 
 
 async def new_shopper(client: AsyncClient, **profile: Any) -> dict[str, str]:
