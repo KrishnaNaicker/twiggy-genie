@@ -3,7 +3,8 @@ from pydantic import BaseModel
 
 from app.api.dependencies import CurrentContext
 from app.services import cart
-from app.services.views import AddedToCart, CartView, QuantityToAdd, QuantityToSet
+from app.services.inputs import QuantityToAdd, QuantityToSet
+from app.services.views import AddedToCart, CartView
 
 router = APIRouter(prefix="/api/cart")
 

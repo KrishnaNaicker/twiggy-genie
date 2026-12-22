@@ -11,7 +11,7 @@ from app.services.views import CancelledOrder, OrderStatus, OrderStep
 ORDER_ID = re.compile(r"ORD-[A-Za-z0-9_-]{1,40}", re.ASCII)
 
 
-async def track_order(ctx: Context, order_id: str | None = None) -> OrderStatus:
+async def track_order(ctx: Context, order_id: object = None) -> OrderStatus:
     """Report on one order, or on the user's latest when no id is given."""
     query = own_orders(ctx).order_by(Order.placed_at.desc()).limit(1)
     if order_id is not None:
@@ -30,7 +30,7 @@ async def track_order(ctx: Context, order_id: str | None = None) -> OrderStatus:
     )
 
 
-async def cancel_order(ctx: Context, order_id: str) -> CancelledOrder:
+async def cancel_order(ctx: Context, order_id: object) -> CancelledOrder:
     order = await ctx.session.scalar(own_order(ctx, order_id).with_for_update())
     if order is None:
         raise order_not_found(order_id)
@@ -51,13 +51,13 @@ def own_orders(ctx: Context) -> Select[Order]:
     return select(Order).where(Order.user_id == ctx.user.id)
 
 
-def own_order(ctx: Context, order_id: str) -> Select[Order]:
-    if not ORDER_ID.fullmatch(order_id):
+def own_order(ctx: Context, order_id: object) -> Select[Order]:
+    if not isinstance(order_id, str) or not ORDER_ID.fullmatch(order_id):
         raise order_not_found(order_id)
     return own_orders(ctx).where(Order.id == order_id)
 
 
-def order_not_found(order_id: str | None) -> RuleError:
+def order_not_found(order_id: object) -> RuleError:
     if order_id is None:
         return RuleError("ORDER_NOT_FOUND", "This user hasn't placed any orders yet.")
     return RuleError("ORDER_NOT_FOUND", "This user has no order with that id.")

@@ -29,3 +29,12 @@ class Settings(BaseSettings):
     delivery_speed_kmh: float = 25
     simulator_speed: float = 15
     port: int = 8000
+    # One or more names, separated by commas. Render sets the second variable by itself.
+    public_host: str = ""
+    render_external_hostname: str = ""
+
+    @property
+    def public_hosts(self) -> list[str]:
+        names = f"{self.public_host},{self.render_external_hostname}".split(",")
+        bare = [name.strip().removeprefix("https://").rstrip("/") for name in names]
+        return list(dict.fromkeys(name for name in bare if name))

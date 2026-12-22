@@ -19,6 +19,7 @@ from app.main import create_app
 from app.services.context import Context
 from app.settings import REPO_ROOT, Settings
 from seed.load import load_catalogue
+from tests.live_server import LiveServer, run_lifespan, run_server
 from tests.local_database import require_local_test_database
 from tests.shoppers import OpenContext
 
@@ -67,7 +68,7 @@ def settings(database_url: str, engine: Engine) -> Settings:
 @pytest.fixture
 async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     app = create_app(settings)
-    async with app.router.lifespan_context(app):
+    async with run_lifespan(app):
         yield app
 
 
@@ -107,3 +108,13 @@ def change_catalogue(engine: Engine) -> Iterator[Callable[[type[Base], str, dict
     yield write
     for model, row_id, values in reversed(originals.copy()):
         write(model, row_id, values)
+
+
+@pytest.fixture(scope="session")
+async def live(database_url: str, engine: Engine) -> AsyncIterator[LiveServer]:
+    """The real server on a real port, shared by every test that talks to it over HTTP."""
+    settings = Settings(
+        _env_file=None, database_url=SecretStr(database_url), eval_tokens_per_minute=100_000
+    )
+    async with run_server(settings) as server:
+        yield server

@@ -8,6 +8,7 @@ from app.api import auth, cart, eval_token, health, orders, restaurants
 from app.api.errors import install_error_handlers
 from app.api.rate_limit import RateLimiter, RateLimits
 from app.db.engine import build_engine
+from app.mcp.http import build_http_app, build_server
 from app.services.context import Clock, system_clock
 from app.settings import Settings
 
@@ -15,16 +16,20 @@ from app.settings import Settings
 def create_app(settings: Settings | None = None, clock: Clock = system_clock) -> FastAPI:
     settings = settings or Settings()
     engine = build_engine(settings.database_url)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    mcp_server = build_server(sessions, settings, clock)
+    mcp_app = build_http_app(mcp_server, settings.public_hosts)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
+        async with mcp_server.session_manager.run():
+            yield
         await engine.dispose()
 
     app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
     app.state.settings = settings
     app.state.clock = clock
-    app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
+    app.state.sessions = sessions
     app.state.rate_limits = RateLimits(
         eval_tokens=RateLimiter(settings.eval_tokens_per_minute),
         signups=RateLimiter(settings.signups_per_minute),
@@ -38,4 +43,6 @@ def create_app(settings: Settings | None = None, clock: Clock = system_clock) ->
     app.include_router(restaurants.router)
     app.include_router(cart.router)
     app.include_router(orders.router)
+    # This matches every path, so it has to come after the routes above.
+    app.mount("/", mcp_app)
     return app

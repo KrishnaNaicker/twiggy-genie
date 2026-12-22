@@ -8,6 +8,7 @@ from httpx import ASGITransport, AsyncClient, Response
 
 from app.main import create_app
 from app.settings import Settings
+from tests.live_server import run_lifespan
 from tests.shoppers import new_shopper
 from tests.test_search import DISHES, RESTAURANTS
 
@@ -216,7 +217,7 @@ async def test_the_same_restaurant_delivers_to_an_address_in_its_city(client: As
 async def unrestricted(settings: Settings) -> AsyncIterator[AsyncClient]:
     app = create_app(settings.model_copy(update={"same_city_delivery_only": False}))
     async with (
-        app.router.lifespan_context(app),
+        run_lifespan(app),
         AsyncClient(transport=ASGITransport(app), base_url="http://test") as client,
     ):
         yield client
