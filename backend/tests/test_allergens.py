@@ -46,6 +46,18 @@ from app.domain.allergens import normalise_allergens
         ("soyabean", ["soy"]),
         ("soyabeans", ["soy"]),
         ("moong phali", ["peanut"]),
+        ("moongphali", ["peanut"]),
+        ("moongfali", ["peanut"]),
+        ("moong fali", ["peanut"]),
+        ("Mung-Phali", ["peanut"]),
+        ("mungphali", ["peanut"]),
+        ("mung fali", ["peanut"]),
+        ("soja", ["soy"]),
+        ("soyabin", ["soy"]),
+        ("scallops", ["shellfish"]),
+        ("calamari", ["shellfish"]),
+        ("octopus", ["shellfish"]),
+        ("crayfish", ["shellfish"]),
         ("singdana", ["peanut"]),
         ("oysters", ["shellfish"]),
         ("mussels", ["shellfish"]),
@@ -63,6 +75,10 @@ def test_dataset_vocabulary_maps_to_itself() -> None:
     vocabulary = ["dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"]
 
     assert normalise_allergens(vocabulary) == (vocabulary, [])
+
+
+def test_moong_dal_is_not_peanut() -> None:
+    assert normalise_allergens(["moong dal"]) == ([], ["moong dal"])
 
 
 def test_unknown_allergens_are_kept_as_custom() -> None:
