@@ -20,6 +20,27 @@ from app.domain.allergens import normalise_allergens
         ("cashews", ["tree_nut"]),
         ("  Paneer ", ["dairy"]),
         ("peanuts, eggs", ["egg", "peanut"]),
+        ("shell fish", ["shellfish"]),
+        ("Shell-Fish", ["shellfish"]),
+        ("crustaceans", ["shellfish"]),
+        ("jhinga", ["shellfish"]),
+        ("whey", ["dairy"]),
+        ("casein", ["dairy"]),
+        ("buttermilk", ["dairy"]),
+        ("dahi", ["dairy"]),
+        ("doodh", ["dairy"]),
+        ("malai", ["dairy"]),
+        ("khoya", ["dairy"]),
+        ("pecans", ["tree_nut"]),
+        ("macadamia", ["tree_nut"]),
+        ("dry fruits", ["tree_nut"]),
+        ("tofu", ["soy"]),
+        ("semolina", ["gluten"]),
+        ("suji", ["gluten"]),
+        ("rava", ["gluten"]),
+        ("barley", ["gluten"]),
+        ("mungfali", ["peanut"]),
+        ("anda", ["egg"]),
     ],
 )
 def test_allergen_synonyms(entry: str, expected: list[str]) -> None:
@@ -42,3 +63,38 @@ def test_a_partly_known_entry_blocks_the_known_part_and_keeps_the_rest() -> None
 
 def test_blank_and_repeated_entries_add_nothing() -> None:
     assert normalise_allergens(["", "  ", "egg", "Eggs"]) == (["egg"], [])
+
+
+@pytest.mark.parametrize("entry", ["seafood", "Sea Food", "sea-food"])
+def test_seafood_blocks_shellfish_and_is_kept_for_the_fish_rule(entry: str) -> None:
+    assert normalise_allergens([entry]) == (["shellfish"], [entry.lower()])
+
+
+@pytest.mark.parametrize(
+    ("entry", "expected"),
+    [
+        ("soy milk", ["soy"]),
+        ("almond milk", ["tree_nut"]),
+        ("almond-milk", ["tree_nut"]),
+        ("peanut butter", ["peanut"]),
+        ("cashew nuts", ["tree_nut"]),
+        ("macadamia nut", ["tree_nut"]),
+    ],
+)
+def test_the_second_word_of_a_plant_food_adds_nothing(entry: str, expected: list[str]) -> None:
+    assert normalise_allergens([entry]) == (expected, [])
+
+
+@pytest.mark.parametrize("entry", ["soy, milk", "soy and milk", "soy/milk", "milk soy"])
+def test_separate_foods_in_one_entry_all_count(entry: str) -> None:
+    assert normalise_allergens([entry]).known == ["dairy", "soy"]
+
+
+@pytest.mark.parametrize("entry", ["coconut", "coconuts", "coconut milk", "nutmeg"])
+def test_words_that_only_look_like_nuts_or_dairy_stay_custom(entry: str) -> None:
+    assert normalise_allergens([entry]) == ([], [entry])
+
+
+@pytest.mark.parametrize("entry", ["none", "None.", "no", "NIL", "n/a", "N/A", "na", "", " ", "-"])
+def test_ways_of_saying_no_allergies_add_nothing(entry: str) -> None:
+    assert normalise_allergens([entry]) == ([], [])
