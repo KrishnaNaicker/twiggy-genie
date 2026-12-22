@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.db.models import Dish, Restaurant
 from app.domain.errors import RuleError
 from app.domain.eta import distance_km, travel_minutes
-from app.domain.guardrails import check_dish_for_user, delivery_conflict
+from app.domain.guardrails import FoodProfile, check_dish_for_user, delivery_conflict
 from app.services.context import Context
 from app.services.views import DishView, Menu, MenuRestaurant
 
@@ -20,7 +20,7 @@ async def get_menu(ctx: Context, restaurant_id: str) -> Menu:
     restaurant = await find_restaurant(ctx, restaurant_id)
     dishes = await ctx.session.scalars(select(Dish).where(Dish.restaurant_id == restaurant.id))
     travel = travel_to_user(ctx, restaurant)
-    views = [describe_dish(ctx, dish, travel) for dish in dishes]
+    views = [describe_dish(dish, travel, ctx.user) for dish in dishes]
     return Menu(
         restaurant=MenuRestaurant(
             id=restaurant.id,
@@ -59,8 +59,8 @@ async def find_dish(ctx: Context, dish_id: str) -> Dish:
     return dish
 
 
-def describe_dish(ctx: Context, dish: Dish, travel: int) -> DishView:
-    conflicts = check_dish_for_user(dish, ctx.user)
+def describe_dish(dish: Dish, travel: int, rules: FoodProfile) -> DishView:
+    conflicts = check_dish_for_user(dish, rules)
     return DishView(
         id=dish.id,
         name=dish.name,

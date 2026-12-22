@@ -1,9 +1,9 @@
 """The food safety and ordering rules. Every caller, web or MCP, goes through these functions."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import NamedTuple, Protocol
 
-from app.domain.allergens import meaningful_words, word_forms
+from app.domain.allergens import meaningful_words, normalise_allergens, word_forms
 from app.domain.errors import RuleError
 
 MAX_QUANTITY = 20
@@ -50,9 +50,25 @@ class FoodProfile(Protocol):
     def custom_allergens(self) -> Sequence[str]: ...
 
 
+class FoodRules(NamedTuple):
+    diet: str
+    allergens: Sequence[str]
+    custom_allergens: Sequence[str]
+
+
 class Conflict(NamedTuple):
     code: str
     reason: str
+
+
+def add_avoided(profile: FoodProfile, avoid: Iterable[str]) -> FoodRules:
+    """Add things to avoid for one request. The profile's own rules always stay."""
+    known, custom = normalise_allergens(avoid)
+    return FoodRules(
+        diet=profile.diet,
+        allergens=sorted({*profile.allergens, *known}),
+        custom_allergens=sorted({*profile.custom_allergens, *custom}),
+    )
 
 
 def check_dish_for_user(dish: DishFacts, profile: FoodProfile) -> list[Conflict]:

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import BeforeValidator, StringConstraints
+from pydantic import BeforeValidator, Field, StringConstraints
 
 # Postgres text columns can't hold NUL characters.
 ShortText = Annotated[
@@ -12,6 +12,12 @@ ShortText = Annotated[
 def blank_to_none(value: object) -> object:
     return None if isinstance(value, str) and not value.strip() else value
 
+
+# Entries are matched against dish data, so blanks and words like "none" are dropped, not refused.
+AllergyWords = Annotated[
+    list[Annotated[str, StringConstraints(max_length=200, pattern=r"^[^\x00]*$")]],
+    Field(max_length=50),
+]
 
 # Assistants often send "" for a filter they don't mean to use.
 OptionalText = Annotated[ShortText | None, BeforeValidator(blank_to_none)]

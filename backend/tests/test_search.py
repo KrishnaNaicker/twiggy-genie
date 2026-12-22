@@ -136,6 +136,38 @@ async def test_held_back_dishes_are_not_listed_when_something_is_safe(client: As
     assert found["blocked_matches"] == []
 
 
+async def test_avoid_leaves_out_the_same_dishes_as_an_allergy(client: AsyncClient) -> None:
+    for words in (["peanuts"], ["shell fish", "egg"], ["chicken"], ["seafood"]):
+        avoided = await search(client, avoid=words)
+        allergic = await search(client, {"allergens": words})
+        assert avoided["results"] == allergic["results"] != []
+
+
+async def test_avoid_only_makes_results_stricter(client: AsyncClient) -> None:
+    profile = {"diet": "veg", "allergens": ["dairy"]}
+    everything = await search(client, profile)
+
+    unchanged = await search(client, profile, avoid=["none", ""])
+    stricter = await search(client, profile, avoid=["gluten"])
+
+    assert unchanged["results"] == everything["results"]
+    counts = {match["id"]: match["safe_dish_count"] for match in everything["results"]}
+    assert stricter["results"]
+    for match in stricter["results"]:
+        assert match["safe_dish_count"] <= counts[match["id"]]
+        for dish in match["top_matches"]:
+            assert not {"dairy", "gluten"} & set(dish["allergens"])
+            assert dish["veg_type"] == "veg"
+
+
+async def test_avoided_matches_are_explained(client: AsyncClient) -> None:
+    found = await search(client, query="peanut chikki", avoid=["peanut"])
+
+    assert found["results"] == []
+    assert found["blocked_matches"][0]["reason"] == "Contains peanut."
+    assert found["applied_filters"]["avoid"] == ["peanut"]
+
+
 async def test_a_dish_the_city_lacks_gives_a_reason(client: AsyncClient) -> None:
     found = await search(client, query="biryani")
 

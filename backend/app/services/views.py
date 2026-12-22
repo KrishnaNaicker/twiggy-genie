@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, WithJsonSchema
 
 from app.domain.guardrails import MAX_QUANTITY
-from app.domain.text import OptionalText
+from app.domain.text import AllergyWords, OptionalText
 
 # The schema shows the limits but any value is accepted, so our own check can word the refusal.
 QuantityToAdd = Annotated[
@@ -45,6 +45,7 @@ class SearchFilters(BaseModel):
     max_eta_minutes: int | None = Field(default=None, ge=1)
     min_spice: int | None = Field(default=None, ge=0, le=5)
     max_spice: int | None = Field(default=None, ge=0, le=5)
+    avoid: AllergyWords = []
     include_closed: bool = False
     limit: int = Field(default=10, ge=1, le=25)
 

@@ -6,6 +6,7 @@ from app.domain.allergens import normalise_allergens
 from app.domain.errors import RuleError
 from app.domain.guardrails import (
     ack_required,
+    add_avoided,
     check_dish_for_user,
     check_quantity,
     delivery_conflict,
@@ -147,6 +148,14 @@ def test_custom_allergens_do_not_match_parts_of_words(entry: str) -> None:
 
 def test_cashewnuts_block_paneer_biryani() -> None:
     assert conflict_codes(PANEER_BIRYANI, allergic_to("cashewnuts")) == ["ALLERGEN_CONFLICT"]
+
+
+def test_avoided_foods_are_added_to_the_profile() -> None:
+    rules = add_avoided(allergic_to("egg", "kiwi", diet="veg"), ["Peanuts", "sesame", "none", ""])
+
+    assert rules.diet == "veg"
+    assert rules.allergens == ["egg", "peanut"]
+    assert rules.custom_allergens == ["kiwi", "sesame"]
 
 
 def test_size_words_in_dish_names_are_not_allergens() -> None:

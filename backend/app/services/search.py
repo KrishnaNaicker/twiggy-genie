@@ -7,6 +7,7 @@ from sqlalchemy import ColumnElement, Select, case, func, literal, select
 from app.db.models import Dish, Restaurant
 from app.domain.cuisines import drop_filler, find_cuisine
 from app.domain.eta import distance_km
+from app.domain.guardrails import add_avoided
 from app.services.catalogue import describe_dish, listing_notice, travel_to_user
 from app.services.context import Context
 from app.services.views import (
@@ -83,12 +84,13 @@ async def resolve_cuisine(
 async def find_matches(ctx: Context, filters: SearchFilters) -> list[Match]:
     """Find dishes that pass every filter, best match first, whether or not they are safe."""
     rows = await ctx.session.execute(matching_dishes(ctx.user.city, filters))
+    rules = add_avoided(ctx.user, filters.avoid)
     travel: dict[str, int] = {}
     matches = []
     for dish, restaurant, score in rows:
         if restaurant.id not in travel:
             travel[restaurant.id] = travel_to_user(ctx, restaurant)
-        view = describe_dish(ctx, dish, travel[restaurant.id])
+        view = describe_dish(dish, travel[restaurant.id], rules)
         if filters.max_eta_minutes is None or view.eta_minutes <= filters.max_eta_minutes:
             matches.append(Match(restaurant, view, score))
     return sorted(
@@ -172,7 +174,10 @@ def describe_filters(ctx: Context, filters: SearchFilters) -> dict[str, object]:
 
 def explain_empty(ctx: Context, filters: SearchFilters, blocked: list[Match]) -> str:
     if blocked:
-        return "Dishes matched, but every one conflicts with the user's allergies or diet."
+        return (
+            "Dishes matched, but every one conflicts with the user's allergies or diet, or with the"
+            " avoid list. Search again for a safe option."
+        )
     if filters.query is None:
         return f"Nothing in {ctx.user.city} passes these filters. Try fewer or looser ones."
     return (
