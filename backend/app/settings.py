@@ -17,3 +17,4 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
     login_token_days: int = 7
+    eval_token_days: int = 45
