@@ -190,6 +190,29 @@ async def test_describing_words_are_explained_not_guessed_at(
     assert "diet and allergens already apply" in found["empty_reason"]
 
 
+@pytest.mark.parametrize(
+    ("query", "advice"),
+    [
+        ("no peanuts", 'avoid: ["peanuts"]'),
+        ("without egg", 'avoid: ["egg"]'),
+        ("gluten free", 'avoid: ["gluten"]'),
+        ("paneer without nuts", 'avoid: ["nuts"]'),
+        ("non veg", "no non-veg filter"),
+        ("vegan", "can't be guaranteed vegan"),
+        ("not too spicy", "max_spice"),
+        ("less spicy", "max_spice"),
+    ],
+)
+async def test_negative_searches_return_nothing_but_advice(
+    client: AsyncClient, query: str, advice: str
+) -> None:
+    found = await search(client, query=query)
+
+    assert found["results"] == found["blocked_matches"] == []
+    assert found["exact_match"] is False
+    assert advice in found["empty_reason"]
+
+
 async def test_filters_that_leave_nothing_do_not_mention_query(client: AsyncClient) -> None:
     found = await search(client, max_price=1)
 

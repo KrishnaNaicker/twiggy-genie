@@ -8,6 +8,7 @@ from app.db.models import Dish, Restaurant
 from app.domain.cuisines import drop_filler, find_cuisine
 from app.domain.eta import distance_km
 from app.domain.guardrails import add_avoided
+from app.domain.negative_search import explain_negative
 from app.services.catalogue import describe_dish, listing_notice, travel_to_user
 from app.services.context import Context
 from app.services.views import (
@@ -35,15 +36,14 @@ class Match(NamedTuple):
 
 
 async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResults:
+    if filters.query is not None:
+        advice = explain_negative(filters.query)
+        if advice is not None:
+            return no_results(ctx, filters, advice)
     if filters.cuisine is not None:
         cuisine, problem = await resolve_cuisine(ctx, filters.cuisine, filters.include_closed)
         if problem is not None:
-            return SearchResults(
-                results=[],
-                exact_match=False,
-                applied_filters=describe_filters(ctx, filters),
-                empty_reason=problem,
-            )
+            return no_results(ctx, filters, problem)
         filters = filters.model_copy(update={"cuisine": cuisine})
     matches = await find_matches(ctx, filters)
     exact = [match for match in matches if match.score >= EXACT_SCORE]
@@ -55,6 +55,15 @@ async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResu
         applied_filters=describe_filters(ctx, filters),
         empty_reason=None if safe else explain_empty(ctx, filters, relevant),
         blocked_matches=[] if safe else describe_blocked(relevant),
+    )
+
+
+def no_results(ctx: Context, filters: SearchFilters, reason: str) -> SearchResults:
+    return SearchResults(
+        results=[],
+        exact_match=False,
+        applied_filters=describe_filters(ctx, filters),
+        empty_reason=reason,
     )
 
 
