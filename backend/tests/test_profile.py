@@ -51,6 +51,24 @@ async def test_a_new_allergen_applies_to_the_next_dish(client: AsyncClient) -> N
     assert (await add(client, headers, bhel_puri)).json()["code"] == "ALLERGEN_CONFLICT"
 
 
+async def test_a_dish_that_became_unsafe_stays_in_the_cart_and_is_flagged(
+    client: AsyncClient,
+) -> None:
+    headers = await new_shopper(client)
+    await add(client, headers, "D0001")
+    await add(client, headers, "D0002")
+
+    await change(client, headers, diet="veg", allergens=["masala"])
+
+    lines = (await read_cart(client, headers))["lines"]
+    assert [(line["name"], line["safe_for_you"]) for line in lines] == [
+        ("Mysore Masala Dosa", False),
+        ("Chettinad Chicken", False),
+    ]
+    assert lines[0]["blocked_reasons"] == ["The name suggests it may contain masala."]
+    assert lines[1]["blocked_reasons"] == ["It's non-vegetarian, which doesn't fit a veg diet."]
+
+
 async def test_changing_city_needs_a_new_address(client: AsyncClient) -> None:
     headers = await new_shopper(client, city="Pune")
 

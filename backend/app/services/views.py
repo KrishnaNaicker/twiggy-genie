@@ -102,6 +102,8 @@ class CartLine(BaseModel):
     quantity: int
     unit_price: int
     line_total: int
+    safe_for_you: bool
+    blocked_reasons: list[str]
 
 
 class CartView(BaseModel):

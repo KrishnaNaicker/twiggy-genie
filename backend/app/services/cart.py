@@ -45,7 +45,7 @@ async def add_to_cart(
     cart.restaurant_id = restaurant.id
     cart.updated_at = ctx.now
     await ctx.session.commit()
-    return AddedToCart(cart=await view_cart(ctx), added=describe_line(item, dish))
+    return AddedToCart(cart=await view_cart(ctx), added=describe_line(ctx, item, dish))
 
 
 async def update_cart_item(ctx: Context, dish_id: str, quantity: object) -> CartView:
@@ -114,7 +114,7 @@ async def clear_other_restaurant(
 def describe_cart(
     ctx: Context, restaurant: Restaurant, items: Sequence[tuple[CartItem, Dish]]
 ) -> CartView:
-    lines = [describe_line(item, dish) for item, dish in items]
+    lines = [describe_line(ctx, item, dish) for item, dish in items]
     total = sum(line.line_total for line in lines)
     delivery_problem = find_delivery_problem(ctx, restaurant)
     longest_prep = max(dish.prep_minutes for _, dish in items)
@@ -130,11 +130,15 @@ def describe_cart(
     )
 
 
-def describe_line(item: CartItem, dish: Dish) -> CartLine:
+def describe_line(ctx: Context, item: CartItem, dish: Dish) -> CartLine:
+    """Judge each dish by today's profile, which may have changed since it was added."""
+    conflicts = check_dish_for_user(dish, ctx.user)
     return CartLine(
         dish_id=dish.id,
         name=dish.name,
         quantity=item.quantity,
         unit_price=dish.price,
         line_total=dish.price * item.quantity,
+        safe_for_you=not conflicts,
+        blocked_reasons=[conflict.reason for conflict in conflicts],
     )

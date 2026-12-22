@@ -63,6 +63,8 @@ async def test_adding_shows_the_line_total_and_eta(client: AsyncClient) -> None:
         "quantity": 2,
         "unit_price": 286,
         "line_total": 572,
+        "safe_for_you": True,
+        "blocked_reasons": [],
     }
     cart = response.json()["cart"]
     assert cart == await read_cart(client, headers)
