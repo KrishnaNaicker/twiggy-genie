@@ -1,11 +1,12 @@
 from collections import defaultdict
+from collections.abc import Sequence
 from itertools import islice
 from typing import NamedTuple
 
 from sqlalchemy import ColumnElement, Select, case, func, literal, select
 
 from app.db.models import Dish, Restaurant
-from app.domain.cuisines import drop_filler, find_cuisine
+from app.domain.cuisines import drop_filler, find_cuisine, find_named_cuisine
 from app.domain.eta import distance_km
 from app.domain.guardrails import add_avoided
 from app.domain.negative_search import explain_negative
@@ -57,18 +58,33 @@ async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResu
         if problem is not None:
             return no_results(ctx, filters, problem)
         filters = filters.model_copy(update={"cuisine": cuisine})
+    return await search_menus(ctx, filters)
+
+
+async def search_menus(ctx: Context, filters: SearchFilters) -> SearchResults:
     closed = await find_closed_restaurant(ctx, filters)
     if closed is not None and closed.is_exact:
         return no_results(ctx, filters, closed.explanation)
     matches = await find_matches(ctx, filters)
     exact = [match for match in matches if match.score >= EXACT_SCORE]
+    if not exact and filters.query is not None and filters.cuisine is None:
+        named = find_named_cuisine(filters.query, await list_cuisines(ctx))
+        if named is not None:
+            as_filter = filters.model_copy(update={"query": None, "cuisine": named})
+            return await search_restaurants(ctx, as_filter)
     relevant = exact or matches
     if closed is not None and not relevant:
         return no_results(ctx, filters, closed.explanation)
+    return present_matches(ctx, filters, relevant, is_exact=bool(exact))
+
+
+def present_matches(
+    ctx: Context, filters: SearchFilters, relevant: list[Match], *, is_exact: bool
+) -> SearchResults:
     safe = [match for match in relevant if match.dish.safe_for_you]
     return SearchResults(
         results=summarise_restaurants(ctx, safe)[: filters.limit],
-        exact_match=bool(exact),
+        exact_match=is_exact,
         applied_filters=describe_filters(ctx, filters),
         empty_reason=None if safe else explain_empty(ctx, filters, relevant),
         blocked_matches=[] if safe else describe_blocked(relevant),
@@ -105,6 +121,10 @@ async def resolve_cuisine(
     if cuisine is None:
         return None, f"Twiggy has no cuisine called {wanted!r}. {choices}"
     return None, f"No {cuisine} restaurants are available in {city}. {choices}"
+
+
+async def list_cuisines(ctx: Context) -> Sequence[str]:
+    return (await ctx.session.scalars(select(Restaurant.cuisine).distinct())).all()
 
 
 async def find_closed_restaurant(ctx: Context, filters: SearchFilters) -> ClosedRestaurant | None:

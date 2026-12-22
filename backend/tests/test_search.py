@@ -169,10 +169,10 @@ async def test_avoided_matches_are_explained(client: AsyncClient) -> None:
 
 
 async def test_a_dish_the_city_lacks_gives_a_reason(client: AsyncClient) -> None:
-    found = await search(client, query="biryani")
+    found = await search(client, query="prawn curry")
 
     assert found["results"] == found["blocked_matches"] == []
-    assert found["empty_reason"].startswith("Nothing in Bengaluru matches 'biryani'")
+    assert found["empty_reason"].startswith("Nothing in Bengaluru matches 'prawn curry'")
 
 
 @pytest.mark.parametrize("city", ["Bengaluru", "Mumbai", "Delhi"])
@@ -265,6 +265,34 @@ async def test_a_missing_cuisine_lists_what_the_city_has(
         f"{problem} Cuisines in Bengaluru: Chinese, Desserts, North Indian, South Indian,"
         " Street Food."
     )
+
+
+@pytest.mark.parametrize("query", ["streetfood", "street food", "dessert", "southindian"])
+async def test_a_cuisine_as_the_query_works_like_the_filter(
+    client: AsyncClient, query: str
+) -> None:
+    by_query = await search(client, query=query)
+    by_filter = await search(client, cuisine=query)
+
+    assert by_query["exact_match"] is True
+    assert by_query["results"] == by_filter["results"] != []
+
+
+async def test_a_cuisine_query_the_city_lacks_lists_its_cuisines(client: AsyncClient) -> None:
+    by_query = await search(client, query="biryani")
+    by_filter = await search(client, cuisine="biryani")
+
+    assert by_query["results"] == by_filter["results"] == []
+    assert by_query["empty_reason"] == by_filter["empty_reason"]
+    assert "No Biryani restaurants are available in Bengaluru." in by_query["empty_reason"]
+
+
+async def test_a_dish_name_still_wins_over_the_cuisine(client: AsyncClient) -> None:
+    found = await search(client, {"city": "Mumbai"}, query="biryani")
+
+    dishes = [dish["name"] for match in found["results"] for dish in match["top_matches"]]
+    assert dishes
+    assert all("Biryani" in dish for dish in dishes)
 
 
 async def test_a_cuisine_whose_only_kitchens_are_closed_is_not_available(
