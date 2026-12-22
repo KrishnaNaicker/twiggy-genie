@@ -37,10 +37,16 @@ async def get_menu(ctx: Context, restaurant_id: object) -> Menu:
     )
 
 
+def tidy_id(value: object) -> str:
+    """Forgive case and stray spaces, so that " r001" finds R001."""
+    return value.strip().upper() if isinstance(value, str) else ""
+
+
 async def find_restaurant(ctx: Context, restaurant_id: object) -> Restaurant:
     restaurant = None
-    if isinstance(restaurant_id, str) and RESTAURANT_ID.fullmatch(restaurant_id):
-        restaurant = await ctx.session.get(Restaurant, restaurant_id)
+    known_as = tidy_id(restaurant_id)
+    if RESTAURANT_ID.fullmatch(known_as):
+        restaurant = await ctx.session.get(Restaurant, known_as)
     if restaurant is None:
         raise RuleError(
             "RESTAURANT_NOT_FOUND",
@@ -51,8 +57,9 @@ async def find_restaurant(ctx: Context, restaurant_id: object) -> Restaurant:
 
 async def find_dish(ctx: Context, dish_id: object) -> Dish:
     dish = None
-    if isinstance(dish_id, str) and DISH_ID.fullmatch(dish_id):
-        dish = await ctx.session.get(Dish, dish_id)
+    known_as = tidy_id(dish_id)
+    if DISH_ID.fullmatch(known_as):
+        dish = await ctx.session.get(Dish, known_as)
     if dish is None:
         raise RuleError(
             "DISH_NOT_FOUND",

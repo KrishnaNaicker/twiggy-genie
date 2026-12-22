@@ -267,6 +267,15 @@ async def test_missing_ids_say_what_to_do_next(
     assert "Field required" not in error["message"]
 
 
+async def test_ids_forgive_case_and_spaces(live: LiveServer) -> None:
+    async with connect(live) as assistant:
+        menu = await assistant.call("get_menu", restaurant_id=" r001")
+        added = await assistant.call("add_to_cart", dish_id="d0001 ", restaurant_id="r001")
+
+    assert menu["restaurant"]["id"] == "R001"
+    assert added["added"]["dish_id"] == "D0001"
+
+
 async def test_null_means_an_option_was_left_out(live: LiveServer) -> None:
     async with connect(live) as assistant:
         plain = await assistant.call("search_restaurants")

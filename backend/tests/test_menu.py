@@ -66,7 +66,14 @@ async def test_ordinary_menus_carry_no_notice(client: AsyncClient) -> None:
     assert (await read_menu(client, "R001"))["restaurant"]["notice"] is None
 
 
-@pytest.mark.parametrize("restaurant_id", ["R999", "r001", "R1", "R0011", "R001; DROP", "%00", " "])
+@pytest.mark.parametrize("restaurant_id", ["r001", " R001 "])
+async def test_restaurant_ids_forgive_case_and_spaces(
+    client: AsyncClient, restaurant_id: str
+) -> None:
+    assert (await read_menu(client, restaurant_id))["restaurant"]["id"] == "R001"
+
+
+@pytest.mark.parametrize("restaurant_id", ["R999", "r999", "R1", "R0011", "R001; DROP", "%00", " "])
 async def test_unknown_restaurants_are_not_found(client: AsyncClient, restaurant_id: str) -> None:
     headers = await new_shopper(client)
 

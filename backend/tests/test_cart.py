@@ -135,7 +135,7 @@ async def test_closed_restaurants_take_no_dishes(client: AsyncClient) -> None:
     await assert_refused(client, headers, response, "RESTAURANT_CLOSED")
 
 
-@pytest.mark.parametrize("dish", ["D9999", "D0", "d0001", "", "D0001; DROP", "D0001\n", "D\x00001"])
+@pytest.mark.parametrize("dish", ["D9999", "D0", "d9999", "", "D0001; DROP", "D 0001", "D\x00001"])
 async def test_unknown_dishes_are_not_found(client: AsyncClient, dish: str) -> None:
     headers = await new_shopper(client)
 
@@ -185,6 +185,18 @@ async def test_a_dish_can_be_checked_against_its_restaurant(client: AsyncClient)
     await assert_refused(client, headers, unknown, "RESTAURANT_NOT_FOUND")
 
     assert (await add(client, headers, "D0001", restaurant_id="R001")).status_code == 200
+
+
+async def test_ids_forgive_case_and_spaces(client: AsyncClient) -> None:
+    headers = await new_shopper(client)
+
+    added = await add(client, headers, " d0001\n", restaurant_id="r001 ")
+    assert added.json()["added"]["dish_id"] == "D0001"
+
+    updated = await client.put("/api/cart/items/d0001", json={"quantity": 3}, headers=headers)
+    assert [(line["dish_id"], line["quantity"]) for line in updated.json()["lines"]] == [
+        ("D0001", 3)
+    ]
 
 
 async def test_dishes_from_a_second_restaurant_need_replace_cart(client: AsyncClient) -> None:
