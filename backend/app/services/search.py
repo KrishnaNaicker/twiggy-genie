@@ -5,7 +5,7 @@ from typing import NamedTuple
 from sqlalchemy import ColumnElement, Select, case, func, literal, select
 
 from app.db.models import Dish, Restaurant
-from app.domain.cuisines import find_cuisine
+from app.domain.cuisines import drop_filler, find_cuisine
 from app.domain.eta import distance_km
 from app.services.catalogue import describe_dish, listing_notice, travel_to_user
 from app.services.context import Context
@@ -19,7 +19,7 @@ from app.services.views import (
 
 # pg_trgm scores 1 when every part of the query appears in the name.
 EXACT_SCORE = 1.0
-SIMILAR_SCORE = 0.4
+SIMILAR_SCORE = 0.5
 # Names don't say what a kitchen cooks: "Biryani Express 31" sells desserts. A name therefore only
 # counts when the query resembles all of it, not when they share one word.
 SIMILAR_NAME_SCORE = 0.6
@@ -52,7 +52,7 @@ async def search_restaurants(ctx: Context, filters: SearchFilters) -> SearchResu
         results=summarise_restaurants(ctx, safe)[: filters.limit],
         exact_match=bool(exact),
         applied_filters=describe_filters(ctx, filters),
-        empty_reason=None if safe else explain_empty(ctx, relevant),
+        empty_reason=None if safe else explain_empty(ctx, filters, relevant),
         blocked_matches=[] if safe else describe_blocked(relevant),
     )
 
@@ -124,11 +124,13 @@ def matching_dishes(city: str, filters: SearchFilters) -> Select[Dish, Restauran
 def relevance(query: str | None) -> ColumnElement[float]:
     if query is None:
         return literal(EXACT_SCORE)
+    # "spicy food" would otherwise resemble every Street Food kitchen.
+    subject = drop_filler(query) or query
     name_score = func.similarity(query, Restaurant.name)
     return func.greatest(
         case((name_score >= SIMILAR_NAME_SCORE, name_score), else_=0),
-        func.word_similarity(query, Restaurant.cuisine),
-        func.word_similarity(query, Dish.name),
+        func.word_similarity(subject, Restaurant.cuisine),
+        func.word_similarity(subject, Dish.name),
     )
 
 
@@ -168,10 +170,17 @@ def describe_filters(ctx: Context, filters: SearchFilters) -> dict[str, object]:
     }
 
 
-def explain_empty(ctx: Context, blocked: list[Match]) -> str:
+def explain_empty(ctx: Context, filters: SearchFilters, blocked: list[Match]) -> str:
     if blocked:
         return "Dishes matched, but every one conflicts with the user's allergies or diet."
-    return f"Nothing in {ctx.user.city} matches. Try another search or fewer filters."
+    if filters.query is None:
+        return f"Nothing in {ctx.user.city} passes these filters. Try fewer or looser ones."
+    return (
+        f"Nothing in {ctx.user.city} matches {filters.query!r} with these filters. query is for the"
+        " name of a dish, cuisine or restaurant. For spicy food, leave query out and use min_spice"
+        " (3 or more). The profile's diet and allergens already apply, so words like vegetarian or"
+        " jain aren't needed."
+    )
 
 
 def describe_blocked(matches: list[Match]) -> list[BlockedMatch]:

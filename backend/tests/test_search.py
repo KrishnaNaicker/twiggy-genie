@@ -140,7 +140,37 @@ async def test_a_dish_the_city_lacks_gives_a_reason(client: AsyncClient) -> None
     found = await search(client, query="biryani")
 
     assert found["results"] == found["blocked_matches"] == []
-    assert found["empty_reason"].startswith("Nothing in Bengaluru matches.")
+    assert found["empty_reason"].startswith("Nothing in Bengaluru matches 'biryani'")
+
+
+@pytest.mark.parametrize("city", ["Bengaluru", "Mumbai", "Delhi"])
+@pytest.mark.parametrize(
+    "query", ["something spicy", "spicy food", "jain", "jain food", "vegetarian", "vegetarian food"]
+)
+async def test_describing_words_are_explained_not_guessed_at(
+    client: AsyncClient, city: str, query: str
+) -> None:
+    found = await search(client, {"city": city}, query=query)
+
+    assert found["results"] == found["blocked_matches"] == []
+    assert "name of a dish, cuisine or restaurant" in found["empty_reason"]
+    assert "min_spice" in found["empty_reason"]
+    assert "diet and allergens already apply" in found["empty_reason"]
+
+
+async def test_filters_that_leave_nothing_do_not_mention_query(client: AsyncClient) -> None:
+    found = await search(client, max_price=1)
+
+    assert found["empty_reason"] == (
+        "Nothing in Bengaluru passes these filters. Try fewer or looser ones."
+    )
+
+
+async def test_street_food_is_still_found_by_name(client: AsyncClient) -> None:
+    found = await search(client, query="street food")
+
+    assert found["exact_match"] is True
+    assert {match["cuisine"] for match in found["results"]} == {"Street Food"}
 
 
 @pytest.mark.parametrize(
