@@ -22,7 +22,10 @@ def refuse_server_decisions(tool: str, unknown: Collection[str]) -> None:
     """Refuse unknown arguments that try to set something only the server may decide.
 
     Ignoring these quietly could let an assistant tell the user that, say, the address changed.
+    A search changes nothing, so there they are only listed as ignored like any other extra.
     """
+    if tool == "search_restaurants":
+        return
     refused = {
         name: DECIDED_BY_THE_SERVER[word.lower()]
         for name in unknown

@@ -160,6 +160,36 @@ async def test_harmless_extra_arguments_are_listed_not_dropped(live: LiveServer)
         assert "ignored_arguments" not in await assistant.call("view_cart")
 
 
+async def test_search_ignores_every_extra_and_lists_it(live: LiveServer) -> None:
+    extras = {"location": "Pune", "price_max": 100, "user_query": "dosa", "user_id": "x"}
+    async with connect(live) as assistant:
+        plain = await assistant.call("search_restaurants")
+        found = await assistant.call("search_restaurants", **extras)
+
+    assert found.pop("ignored_arguments") == ["location", "price_max", "user_id", "user_query"]
+    assert found == plain
+
+
+@pytest.mark.parametrize("argument", ["address", "price", "user_id"])
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "add_to_cart",
+        "update_cart_item",
+        "view_cart",
+        "preview_order",
+        "place_order",
+        "track_order",
+        "cancel_order",
+    ],
+)
+async def test_cart_and_order_tools_refuse_what_the_server_decides(
+    live: LiveServer, tool: str, argument: str
+) -> None:
+    async with connect(live) as assistant:
+        await assistant.refused(tool, "ARGUMENT_NOT_ALLOWED", **{argument: "x"})
+
+
 @pytest.mark.parametrize(
     "argument",
     [
