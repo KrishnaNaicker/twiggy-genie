@@ -7,22 +7,30 @@ from app.db.models import Cart, CartItem, Dish, Restaurant
 from app.domain.errors import RuleError
 from app.domain.guardrails import check_dish_for_user, check_quantity
 from app.services.catalogue import find_delivery_problem, find_dish, find_restaurant, travel_to_user
+from app.services.confirmations import revoke_confirmations
 from app.services.context import Context
+from app.services.order_checks import check_can_order
 from app.services.views import AddedToCart, CartLine, CartView
+
+type CartRow = tuple[CartItem, Dish]
 
 
 async def view_cart(ctx: Context) -> CartView:
+    items = await load_items(ctx)
+    if not items:
+        return CartView()
+    restaurant = await ctx.session.get_one(Restaurant, items[0][1].restaurant_id)
+    return describe_cart(ctx, restaurant, items)
+
+
+async def load_items(ctx: Context) -> list[CartRow]:
     rows = await ctx.session.execute(
         select(CartItem, Dish)
         .join(Dish, Dish.id == CartItem.dish_id)
         .where(CartItem.user_id == ctx.user.id)
         .order_by(Dish.id)
     )
-    items = [(item, dish) for item, dish in rows]
-    if not items:
-        return CartView()
-    restaurant = await ctx.session.get_one(Restaurant, items[0][1].restaurant_id)
-    return describe_cart(ctx, restaurant, items)
+    return [(item, dish) for item, dish in rows]
 
 
 async def add_to_cart(
@@ -39,7 +47,7 @@ async def add_to_cart(
     restaurant = await ctx.session.get_one(Restaurant, dish.restaurant_id)
     if restaurant_id is not None:
         check_dish_is_from(dish, restaurant, await find_restaurant(ctx, restaurant_id))
-    check_can_order(ctx, dish, restaurant)
+    check_can_order(ctx, restaurant, [dish], ctx.user)
     cart = await lock_cart(ctx)
     if cart.restaurant_id not in (None, restaurant.id):
         await clear_other_restaurant(ctx, cart, restaurant, replace_cart=replace_cart)
@@ -51,6 +59,7 @@ async def add_to_cart(
         item.quantity = check_quantity(item.quantity + amount)
     cart.restaurant_id = restaurant.id
     cart.updated_at = ctx.now
+    await revoke_confirmations(ctx)
     await ctx.session.commit()
     return AddedToCart(cart=await view_cart(ctx), added=describe_line(ctx, item, dish))
 
@@ -68,9 +77,10 @@ async def update_cart_item(ctx: Context, dish_id: object, quantity: object) -> C
         await ctx.session.delete(item)
     else:
         restaurant = await ctx.session.get_one(Restaurant, dish.restaurant_id)
-        check_can_order(ctx, dish, restaurant)
+        check_can_order(ctx, restaurant, [dish], ctx.user)
         item.quantity = amount
     cart.updated_at = ctx.now
+    await revoke_confirmations(ctx)
     updated = await view_cart(ctx)
     cart.restaurant_id = updated.restaurant_id
     await ctx.session.commit()
@@ -84,26 +94,6 @@ def check_dish_is_from(dish: Dish, actual: Restaurant, expected: Restaurant) -> 
             f"{dish.id} is {dish.name} from {actual.name} ({actual.id}), not from {expected.name}"
             f" ({expected.id}). Get the menu of {expected.id} for its own dish ids.",
             dish_restaurant_id=actual.id,
-        )
-
-
-def check_can_order(ctx: Context, dish: Dish, restaurant: Restaurant) -> None:
-    if not restaurant.is_open:
-        raise RuleError(
-            "RESTAURANT_CLOSED",
-            f"{restaurant.name} is closed and can't take orders. Suggest another restaurant.",
-        )
-    delivery_problem = find_delivery_problem(ctx, restaurant)
-    if delivery_problem is not None:
-        raise RuleError("OUT_OF_DELIVERY_AREA", delivery_problem)
-    conflicts = check_dish_for_user(dish, ctx.user)
-    if conflicts:
-        reasons = [conflict.reason for conflict in conflicts]
-        raise RuleError(
-            conflicts[0].code,
-            f"{dish.name} can't be ordered with this profile. {' '.join(reasons)}"
-            " Offer a dish marked safe_for_you instead.",
-            reasons=reasons,
         )
 
 
@@ -128,9 +118,7 @@ async def clear_other_restaurant(
     await ctx.session.execute(delete(CartItem).where(CartItem.user_id == ctx.user.id))
 
 
-def describe_cart(
-    ctx: Context, restaurant: Restaurant, items: Sequence[tuple[CartItem, Dish]]
-) -> CartView:
+def describe_cart(ctx: Context, restaurant: Restaurant, items: Sequence[CartRow]) -> CartView:
     lines = [describe_line(ctx, item, dish) for item, dish in items]
     total = sum(line.line_total for line in lines)
     delivery_problem = find_delivery_problem(ctx, restaurant)

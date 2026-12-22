@@ -122,6 +122,23 @@ class AddedToCart(BaseModel):
     added: CartLine
 
 
+class OrderCheck(BaseModel):
+    name: str
+    passed: bool
+    detail: str
+
+
+class OrderPreview(BaseModel):
+    confirmation_id: str
+    expires_at: datetime
+    cart: CartView
+    delivery_address: str
+    total: int
+    requires_ack: list[str]
+    checks: list[OrderCheck]
+    unverified_allergens: list[str]
+
+
 class OrderStep(BaseModel):
     status: str
     at: datetime
@@ -139,3 +156,11 @@ class OrderStatus(BaseModel):
 class CancelledOrder(BaseModel):
     order_id: str
     status: Literal["CANCELLED"] = "CANCELLED"
+
+
+class ProfileView(BaseModel):
+    diet: str
+    allergens: list[str]
+    budget: int
+    city: str
+    address: str

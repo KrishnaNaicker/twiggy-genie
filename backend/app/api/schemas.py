@@ -4,6 +4,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, fie
 
 from app.domain.cities import find_city
 from app.domain.text import ShortText
+from app.services.views import ProfileView
 
 Diet = Literal["veg", "jain", "eggetarian", "nonveg"]
 Allergens = Annotated[list[ShortText], Field(max_length=50)]
@@ -34,14 +35,9 @@ class TokenResponse(BaseModel):
     token: str
 
 
-class ProfileResponse(BaseModel):
+class ProfileResponse(ProfileView):
     name: str
     email: str | None
-    diet: str
-    allergens: list[str]
-    budget: int
-    city: str
-    address: str
 
 
 class ProfileChanges(BaseModel):

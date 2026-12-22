@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     logins_per_minute: int = 20
     logins_per_email_per_minute: int = 5
     client_ip_header: str | None = None
+    confirmation_ttl_seconds: int = 300
     same_city_delivery_only: bool = True
     road_factor: float = 1.4
     delivery_speed_kmh: float = 25

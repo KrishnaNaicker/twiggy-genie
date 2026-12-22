@@ -1,0 +1,133 @@
+import hashlib
+import json
+from collections.abc import Sequence
+from datetime import timedelta
+from typing import Any
+
+from app.db.models import Confirmation, Restaurant, User
+from app.domain.errors import RuleError
+from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, ack_required, add_avoided
+from app.services.cart import CartRow, describe_cart, load_items, lock_cart
+from app.services.confirmations import new_confirmation_id, revoke_confirmations
+from app.services.context import Context
+from app.services.order_checks import check_can_order
+from app.services.views import CartView, OrderCheck, OrderPreview
+
+
+async def preview_order(
+    ctx: Context, *, max_total: int | None = None, avoid: Sequence[str] = ()
+) -> OrderPreview:
+    """Check the whole cart and issue the one id that can order exactly this."""
+    await lock_profile(ctx)
+    await lock_cart(ctx)
+    await revoke_confirmations(ctx)
+    try:
+        preview = await confirm_cart(ctx, max_total, avoid)
+    except RuleError:
+        # A refused preview still kills the older id, which the user may no longer want.
+        await ctx.session.commit()
+        raise
+    await ctx.session.commit()
+    return preview
+
+
+async def confirm_cart(ctx: Context, max_total: int | None, avoid: Sequence[str]) -> OrderPreview:
+    items = await load_items(ctx)
+    if not items:
+        raise RuleError("CART_EMPTY", "The cart is empty. Add a dish before previewing.")
+    restaurant = await ctx.session.get_one(Restaurant, items[0][1].restaurant_id)
+    rules = add_avoided(ctx.user, avoid)
+    check_can_order(ctx, restaurant, [dish for _, dish in items], rules)
+    cart = describe_cart(ctx, restaurant, items)
+    if max_total is not None and cart.total > max_total:
+        raise RuleError(
+            "OVER_MAX_TOTAL",
+            f"The cart is ₹{cart.total}, over the ₹{max_total} limit. Remove something or offer a"
+            " cheaper dish.",
+            total=cart.total,
+            max_total=max_total,
+        )
+    confirmation = Confirmation(
+        id=new_confirmation_id(),
+        user_id=ctx.user.id,
+        cart_hash=fingerprint(items),
+        snapshot={
+            "cart": cart.model_dump(mode="json"),
+            "address": address_of(ctx.user),
+            "avoid": list(avoid),
+        },
+        total=cart.total,
+        requires_ack=ack_required(cart.total, ctx.user.budget),
+        expires_at=ctx.now + timedelta(seconds=ctx.settings.confirmation_ttl_seconds),
+    )
+    ctx.session.add(confirmation)
+    return OrderPreview(
+        confirmation_id=confirmation.id,
+        expires_at=confirmation.expires_at,
+        cart=cart,
+        delivery_address=address_text(ctx.user),
+        total=cart.total,
+        requires_ack=confirmation.requires_ack,
+        checks=describe_checks(ctx, cart, rules, max_total),
+        unverified_allergens=list(rules.custom_allergens),
+    )
+
+
+async def lock_profile(ctx: Context) -> None:
+    """Reread the profile and keep it from changing until commit."""
+    await ctx.session.refresh(ctx.user, with_for_update={"read": True})
+
+
+def fingerprint(items: Sequence[CartRow]) -> str:
+    contents = sorted((dish.id, item.quantity, dish.price) for item, dish in items)
+    return hashlib.sha256(json.dumps(contents).encode()).hexdigest()
+
+
+def address_of(user: User) -> dict[str, Any]:
+    return {"line": user.address_line, "city": user.city, "lat": user.lat, "lng": user.lng}
+
+
+def address_text(user: User) -> str:
+    return f"{user.address_line}, {user.city}"
+
+
+def describe_checks(
+    ctx: Context, cart: CartView, rules: FoodRules, max_total: int | None
+) -> list[OrderCheck]:
+    """List every check that ran. Only the two spending warnings can be here unpassed."""
+    allergens = [allergen.replace("_", " ") for allergen in rules.allergens]
+    checks = [
+        OrderCheck(name="restaurant_open", passed=True, detail=f"{cart.restaurant_name} is open."),
+        OrderCheck(
+            name="delivery_area",
+            passed=True,
+            detail=f"{cart.restaurant_name} delivers to {ctx.user.city}.",
+        ),
+        OrderCheck(name="diet", passed=True, detail=f"Every dish fits a {rules.diet} diet."),
+        OrderCheck(
+            name="allergens",
+            passed=True,
+            detail=f"No dish is tagged with {', '.join(allergens)}."
+            if allergens
+            else "No tagged allergens to avoid.",
+        ),
+        OrderCheck(
+            name="address",
+            passed=True,
+            detail=f"Delivery is to the profile address: {address_text(ctx.user)}.",
+        ),
+        OrderCheck(
+            name="high_value",
+            passed=cart.total <= HIGH_VALUE_TOTAL,
+            detail=f"The total is ₹{cart.total}. Above ₹{HIGH_VALUE_TOTAL} needs a second yes.",
+        ),
+        OrderCheck(
+            name="budget",
+            passed=cart.total <= ctx.user.budget,
+            detail=f"The total is ₹{cart.total} and the profile budget is ₹{ctx.user.budget}.",
+        ),
+    ]
+    if max_total is not None:
+        within = f"The total is ₹{cart.total}, within the ₹{max_total} limit."
+        checks.append(OrderCheck(name="max_total", passed=True, detail=within))
+    return checks

@@ -90,7 +90,9 @@ async def test_add_rejects_profile_allergen(client: AsyncClient) -> None:
     response = await add(client, headers, dish_id("Bhel Puri"))
 
     await assert_refused(client, headers, response, "ALLERGEN_CONFLICT")
-    assert response.json()["details"] == {"reasons": ["Contains peanut."]}
+    [blocked] = response.json()["details"]["blocked"]
+    assert blocked["reason"] == "Contains peanut."
+    assert "Bhel Puri" in blocked["name"]
 
 
 @pytest.mark.parametrize(

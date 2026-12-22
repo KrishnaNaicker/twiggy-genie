@@ -2,8 +2,15 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.accounts import build_user, change_profile, issue_token
-from app.api.dependencies import AppSettings, ClientKey, CurrentUser, Limits, Session
+from app.accounts import build_user, issue_token
+from app.api.dependencies import (
+    AppSettings,
+    ClientKey,
+    CurrentContext,
+    CurrentUser,
+    Limits,
+    Session,
+)
 from app.api.errors import ApiError
 from app.api.schemas import (
     LoginRequest,
@@ -14,6 +21,7 @@ from app.api.schemas import (
 )
 from app.db.models import User
 from app.security import hash_password, password_matches
+from app.services import profile
 
 router = APIRouter(prefix="/api")
 
@@ -66,25 +74,15 @@ async def login(
 
 @router.get("/me")
 async def read_profile(user: CurrentUser) -> ProfileResponse:
-    return describe_profile(user)
+    return describe_account(user)
 
 
 @router.patch("/me")
-async def update_profile(
-    body: ProfileChanges, user: CurrentUser, session: Session
-) -> ProfileResponse:
-    change_profile(user, body.model_dump(exclude_unset=True))
-    await session.commit()
-    return describe_profile(user)
+async def update_profile(body: ProfileChanges, ctx: CurrentContext) -> ProfileResponse:
+    await profile.update_profile(ctx, body.model_dump(exclude_unset=True))
+    return describe_account(ctx.user)
 
 
-def describe_profile(user: User) -> ProfileResponse:
-    return ProfileResponse(
-        name=user.name,
-        email=user.email,
-        diet=user.diet,
-        allergens=user.allergens + user.custom_allergens,
-        budget=user.budget,
-        city=user.city,
-        address=user.address_line,
-    )
+def describe_account(user: User) -> ProfileResponse:
+    food_and_address = profile.describe_profile(user).model_dump()
+    return ProfileResponse(name=user.name, email=user.email, **food_and_address)
