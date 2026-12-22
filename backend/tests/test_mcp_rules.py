@@ -75,6 +75,21 @@ async def test_allergies_said_in_chat_reach_search_and_preview(live: LiveServer)
         assert shown["unverified_allergens"] == ["sesame"]
 
 
+async def test_a_single_word_counts_as_a_list_of_one(live: LiveServer) -> None:
+    async with connect(live, budget=300) as assistant:
+        as_word = await assistant.call("search_restaurants", query="rava upma", avoid="cashews")
+        as_list = await assistant.call("search_restaurants", query="rava upma", avoid=["cashews"])
+        assert as_word == as_list
+        assert as_word["results"] == []
+
+        await assistant.call("add_to_cart", dish_id=DOSA)
+        shown = await assistant.call("preview_order", avoid="sesame")
+        assert shown["unverified_allergens"] == ["sesame"]
+        await assistant.call(
+            "place_order", confirmation_id=shown["confirmation_id"], acknowledge="OVER_BUDGET"
+        )
+
+
 # Budget
 
 

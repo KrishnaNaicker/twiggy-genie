@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from pydantic import BeforeValidator, Field, WithJsonSchema
 
 from app.domain.guardrails import MAX_QUANTITY
-from app.domain.text import AllergyWords, OptionalText, blank_to_none
+from app.domain.text import AllergyWords, OptionalText, blank_to_none, one_as_list
 
 Query = Annotated[
     OptionalText,
@@ -27,6 +27,7 @@ MaxSpice = Annotated[
 ]
 Avoid = Annotated[
     AllergyWords,
+    BeforeValidator(one_as_list),
     Field(
         description="Allergies or foods to leave out that the user said in chat, such as peanuts."
         " This adds to the profile and never replaces it."
@@ -45,6 +46,7 @@ ReplaceCart = Annotated[
 ]
 Acknowledge = Annotated[
     list[str],
+    BeforeValidator(one_as_list),
     Field(description="Values from requires_ack that the user has agreed to, such as HIGH_VALUE."),
 ]
 

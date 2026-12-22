@@ -19,5 +19,11 @@ AllergyWords = Annotated[
     Field(max_length=50),
 ]
 
+
+def one_as_list(value: object) -> object:
+    """Read a single word, such as "peanuts", as a list of one."""
+    return [value] if isinstance(value, str) else value
+
+
 # Assistants often send "" for a filter they don't mean to use.
 OptionalText = Annotated[ShortText | None, BeforeValidator(blank_to_none)]
