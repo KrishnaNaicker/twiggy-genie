@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.db.engine import psycopg_url
 from app.main import create_app
 from app.settings import REPO_ROOT, Settings
+from seed.load import load_catalogue
 from tests.local_database import require_local_test_database
 
 DEFAULT_TEST_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54329/twiggy_test"
@@ -39,6 +40,8 @@ def engine(database_url: str, alembic_config: Config) -> Iterator[Engine]:
         connection.execute(text("DROP SCHEMA public CASCADE"))
         connection.execute(text("CREATE SCHEMA public"))
     command.upgrade(alembic_config, "head")
+    with Session(engine) as session, session.begin():
+        load_catalogue(session)
     yield engine
     engine.dispose()
 
