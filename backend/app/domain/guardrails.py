@@ -32,6 +32,13 @@ class DishFacts(Protocol):
     def allergens(self) -> Sequence[str]: ...
 
 
+class Kitchen(Protocol):
+    @property
+    def name(self) -> str: ...
+    @property
+    def city(self) -> str: ...
+
+
 class FoodProfile(Protocol):
     @property
     def diet(self) -> str: ...
@@ -80,6 +87,20 @@ def diet_conflicts(dish: DishFacts, profile: FoodProfile) -> list[Conflict]:
     if profile.diet == "jain" and not dish.jain_friendly:
         return [Conflict("DIET_CONFLICT", "It isn't marked Jain-friendly.")]
     return []
+
+
+def delivery_conflict(
+    restaurant: Kitchen, address_city: str, *, same_city_only: bool
+) -> Conflict | None:
+    """Compare the restaurant with the delivery address. Where the user is doesn't matter."""
+    if not same_city_only or restaurant.city == address_city:
+        return None
+    return Conflict(
+        "OUT_OF_DELIVERY_AREA",
+        f"{restaurant.name} is in {restaurant.city}, but the delivery address is in"
+        f" {address_city}. Choose a restaurant in {address_city}, or change the address in the"
+        f" Twiggy profile to one in {restaurant.city}.",
+    )
 
 
 def check_quantity(quantity: object) -> int:

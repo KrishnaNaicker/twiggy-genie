@@ -4,7 +4,12 @@ import pytest
 
 from app.domain.allergens import normalise_allergens
 from app.domain.errors import RuleError
-from app.domain.guardrails import ack_required, check_dish_for_user, check_quantity
+from app.domain.guardrails import (
+    ack_required,
+    check_dish_for_user,
+    check_quantity,
+    delivery_conflict,
+)
 
 
 @dataclass(frozen=True)
@@ -13,6 +18,12 @@ class FakeDish:
     veg_type: str = "veg"
     jain_friendly: bool = False
     allergens: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class FakeKitchen:
+    name: str
+    city: str
 
 
 @dataclass(frozen=True)
@@ -135,6 +146,28 @@ def test_custom_allergens_do_not_match_parts_of_words(entry: str) -> None:
 
 def test_dry_fruit_allergy_does_not_block_fruit_custard() -> None:
     assert conflict_codes(CUSTARD, allergic_to("dry fruits")) == []
+
+
+CHENNAI_KITCHEN = FakeKitchen("Dosa Express", "Chennai")
+
+
+def test_delivery_within_the_address_city_is_allowed() -> None:
+    assert delivery_conflict(CHENNAI_KITCHEN, "Chennai", same_city_only=True) is None
+
+
+def test_delivery_to_another_city_is_refused_with_a_way_out() -> None:
+    conflict = delivery_conflict(CHENNAI_KITCHEN, "Pune", same_city_only=True)
+
+    assert conflict is not None
+    assert conflict.code == "OUT_OF_DELIVERY_AREA"
+    assert conflict.reason == (
+        "Dosa Express is in Chennai, but the delivery address is in Pune. Choose a restaurant in"
+        " Pune, or change the address in the Twiggy profile to one in Chennai."
+    )
+
+
+def test_the_same_city_rule_can_be_switched_off() -> None:
+    assert delivery_conflict(CHENNAI_KITCHEN, "Pune", same_city_only=False) is None
 
 
 @pytest.mark.parametrize("quantity", [1, 20])

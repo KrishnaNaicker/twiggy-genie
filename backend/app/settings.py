@@ -23,4 +23,5 @@ class Settings(BaseSettings):
     logins_per_minute: int = 20
     logins_per_email_per_minute: int = 5
     client_ip_header: str | None = None
+    same_city_delivery_only: bool = True
     port: int = 8000
