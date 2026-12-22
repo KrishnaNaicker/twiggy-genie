@@ -21,7 +21,7 @@ from app.settings import REPO_ROOT, Settings
 from seed.load import load_catalogue
 from tests.live_server import LiveServer, run_lifespan, run_server
 from tests.local_database import require_local_test_database
-from tests.shoppers import OpenContext
+from tests.shoppers import OpenContext, stop_rate_limit_clock
 
 DEFAULT_TEST_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54329/twiggy_test"
 
@@ -68,6 +68,7 @@ def settings(database_url: str, engine: Engine) -> Settings:
 @pytest.fixture
 async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     app = create_app(settings)
+    stop_rate_limit_clock(app)
     async with run_lifespan(app):
         yield app
 

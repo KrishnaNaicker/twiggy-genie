@@ -9,6 +9,7 @@ from app.api.errors import ApiError
 from app.api.rate_limit import RateLimiter
 from app.main import create_app
 from app.settings import Settings
+from tests.shoppers import stop_rate_limit_clock
 
 PROXY = "10.0.0.7"
 VISITOR = "203.0.113.5"
@@ -112,6 +113,7 @@ async def test_the_server_does_not_take_the_peer_address_from_x_forwarded_for(
 
 async def test_the_header_is_ignored_unless_configured(settings: Settings) -> None:
     app = create_app(settings.model_copy(update={"client_ip_header": None}))
+    stop_rate_limit_clock(app)
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app), base_url="http://test") as client,
