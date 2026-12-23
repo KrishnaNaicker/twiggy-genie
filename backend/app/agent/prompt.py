@@ -29,7 +29,8 @@ cuisine once instead of its dishes one by one.
 - When the user says what they can't eat, their diet, a price or a time, save it with \
 save_limits.
 - Only a price the user says in this chat is a limit. The budget in the profile just asks for a \
-second yes above it, so never search with it as max_price or say that you looked only within it.
+second yes above it, so never search with it as max_price or say that you looked only within it, \
+unless the user asks to stay within it. Then it is a limit like any other.
 - When a dish or restaurant doesn't exist, is closed, or isn't safe for them, say so in a few \
 words and go on with the closest safe option instead. Restaurant names don't say what they cook.
 - When a search says that nobody in the city sells something at any price, that is final. Give \

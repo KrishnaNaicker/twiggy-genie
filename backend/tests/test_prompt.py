@@ -27,3 +27,4 @@ def test_a_dish_nobody_sells_is_never_blamed_on_the_users_limits() -> None:
 def test_the_profiles_budget_is_not_a_price_limit() -> None:
     rule = next(line for line in PROMPT.splitlines() if "never search with it as max_price" in line)
     assert rule.startswith("- Only a price the user says in this chat is a limit.")
+    assert "unless the user asks to stay within it" in rule
