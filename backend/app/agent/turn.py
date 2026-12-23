@@ -28,7 +28,7 @@ from app.agent.limited_shop import LimitedShop, Offer, OverLimit
 from app.agent.model import ModelUnavailable, Reply, Usage, estimate_usage
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
 from app.agent.spending import DailyLimit, DailyLimitReached
-from app.agent.tools import SaveLimits
+from app.agent.tools import SaveLimits, name_ratings
 from app.domain.chat_limits import (
     NUMBER_LIMITS,
     asks_about_a_limit,
@@ -379,7 +379,7 @@ class Turn:
         self.report_success(call_id, tool, result)
         if change is not None:
             self.events.put_nowait(change)
-        return history.tool_result(call_id, result)
+        return history.tool_result(call_id, name_ratings(result))
 
     async def run_tool(
         self, tool: str, arguments: dict[str, Any]

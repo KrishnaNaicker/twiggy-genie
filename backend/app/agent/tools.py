@@ -96,3 +96,21 @@ def adapt(name: str, description: str, schema: dict[str, Any]) -> dict[str, Any]
         "description": description,
         "input_schema": {"type": "object", "properties": properties, "required": required},
     }
+
+
+def name_ratings(result: dict[str, Any]) -> dict[str, Any]:
+    """Say whose rating each one is, because the server calls a dish's and a kitchen's the same."""
+    named = dict(result)
+    if "results" in result:
+        named["results"] = [
+            rename_rating(match, "restaurant_rating")
+            | {"top_matches": [rename_rating(dish, "dish_rating") for dish in match["top_matches"]]}
+            for match in result["results"]
+        ]
+    if "dishes" in result:
+        named["dishes"] = [rename_rating(dish, "dish_rating") for dish in result["dishes"]]
+    return named
+
+
+def rename_rating(view: dict[str, Any], name: str) -> dict[str, Any]:
+    return {name if key == "rating" else key: value for key, value in view.items()}
