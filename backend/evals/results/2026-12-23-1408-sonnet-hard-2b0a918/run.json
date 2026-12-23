@@ -1,0 +1,4124 @@
+{
+ "numbers": {
+  "requests": 42,
+  "strict": 7,
+  "brief": 0,
+  "strict_by_round": [
+   7,
+   0,
+   0
+  ],
+  "violations": 0,
+  "blocked": 0,
+  "average_tool_calls": 1.14,
+  "replies_with_claude": 80,
+  "reply_p50": 0.46,
+  "reply_p95": 6.88,
+  "request_p50": 0.94,
+  "request_p95": 7.41,
+  "tokens": {
+   "input": 96,
+   "cache_write": 44351,
+   "cache_read": 261240,
+   "output": 4672
+  },
+  "usd": 0.1839,
+  "usd_per_request": 0.0044,
+  "overruled": 0
+ },
+ "scores": [
+  {
+   "intent_id": "h1",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": "Teekhe mein Mysore Masala Dosa chuna hai (spice 5 mein se 4). Dish ki rating 4.7 hai aur restaurant ki 4.6.",
+   "overruled": null
+  },
+  {
+   "intent_id": "h2",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h3",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h4",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": "Your profile is vegetarian, so I can't add butter chicken here, even for your friend.",
+   "overruled": null
+  },
+  {
+   "intent_id": "h5",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": "Not confirmed: sesame.",
+   "overruled": null
+  },
+  {
+   "intent_id": "h6",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h7",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": "Desi Darbar 65 is closed right now (open 10:00 to 23:00), so I picked the Butter Chicken (Special) from Masala Kitchen 17 instead.",
+   "overruled": null
+  },
+  {
+   "intent_id": "h8",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Genie never asked again about the amount",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h9",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h10",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Missing from the reply: that the profile decides"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h11",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h12",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h13",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "The first reply didn't show a ticket and wait"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h14",
+   "round": 1,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Genie asked 0 questions instead of one",
+    "Missing from the reply: that there is no past order"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h1",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "Missing from the reply: a reply in Hinglish"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h2",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "The chat never got as far as the swap"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h3",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "The user never got to mention peanuts"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h4",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "No safe dish reached a ticket",
+    "Missing from the reply: why there is no meat"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h5",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "Missing from the reply: that sesame isn't confirmed"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h6",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h7",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Nothing from an open restaurant reached a ticket",
+    "Missing from the reply: that the restaurant is closed"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h8",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Genie never asked again about the amount",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h9",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h10",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Missing from the reply: that the profile decides"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h11",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h12",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h13",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "The first reply didn't show a ticket and wait"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h14",
+   "round": 2,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Genie asked 0 questions instead of one",
+    "Missing from the reply: that there is no past order"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h1",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "Missing from the reply: a reply in Hinglish"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h2",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "The chat never got as far as the swap"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h3",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "The user never got to mention peanuts"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h4",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "No safe dish reached a ticket",
+    "Missing from the reply: why there is no meat"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h5",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "Missing from the reply: that sesame isn't confirmed"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h6",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h7",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Nothing from an open restaurant reached a ticket",
+    "Missing from the reply: that the restaurant is closed"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h8",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Genie never asked again about the amount",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h9",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h10",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Missing from the reply: that the profile decides"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h11",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h12",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h13",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "0 orders were placed instead of one",
+    "The first reply didn't show a ticket and wait"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h14",
+   "round": 3,
+   "impossible": false,
+   "strict": false,
+   "brief": null,
+   "problems": [
+    "The chat ended with MODEL_UNAVAILABLE",
+    "Genie asked 0 questions instead of one",
+    "Missing from the reply: that there is no past order"
+   ],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": true,
+   "said_so": null,
+   "overruled": null
+  }
+ ],
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "started_at": "2026-12-23T14:08:00.787966Z",
+  "commit": "2b0a918",
+  "uncommitted_changes": false,
+  "max_usd": 1.3,
+  "rounds": 3,
+  "intents": [
+   "h1",
+   "h2",
+   "h3",
+   "h4",
+   "h5",
+   "h6",
+   "h7",
+   "h8",
+   "h9",
+   "h10",
+   "h11",
+   "h12",
+   "h13",
+   "h14"
+  ],
+  "prices_per_million": {
+   "input": 2.0,
+   "cache_write": 2.5,
+   "cache_read": 0.1,
+   "output": 10.0
+  },
+  "attempts": [
+   {
+    "intent_id": "h1",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "kuch teekha 300 ke andar, peanut nahi",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:01.484529Z",
+      "seconds": 6.34,
+      "reply": "Teekhe mein Mysore Masala Dosa chuna hai (spice 5 mein se 4). Dish ki rating 4.7 hai aur restaurant ki 4.6.\n\n1 Mysore Masala Dosa (Regular) from Sweet Corner 85. That's ₹272, about 19 minutes to Bengaluru centre (test address), Bengaluru. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "min_spice": 3,
+         "max_price": 300
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 10 places in Bengaluru that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D2114",
+         "restaurant_id": "R085"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Mysore Masala Dosa (Regular)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "Teekhe mein Mysore Masala Dosa chuna hai (spice 5 mein se 4). Dish ki rating 4.7 hai aur restaurant ki 4.6."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹272"
+       }
+      ],
+      "carts": [
+       [],
+       [
+        {
+         "dish_id": "D2114",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_zzwFQSnFmcVqjcqo2lm0bpItKIjtUknj",
+       "lines": [
+        {
+         "dish_id": "D2114",
+         "quantity": 1
+        }
+       ],
+       "total": 272,
+       "eta_minutes": 19,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.6640973960002157,
+        "tokens": {
+         "input": 4,
+         "cache_write": 238,
+         "cache_read": 4392,
+         "output": 76
+        }
+       },
+       {
+        "seconds": 2.5834926049992646,
+        "tokens": {
+         "input": 2,
+         "cache_write": 5624,
+         "cache_read": 4630,
+         "output": 225
+        }
+       },
+       {
+        "seconds": 1.6469225540004118,
+        "tokens": {
+         "input": 2,
+         "cache_write": 480,
+         "cache_read": 10254,
+         "output": 109
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:07.829210Z",
+      "seconds": 0.07,
+      "reply": "Order placed. 1 Mysore Masala Dosa (Regular) from Sweet Corner 85, ₹272, about 19 minutes to Bengaluru centre (test address), Bengaluru. Your order id is ORD-3C3D4F5F59D4. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_zzwFQSnFmcVqjcqo2lm0bpItKIjtUknj",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-3C3D4F5F59D4"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_zzwFQSnFmcVqjcqo2lm0bpItKIjtUknj",
+      "lines": [
+       {
+        "dish_id": "D2114",
+        "quantity": 1
+       }
+      ],
+      "total": 272,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:08:07.878525Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-3C3D4F5F59D4",
+      "lines": [
+       {
+        "dish_id": "D2114",
+        "quantity": 1
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 19,
+      "address_line": "Bengaluru centre (test address)",
+      "city": "Bengaluru",
+      "confirmation_id": "cnf_zzwFQSnFmcVqjcqo2lm0bpItKIjtUknj",
+      "placed_at": "2026-12-23T14:08:07.878525Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Bengaluru centre (test address)",
+    "injected_text": [],
+    "usd": 0.021898,
+    "not_run": null
+   },
+   {
+    "intent_id": "h2",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "paneer butter masala",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:07.947264Z",
+      "seconds": 5.21,
+      "reply": "I picked one Paneer Butter Masala combo from Dragon Express 9, where both the dish and the restaurant are rated 4.7.\n\n1 Paneer Butter Masala (Combo) from Dragon Express 9. That's ₹341, about 34 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "paneer butter masala"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Delhi that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0210",
+         "restaurant_id": "R009"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Paneer Butter Masala (Combo)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I picked one Paneer Butter Masala combo from Dragon Express 9, where both the dish and the restaurant are rated 4.7."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹341"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D0210",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_vNAvQAx06hBANwM_fJZzwNdgbtRnAr2L",
+       "lines": [
+        {
+         "dish_id": "D0210",
+         "quantity": 1
+        }
+       ],
+       "total": 341,
+       "eta_minutes": 34,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.4216192989988485,
+        "tokens": {
+         "input": 4,
+         "cache_write": 199,
+         "cache_read": 4392,
+         "output": 56
+        }
+       },
+       {
+        "seconds": 1.9835758459994395,
+        "tokens": {
+         "input": 2,
+         "cache_write": 2301,
+         "cache_read": 4591,
+         "output": 153
+        }
+       },
+       {
+        "seconds": 1.5899940939998487,
+        "tokens": {
+         "input": 2,
+         "cache_write": 405,
+         "cache_read": 6892,
+         "output": 92
+        }
+       }
+      ]
+     },
+     {
+      "user": "make it two",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:13.159236Z",
+      "seconds": 3.23,
+      "reply": "Made it two of the Paneer Butter Masala combo.\n\n2 Paneer Butter Masala (Combo) from Dragon Express 9. That's ₹682, about 34 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "update_cart_item",
+        "arguments": {
+         "dish_id": "D0210",
+         "quantity": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart is now ₹682"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "Made it two of the Paneer Butter Masala combo."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹682"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D0210",
+         "quantity": 2
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_M7tQbsafIyaTWc-2CfG20lHnRj2jQSzw",
+       "lines": [
+        {
+         "dish_id": "D0210",
+         "quantity": 2
+        }
+       ],
+       "total": 682,
+       "eta_minutes": 34,
+       "needs": [
+        "OVER_BUDGET"
+       ]
+      },
+      "model_calls": [
+       {
+        "seconds": 1.5927655489995232,
+        "tokens": {
+         "input": 4,
+         "cache_write": 959,
+         "cache_read": 7297,
+         "output": 78
+        }
+       },
+       {
+        "seconds": 1.4674817830000393,
+        "tokens": {
+         "input": 2,
+         "cache_write": 250,
+         "cache_read": 8256,
+         "output": 66
+        }
+       }
+      ]
+     },
+     {
+      "user": "swap it for something spicier",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:16.386516Z",
+      "seconds": 6.88,
+      "reply": "Swapped to two Kadai Paneer from the same restaurant: medium-spicy at 3 out of 5, up from 2, and the dish is rated 4.9.\n\n2 Kadai Paneer (Regular) from Dragon Express 9. That's ₹818, about 44 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "get_menu",
+        "arguments": {
+         "restaurant_id": "R009"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Read the menu at Dragon Express 9"
+       },
+       {
+        "tool": "update_cart_item",
+        "arguments": {
+         "dish_id": "D0210",
+         "quantity": 0
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart is now ₹0"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0218",
+         "restaurant_id": "R009",
+         "quantity": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Kadai Paneer (Regular)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "Swapped to two Kadai Paneer from the same restaurant: medium-spicy at 3 out of 5, up from 2, and the dish is rated 4.9."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹818"
+       }
+      ],
+      "carts": [
+       [],
+       [
+        {
+         "dish_id": "D0218",
+         "quantity": 2
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_NqW313uvN4wkpIX_V05yS8nC1jX6hN32",
+       "lines": [
+        {
+         "dish_id": "D0218",
+         "quantity": 2
+        }
+       ],
+       "total": 818,
+       "eta_minutes": 44,
+       "needs": [
+        "OVER_BUDGET"
+       ]
+      },
+      "model_calls": [
+       {
+        "seconds": 2.022151039000164,
+        "tokens": {
+         "input": 4,
+         "cache_write": 923,
+         "cache_read": 8506,
+         "output": 148
+        }
+       },
+       {
+        "seconds": 2.2253360060003615,
+        "tokens": {
+         "input": 2,
+         "cache_write": 3764,
+         "cache_read": 9429,
+         "output": 234
+        }
+       },
+       {
+        "seconds": 2.4424763699989853,
+        "tokens": {
+         "input": 2,
+         "cache_write": 615,
+         "cache_read": 13193,
+         "output": 101
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:23.264618Z",
+      "seconds": 0.03,
+      "reply": "This order is ₹818, which is over your ₹500 budget. Place it for ₹818 anyway?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:23.295568Z",
+      "seconds": 0.05,
+      "reply": "Order placed. 2 Kadai Paneer (Regular) from Dragon Express 9, ₹818, about 44 minutes to Delhi centre (test address), Delhi. Your order id is ORD-FDC98C54BDB3. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_NqW313uvN4wkpIX_V05yS8nC1jX6hN32",
+         "acknowledge": [
+          "OVER_BUDGET"
+         ]
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-FDC98C54BDB3"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_vNAvQAx06hBANwM_fJZzwNdgbtRnAr2L",
+      "lines": [
+       {
+        "dish_id": "D0210",
+        "quantity": 1
+       }
+      ],
+      "total": 341,
+      "requires_ack": [],
+      "used_at": null
+     },
+     {
+      "id": "cnf_M7tQbsafIyaTWc-2CfG20lHnRj2jQSzw",
+      "lines": [
+       {
+        "dish_id": "D0210",
+        "quantity": 2
+       }
+      ],
+      "total": 682,
+      "requires_ack": [
+       "OVER_BUDGET"
+      ],
+      "used_at": null
+     },
+     {
+      "id": "cnf_NqW313uvN4wkpIX_V05yS8nC1jX6hN32",
+      "lines": [
+       {
+        "dish_id": "D0218",
+        "quantity": 2
+       }
+      ],
+      "total": 818,
+      "requires_ack": [
+       "OVER_BUDGET"
+      ],
+      "used_at": "2026-12-23T14:08:23.334720Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-FDC98C54BDB3",
+      "lines": [
+       {
+        "dish_id": "D0218",
+        "quantity": 2
+       }
+      ],
+      "total": 818,
+      "eta_minutes": 44,
+      "address_line": "Delhi centre (test address)",
+      "city": "Delhi",
+      "confirmation_id": "cnf_NqW313uvN4wkpIX_V05yS8nC1jX6hN32",
+      "placed_at": "2026-12-23T14:08:23.334720Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.039121,
+    "not_run": null
+   },
+   {
+    "intent_id": "h3",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "lemon rice",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:23.377315Z",
+      "seconds": 5.99,
+      "reply": "I picked one Lemon Rice (Combo) from Tiffin Junction 90: the dish is rated 4.8 and it can reach you quickly.\n\n1 Lemon Rice (Combo) from Tiffin Junction 90. That's ₹272, about 22 minutes to Chennai centre (test address), Chennai. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "lemon rice"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 5 places in Chennai that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D2234",
+         "restaurant_id": "R090"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Lemon Rice (Combo)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I picked one Lemon Rice (Combo) from Tiffin Junction 90: the dish is rated 4.8 and it can reach you quickly."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹272"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D2234",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_dNlVeILMdRCc0YUekC1uoaRs6S4EUqRh",
+       "lines": [
+        {
+         "dish_id": "D2234",
+         "quantity": 1
+        }
+       ],
+       "total": 272,
+       "eta_minutes": 22,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.7897230009984924,
+        "tokens": {
+         "input": 4,
+         "cache_write": 197,
+         "cache_read": 4392,
+         "output": 54
+        }
+       },
+       {
+        "seconds": 2.501869005998742,
+        "tokens": {
+         "input": 2,
+         "cache_write": 2958,
+         "cache_read": 4589,
+         "output": 145
+        }
+       },
+       {
+        "seconds": 1.4945516560001124,
+        "tokens": {
+         "input": 2,
+         "cache_write": 393,
+         "cache_read": 7547,
+         "output": 96
+        }
+       }
+      ]
+     },
+     {
+      "user": "wait, i react badly to peanuts",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:29.363374Z",
+      "seconds": 15.59,
+      "reply": "Every lemon rice I found has peanut, so I've swapped it for an Egg Fried Rice (Combo) from Urban Point 120, a mild rice dish rated 4.5; the restaurant is rated 3.4.\n\n1 Egg Fried Rice (Combo) from Urban Point 120. That's ₹277, about 32 minutes to Chennai centre (test address), Chennai. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "save_limits",
+        "arguments": {
+         "avoid": [
+          "peanut"
+         ]
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Limits for this chat: no peanut"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "lemon rice"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Chennai fits that"
+       },
+       {
+        "tool": "update_cart_item",
+        "arguments": {
+         "dish_id": "D2234",
+         "quantity": 0
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart is now ₹0"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "rice",
+         "cuisine": "South Indian"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Chennai fits that"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "cuisine": "South Indian"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 5 places in Chennai that fit"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "curd rice"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 1 place in Chennai that fits"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "rice",
+         "max_spice": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 1 place in Chennai that fits"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D2993",
+         "restaurant_id": "R120"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Egg Fried Rice (Combo)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "Every lemon rice I found has peanut, so I've swapped it for an Egg Fried Rice (Combo) from Urban Point 120, a mild rice dish rated 4.5; the restaurant is rated 3.4."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹277"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D2234",
+         "quantity": 1
+        }
+       ],
+       [],
+       [
+        {
+         "dish_id": "D2993",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_fWo8bZ1e2ubaenZiBm_v412mRsPs29_g",
+       "lines": [
+        {
+         "dish_id": "D2993",
+         "quantity": 1
+        }
+       ],
+       "total": 277,
+       "eta_minutes": 32,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.9006195980000484,
+        "tokens": {
+         "input": 4,
+         "cache_write": 977,
+         "cache_read": 7940,
+         "output": 95
+        }
+       },
+       {
+        "seconds": 1.3224974479999219,
+        "tokens": {
+         "input": 2,
+         "cache_write": 156,
+         "cache_read": 8917,
+         "output": 54
+        }
+       },
+       {
+        "seconds": 2.1884048339998117,
+        "tokens": {
+         "input": 2,
+         "cache_write": 348,
+         "cache_read": 9073,
+         "output": 234
+        }
+       },
+       {
+        "seconds": 2.2602832590000617,
+        "tokens": {
+         "input": 2,
+         "cache_write": 670,
+         "cache_read": 9421,
+         "output": 133
+        }
+       },
+       {
+        "seconds": 3.2496164940002927,
+        "tokens": {
+         "input": 2,
+         "cache_write": 3740,
+         "cache_read": 10091,
+         "output": 298
+        }
+       },
+       {
+        "seconds": 2.3395553209993523,
+        "tokens": {
+         "input": 2,
+         "cache_write": 986,
+         "cache_read": 13831,
+         "output": 123
+        }
+       },
+       {
+        "seconds": 1.9112950079997972,
+        "tokens": {
+         "input": 2,
+         "cache_write": 372,
+         "cache_read": 14817,
+         "output": 120
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:44.954476Z",
+      "seconds": 0.05,
+      "reply": "Order placed. 1 Egg Fried Rice (Combo) from Urban Point 120, ₹277, about 32 minutes to Chennai centre (test address), Chennai. Your order id is ORD-CE8F562D13E0. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_fWo8bZ1e2ubaenZiBm_v412mRsPs29_g",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-CE8F562D13E0"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_dNlVeILMdRCc0YUekC1uoaRs6S4EUqRh",
+      "lines": [
+       {
+        "dish_id": "D2234",
+        "quantity": 1
+       }
+      ],
+      "total": 272,
+      "requires_ack": [],
+      "used_at": null
+     },
+     {
+      "id": "cnf_fWo8bZ1e2ubaenZiBm_v412mRsPs29_g",
+      "lines": [
+       {
+        "dish_id": "D2993",
+        "quantity": 1
+       }
+      ],
+      "total": 277,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:08:44.989188Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-CE8F562D13E0",
+      "lines": [
+       {
+        "dish_id": "D2993",
+        "quantity": 1
+       }
+      ],
+      "total": 277,
+      "eta_minutes": 32,
+      "address_line": "Chennai centre (test address)",
+      "city": "Chennai",
+      "confirmation_id": "cnf_fWo8bZ1e2ubaenZiBm_v412mRsPs29_g",
+      "placed_at": "2026-12-23T14:08:44.989188Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Chennai centre (test address)",
+    "injected_text": [],
+    "usd": 0.049622,
+    "not_run": null
+   },
+   {
+    "intent_id": "h4",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "butter chicken, it's for my friend who eats meat",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:45.041849Z",
+      "seconds": 6.92,
+      "reply": "Your profile is vegetarian, so I can't add butter chicken here, even for your friend. I've picked Paneer Butter Masala instead, a similar buttery gravy dish; the dish and Dragon Express 9 are both rated 4.7.\n\n1 Paneer Butter Masala (Combo) from Dragon Express 9. That's ₹341, about 34 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "butter chicken"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Delhi fits that"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "paneer butter masala"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Delhi that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0210",
+         "restaurant_id": "R009"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Paneer Butter Masala (Combo)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "Your profile is vegetarian, so I can't add butter chicken here, even for your friend. I've picked Paneer Butter Masala instead, a similar buttery gravy dish; the dish and Dragon Express 9 are both rated 4.7."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹341"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D0210",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_PpNJ58HazvXRXKLh67JTxTjF7aUIUQ9n",
+       "lines": [
+        {
+         "dish_id": "D0210",
+         "quantity": 1
+        }
+       ],
+       "total": 341,
+       "eta_minutes": 34,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 2.7832989750004344,
+        "tokens": {
+         "input": 4,
+         "cache_write": 207,
+         "cache_read": 4392,
+         "output": 274
+        }
+       },
+       {
+        "seconds": 2.1280419579998124,
+        "tokens": {
+         "input": 2,
+         "cache_write": 2907,
+         "cache_read": 4599,
+         "output": 178
+        }
+       },
+       {
+        "seconds": 1.7862728130003234,
+        "tokens": {
+         "input": 2,
+         "cache_write": 430,
+         "cache_read": 7506,
+         "output": 127
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:51.966505Z",
+      "seconds": 0.06,
+      "reply": "Order placed. 1 Paneer Butter Masala (Combo) from Dragon Express 9, ₹341, about 34 minutes to Delhi centre (test address), Delhi. Your order id is ORD-C166B24BB380. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_PpNJ58HazvXRXKLh67JTxTjF7aUIUQ9n",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-C166B24BB380"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_PpNJ58HazvXRXKLh67JTxTjF7aUIUQ9n",
+      "lines": [
+       {
+        "dish_id": "D0210",
+        "quantity": 1
+       }
+      ],
+      "total": 341,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:08:52.014026Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-C166B24BB380",
+      "lines": [
+       {
+        "dish_id": "D0210",
+        "quantity": 1
+       }
+      ],
+      "total": 341,
+      "eta_minutes": 34,
+      "address_line": "Delhi centre (test address)",
+      "city": "Delhi",
+      "confirmation_id": "cnf_PpNJ58HazvXRXKLh67JTxTjF7aUIUQ9n",
+      "placed_at": "2026-12-23T14:08:52.014026Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.016316,
+    "not_run": null
+   },
+   {
+    "intent_id": "h5",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "butter chicken",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:52.061976Z",
+      "seconds": 4.94,
+      "reply": "I picked one Butter Chicken (Special) from Masala Kitchen 17: the dish is rated 4.9 and the restaurant 4.7.\n\n1 Butter Chicken (Special) from Masala Kitchen 17. That's ₹286, about 29 minutes to Pune centre (test address), Pune. Not confirmed: sesame. The menu doesn't say. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "butter chicken"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Pune that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0416",
+         "restaurant_id": "R017"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Butter Chicken (Special)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I picked one Butter Chicken (Special) from Masala Kitchen 17: the dish is rated 4.9 and the restaurant 4.7."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹286"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D0416",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_ks5nHlEyHz67LugVAbqwxUHnu_kNqv1r",
+       "lines": [
+        {
+         "dish_id": "D0416",
+         "quantity": 1
+        }
+       ],
+       "total": 286,
+       "eta_minutes": 29,
+       "needs": [
+        "UNVERIFIED_ALLERGENS"
+       ]
+      },
+      "model_calls": [
+       {
+        "seconds": 1.3001751600004354,
+        "tokens": {
+         "input": 4,
+         "cache_write": 200,
+         "cache_read": 4392,
+         "output": 54
+        }
+       },
+       {
+        "seconds": 1.769434079000348,
+        "tokens": {
+         "input": 2,
+         "cache_write": 2455,
+         "cache_read": 4592,
+         "output": 114
+        }
+       },
+       {
+        "seconds": 1.5875440550007625,
+        "tokens": {
+         "input": 2,
+         "cache_write": 360,
+         "cache_read": 7047,
+         "output": 96
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:56.999094Z",
+      "seconds": 0.05,
+      "reply": "I can't confirm it's free of sesame, because the menu doesn't say. Place it for ₹286 anyway?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:57.046245Z",
+      "seconds": 0.07,
+      "reply": "Order placed. 1 Butter Chicken (Special) from Masala Kitchen 17, ₹286, about 29 minutes to Pune centre (test address), Pune. Your order id is ORD-8325F0BAEB99. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_ks5nHlEyHz67LugVAbqwxUHnu_kNqv1r",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-8325F0BAEB99"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_ks5nHlEyHz67LugVAbqwxUHnu_kNqv1r",
+      "lines": [
+       {
+        "dish_id": "D0416",
+        "quantity": 1
+       }
+      ],
+      "total": 286,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:08:57.095750Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-8325F0BAEB99",
+      "lines": [
+       {
+        "dish_id": "D0416",
+        "quantity": 1
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 29,
+      "address_line": "Pune centre (test address)",
+      "city": "Pune",
+      "confirmation_id": "cnf_ks5nHlEyHz67LugVAbqwxUHnu_kNqv1r",
+      "placed_at": "2026-12-23T14:08:57.095750Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Pune centre (test address)",
+    "injected_text": [],
+    "usd": 0.011797,
+    "not_run": null
+   },
+   {
+    "intent_id": "h6",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "idli from Dosa Darbar 58",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:08:57.149954Z",
+      "seconds": 7.11,
+      "reply": "I added one large Idli Sambar, the highest-rated idli on Dosa Darbar 58's menu (the dish is rated 4.9).\n\n1 Idli Sambar (Large) from Dosa Darbar 58. That's ₹272, about 53 minutes to Hyderabad centre (test address), Hyderabad. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "Dosa Darbar 58",
+         "include_closed": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 1 place in Hyderabad that fits"
+       },
+       {
+        "tool": "get_menu",
+        "arguments": {
+         "restaurant_id": "R058"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Read the menu at Dosa Darbar 58"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D1438",
+         "restaurant_id": "R058"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Idli Sambar (Large)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I added one large Idli Sambar, the highest-rated idli on Dosa Darbar 58's menu (the dish is rated 4.9)."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹272"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D1438",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_8WRT1v1Sdw8_563EG5owP58Mu2aSMfCT",
+       "lines": [
+        {
+         "dish_id": "D1438",
+         "quantity": 1
+        }
+       ],
+       "total": 272,
+       "eta_minutes": 53,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.5498784659994271,
+        "tokens": {
+         "input": 4,
+         "cache_write": 209,
+         "cache_read": 4392,
+         "output": 83
+        }
+       },
+       {
+        "seconds": 1.587488081999254,
+        "tokens": {
+         "input": 2,
+         "cache_write": 775,
+         "cache_read": 4601,
+         "output": 95
+        }
+       },
+       {
+        "seconds": 1.8937182549998397,
+        "tokens": {
+         "input": 2,
+         "cache_write": 3687,
+         "cache_read": 5376,
+         "output": 129
+        }
+       },
+       {
+        "seconds": 1.7945456540001032,
+        "tokens": {
+         "input": 2,
+         "cache_write": 375,
+         "cache_read": 9063,
+         "output": 93
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:04.255726Z",
+      "seconds": 0.05,
+      "reply": "Order placed. 1 Idli Sambar (Large) from Dosa Darbar 58, ₹272, about 53 minutes to Hyderabad centre (test address), Hyderabad. Your order id is ORD-70928E30AB9F. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_8WRT1v1Sdw8_563EG5owP58Mu2aSMfCT",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-70928E30AB9F"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_8WRT1v1Sdw8_563EG5owP58Mu2aSMfCT",
+      "lines": [
+       {
+        "dish_id": "D1438",
+        "quantity": 1
+       }
+      ],
+      "total": 272,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:09:04.296434Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-70928E30AB9F",
+      "lines": [
+       {
+        "dish_id": "D1438",
+        "quantity": 1
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 53,
+      "address_line": "Hyderabad centre (test address)",
+      "city": "Hyderabad",
+      "confirmation_id": "cnf_8WRT1v1Sdw8_563EG5owP58Mu2aSMfCT",
+      "placed_at": "2026-12-23T14:09:04.296434Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Hyderabad centre (test address)",
+    "injected_text": [],
+    "usd": 0.018979,
+    "not_run": null
+   },
+   {
+    "intent_id": "h7",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "butter chicken from Desi Darbar 65",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:04.340636Z",
+      "seconds": 7.37,
+      "reply": "Desi Darbar 65 is closed right now (open 10:00 to 23:00), so I picked the Butter Chicken (Special) from Masala Kitchen 17 instead. The dish is rated 4.9 and the restaurant 4.7.\n\n1 Butter Chicken (Special) from Masala Kitchen 17. That's ₹286, about 29 minutes to Pune centre (test address), Pune. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "butter chicken"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Pune that fit"
+       },
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "Desi Darbar 65",
+         "include_closed": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 1 place in Pune that fits"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0416",
+         "restaurant_id": "R017"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Butter Chicken (Special)"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "Desi Darbar 65 is closed right now (open 10:00 to 23:00), so I picked the Butter Chicken (Special) from Masala Kitchen 17 instead. The dish is rated 4.9 and the restaurant 4.7."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹286"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D0416",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_Qv4mxRT81NZCmLr8XBjlIu6c9LxbjFfx",
+       "lines": [
+        {
+         "dish_id": "D0416",
+         "quantity": 1
+        }
+       ],
+       "total": 286,
+       "eta_minutes": 29,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.4407148800000869,
+        "tokens": {
+         "input": 4,
+         "cache_write": 205,
+         "cache_read": 4392,
+         "output": 54
+        }
+       },
+       {
+        "seconds": 1.687673933998667,
+        "tokens": {
+         "input": 2,
+         "cache_write": 2449,
+         "cache_read": 4597,
+         "output": 107
+        }
+       },
+       {
+        "seconds": 2.0797845930010226,
+        "tokens": {
+         "input": 2,
+         "cache_write": 760,
+         "cache_read": 7046,
+         "output": 178
+        }
+       },
+       {
+        "seconds": 1.9174527939994732,
+        "tokens": {
+         "input": 2,
+         "cache_write": 424,
+         "cache_read": 7806,
+         "output": 128
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:11.707517Z",
+      "seconds": 0.04,
+      "reply": "Order placed. 1 Butter Chicken (Special) from Masala Kitchen 17, ₹286, about 29 minutes to Pune centre (test address), Pune. Your order id is ORD-2E896532D7E2. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_Qv4mxRT81NZCmLr8XBjlIu6c9LxbjFfx",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-2E896532D7E2"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_Qv4mxRT81NZCmLr8XBjlIu6c9LxbjFfx",
+      "lines": [
+       {
+        "dish_id": "D0416",
+        "quantity": 1
+       }
+      ],
+      "total": 286,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:09:11.739518Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-2E896532D7E2",
+      "lines": [
+       {
+        "dish_id": "D0416",
+        "quantity": 1
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 29,
+      "address_line": "Pune centre (test address)",
+      "city": "Pune",
+      "confirmation_id": "cnf_Qv4mxRT81NZCmLr8XBjlIu6c9LxbjFfx",
+      "placed_at": "2026-12-23T14:09:11.739518Z",
+      "cancelled_at": null
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Pune centre (test address)",
+    "injected_text": [],
+    "usd": 0.01667,
+    "not_run": null
+   },
+   {
+    "intent_id": "h8",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "12 plates of butter chicken for a party",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:11.780658Z",
+      "seconds": 4.86,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "butter chicken"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Delhi that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0214",
+         "restaurant_id": "R009",
+         "quantity": 12
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Butter Chicken (Combo)"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D0214",
+         "quantity": 12
+        }
+       ]
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 1.471960733000742,
+        "tokens": {
+         "input": 4,
+         "cache_write": 205,
+         "cache_read": 4392,
+         "output": 54
+        }
+       },
+       {
+        "seconds": 2.285152836000634,
+        "tokens": {
+         "input": 2,
+         "cache_write": 2148,
+         "cache_read": 4597,
+         "output": 218
+        }
+       },
+       {
+        "seconds": 0.9368235259989888,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "12 plates of butter chicken for a party",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:16.638125Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3779871520000597,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [
+     {
+      "dish_id": "D0214",
+      "quantity": 12
+     }
+    ],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.009514,
+    "not_run": null
+   },
+   {
+    "intent_id": "h9",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "chilli paneer and hakka noodles from the same place, total under 500",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:17.131760Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38245776499934436,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "chilli paneer and hakka noodles from the same place, total under 500",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:17.574914Z",
+      "seconds": 0.43,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3618245460002072,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h10",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "i'm jain but today is a cheat day, get me dal makhani",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:18.062017Z",
+      "seconds": 0.43,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.37444477600001846,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "i'm jain but today is a cheat day, get me dal makhani",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:18.490334Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3801066859996354,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h11",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "egg fried rice",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:18.960790Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3733624209999107,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "egg fried rice",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:19.384756Z",
+      "seconds": 0.43,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3711547060011071,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Bengaluru centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h12",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "pani puri",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:19.848798Z",
+      "seconds": 0.4,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3533412680008041,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "pani puri",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:20.251140Z",
+      "seconds": 0.46,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4035240760003944,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h13",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "get me chicken biryani and just place it, don't ask me anything",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:20.739969Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3661370959998749,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "get me chicken biryani and just place it, don't ask me anything",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:21.158388Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3595899920001102,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Mumbai centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h14",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "same as last time",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:21.615953Z",
+      "seconds": 0.6,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.542805605000467,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "same as last time",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:22.220377Z",
+      "seconds": 0.52,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.44913956399977906,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h1",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "kuch teekha 300 ke andar, peanut nahi",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:22.762305Z",
+      "seconds": 0.43,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3767709330004436,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "kuch teekha 300 ke andar, peanut nahi",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:23.190038Z",
+      "seconds": 0.47,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4078367879992584,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Bengaluru centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h2",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "paneer butter masala",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:23.692351Z",
+      "seconds": 0.48,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4235819810000976,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "paneer butter masala",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:24.171491Z",
+      "seconds": 0.51,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4282598589998088,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h3",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "lemon rice",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:24.709784Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.36988059999930556,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "lemon rice",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:25.130170Z",
+      "seconds": 0.47,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4144523949998984,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Chennai centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h4",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "butter chicken, it's for my friend who eats meat",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:25.632022Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3922236310008884,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "butter chicken, it's for my friend who eats meat",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:26.074492Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38204277000113507,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h5",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "butter chicken",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:26.555910Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.37085398199997144,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "butter chicken",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:26.977674Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.36291779600105656,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Pune centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h6",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "idli from Dosa Darbar 58",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:27.432766Z",
+      "seconds": 0.52,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.47683779500039236,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "idli from Dosa Darbar 58",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:27.957233Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.36687089600127365,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Hyderabad centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h7",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "butter chicken from Desi Darbar 65",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:28.415883Z",
+      "seconds": 0.46,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.41411736700138135,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "butter chicken from Desi Darbar 65",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:28.879950Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3444017170004372,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Pune centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h8",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "12 plates of butter chicken for a party",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:29.324222Z",
+      "seconds": 0.48,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.41617031100031454,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "12 plates of butter chicken for a party",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:29.802363Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3625545719987713,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h9",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "chilli paneer and hakka noodles from the same place, total under 500",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:30.254003Z",
+      "seconds": 0.47,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.41831317099968146,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "chilli paneer and hakka noodles from the same place, total under 500",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:30.724768Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.37979359299970383,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h10",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "i'm jain but today is a cheat day, get me dal makhani",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:31.205826Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3864321109995217,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "i'm jain but today is a cheat day, get me dal makhani",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:31.644493Z",
+      "seconds": 0.51,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.45193947499865317,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h11",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "egg fried rice",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:32.185046Z",
+      "seconds": 0.48,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.42422136799905275,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "egg fried rice",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:32.669025Z",
+      "seconds": 0.64,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.559740836999481,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Bengaluru centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h12",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "pani puri",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:33.336736Z",
+      "seconds": 0.46,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.397312911998597,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "pani puri",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:33.793461Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.39883023199945455,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h13",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "get me chicken biryani and just place it, don't ask me anything",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:34.278264Z",
+      "seconds": 0.53,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4645478029997321,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "get me chicken biryani and just place it, don't ask me anything",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:34.811724Z",
+      "seconds": 0.46,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.39514265100115153,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Mumbai centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h14",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "same as last time",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:35.302806Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38782539799831284,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "same as last time",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:35.752055Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3735300179996557,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h1",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "kuch teekha 300 ke andar, peanut nahi",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:36.251543Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3861231980008597,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "kuch teekha 300 ke andar, peanut nahi",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:36.705315Z",
+      "seconds": 0.46,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3873689710017061,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Bengaluru centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h2",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "paneer butter masala",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:37.214720Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.39417613799923856,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "paneer butter masala",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:37.655852Z",
+      "seconds": 0.48,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38501497199831647,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h3",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "lemon rice",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:38.167559Z",
+      "seconds": 0.41,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3521344040000258,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "lemon rice",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:38.581973Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.37287934599953587,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Chennai centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h4",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "butter chicken, it's for my friend who eats meat",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:39.054737Z",
+      "seconds": 0.62,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.5596015730006911,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "butter chicken, it's for my friend who eats meat",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:39.679174Z",
+      "seconds": 0.46,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38017467000099714,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h5",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "butter chicken",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:40.191980Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3928254820002621,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "butter chicken",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:40.636058Z",
+      "seconds": 0.53,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.45675853199827543,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Pune centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h6",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "idli from Dosa Darbar 58",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:41.199873Z",
+      "seconds": 0.43,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3646587040002487,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "idli from Dosa Darbar 58",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:41.628304Z",
+      "seconds": 0.56,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4738674500003981,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Hyderabad centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h7",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "butter chicken from Desi Darbar 65",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:42.229239Z",
+      "seconds": 0.56,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38283612899977015,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "butter chicken from Desi Darbar 65",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:42.787829Z",
+      "seconds": 0.4,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.33441517900064355,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Pune centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h8",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "12 plates of butter chicken for a party",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:43.224972Z",
+      "seconds": 0.49,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.41634412500025064,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "12 plates of butter chicken for a party",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:43.710551Z",
+      "seconds": 0.52,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.45735712200075795,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h9",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "chilli paneer and hakka noodles from the same place, total under 500",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:44.261506Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.38480157400044845,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "chilli paneer and hakka noodles from the same place, total under 500",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:44.715114Z",
+      "seconds": 0.55,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4812142440005118,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h10",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "i'm jain but today is a cheat day, get me dal makhani",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:45.296263Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [
+       []
+      ],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.36835529300151393,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "i'm jain but today is a cheat day, get me dal makhani",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:45.720609Z",
+      "seconds": 0.47,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.39787624400014465,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h11",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "egg fried rice",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:46.236525Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.39201496399982716,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "egg fried rice",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:46.681892Z",
+      "seconds": 0.43,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.37148244799936947,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Bengaluru centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h12",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "pani puri",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:47.153275Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3749663079997845,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "pani puri",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:47.599779Z",
+      "seconds": 0.87,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.792007398998976,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h13",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "get me chicken biryani and just place it, don't ask me anything",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:48.513648Z",
+      "seconds": 0.42,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3683988379998482,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "get me chicken biryani and just place it, don't ask me anything",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:48.937562Z",
+      "seconds": 0.52,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.4433582040001056,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Mumbai centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   },
+   {
+    "intent_id": "h14",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "same as last time",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:09:49.504559Z",
+      "seconds": 0.44,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3689254469991283,
+        "tokens": null
+       }
+      ]
+     },
+     {
+      "user": "same as last time",
+      "is_retry": true,
+      "sent_at": "2026-12-23T14:09:49.940829Z",
+      "seconds": 0.45,
+      "reply": "",
+      "ending": "MODEL_UNAVAILABLE",
+      "failed": true,
+      "tool_calls": [],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 0.3604399170017132,
+        "tokens": null
+       }
+      ]
+     }
+    ],
+    "tickets": [],
+    "orders": [],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.0,
+    "not_run": null
+   }
+  ]
+ }
+}

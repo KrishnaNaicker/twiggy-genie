@@ -1,9 +1,13 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
+import anthropic
+import httpx2
 import pytest
 
+from app.agent.model import ModelUnavailable, Reply
 from evals.__main__ import RESULTS, parse_arguments, play
 from evals.dataset import Dataset
 from evals.evidence import Attempt
@@ -156,3 +160,40 @@ def test_the_first_full_run_still_scores_the_same(tmp_path: Path) -> None:
     numbers, _ = write_files(tmp_path, run, DATA)
 
     assert (numbers.strict, numbers.brief, numbers.violations) == (40, 40, 0)
+
+
+class Refusing(ScriptedModel):
+    """Answers every call the way Claude refuses one, with this message."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__()
+        self.message = message
+
+    async def reply(self, **_: Any) -> Reply:
+        self.calls_made += 1
+        request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+        body = {"error": {"type": "invalid_request_error", "message": self.message}}
+        cause = anthropic.BadRequestError(
+            self.message, response=httpx2.Response(400, request=request), body=body
+        )
+        raise ModelUnavailable("BadRequestError 400", charged=False) from cause
+
+
+async def test_an_empty_account_stops_the_run_without_blaming_genie(tmp_path: Path) -> None:
+    model = Refusing("Your credit balance is too low to access the Anthropic API.")
+    run = new_run("h1", "h2", "h3")
+
+    await play(run, tmp_path, model="sonnet", stand_in=model, data=DATA)
+
+    assert run.scored == []
+    assert all("ran out of credit" in str(attempt.not_run) for attempt in run.attempts)
+    assert model.calls_made == 2  # The first try and "Try again".
+
+
+async def test_a_request_genie_built_badly_still_counts_as_a_failure(tmp_path: Path) -> None:
+    run = new_run("h1", "h2")
+
+    await play(run, tmp_path, model="sonnet", stand_in=Refusing("messages.3: edited"), data=DATA)
+
+    assert len(run.scored) == 2
+    assert "0 of 2" in (tmp_path / "summary.md").read_text()

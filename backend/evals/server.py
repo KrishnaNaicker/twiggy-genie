@@ -10,9 +10,10 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
+import anthropic
 from pydantic import SecretStr
 
-from app.agent.model import Model, Reply, Usage
+from app.agent.model import Model, ModelUnavailable, Reply, Usage
 from app.settings import Settings
 from evals.evidence import ModelCall, Tokens
 from tests.live_server import LiveServer, run_server
@@ -21,6 +22,7 @@ from tests.local_database import LOCAL_HOSTS, rebuild_database, require_local_te
 DATABASE_NAME = "evals_test"
 MODELS = {"sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"}
 EFFORT = "medium"
+NO_CREDIT = "credit balance is too low"
 
 
 @dataclass
@@ -29,6 +31,8 @@ class Recorder:
 
     model: Model
     calls: list[ModelCall] = field(default_factory=list)
+    # Claude turned us away over the bill, which says nothing about Genie.
+    out_of_credit: bool = False
 
     async def reply(
         self,
@@ -54,8 +58,19 @@ class Recorder:
             )
             call.tokens = Tokens(**asdict(reply.usage))
             return reply
+        except ModelUnavailable as error:
+            self.out_of_credit = self.out_of_credit or is_about_credit(error)
+            raise
         finally:
             call.seconds = time.monotonic() - started
+
+
+def is_about_credit(error: ModelUnavailable) -> bool:
+    """Tell an unpaid bill from any other refusal. A request that Genie built badly is also a 400,
+    and that one has to count as a failure.
+    """
+    cause = error.__cause__
+    return isinstance(cause, anthropic.APIStatusError) and NO_CREDIT in str(cause.body)
 
 
 def local_settings(database_url: str, *, model: str, max_usd: float) -> Settings:

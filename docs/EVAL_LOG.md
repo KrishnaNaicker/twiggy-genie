@@ -135,3 +135,32 @@ All four are mistakes in the evals. Genie did the right thing each time.
   and the prompt says that only a price the user names is a limit.
 - **The broken sentence (run 2, h6).** An "and" now only counts as the start of a clause when a
   subject, a verb or a request follows it. A sentence that can't be cut cleanly is left out whole.
+
+## Run 3, 23 Dec 2026: the fixes, on the ten requests that showed the problems
+
+[Results](../backend/evals/results/2026-12-23-1405-sonnet-2b0a918/summary.md) ·
+[every chat](../backend/evals/results/2026-12-23-1405-sonnet-2b0a918/chats.md)
+
+Commit `2b0a918`, once each. All 10 pass, as they did in run 1.
+
+| | Run 1 | Run 3 |
+|---|---|---|
+| Chats that searched with the budget as a price limit | 8 of 10 | 0 of 10 |
+| Searches before the first answer, requests 20 and 34 | 11 and 6 | 1 and 1 |
+| Searches per chat | 4.5 | 2.7 |
+| Offered to raise the limit for a dessert the city doesn't have | request 20 | none |
+| Time for request 20 / 34 | 16.0 s / 16.3 s | 11.0 s / 19.6 s |
+| Median reply with Claude | 7.8 s | 8.5 s |
+
+Fewer searches didn't make replies faster overall. One run each is too few to say more.
+
+## Run 4, 23 Dec 2026: the hard set again, cut short, doesn't count
+
+[Results](../backend/evals/results/2026-12-23-1408-sonnet-hard-2b0a918/summary.md)
+
+The Anthropic account ran out of credit during h8 of round 1. Claude refused every call after that,
+so the saved "7 of 42" says nothing about Genie. The seven chats before it, h1 to h7, all passed.
+The full comparison with run 2 still has to be made.
+
+*Changed in the evals:* a run now stops when the account is empty, and marks the rest as not run. Any
+other refusal still counts as a failure, since a badly built request would be Genie's own fault.

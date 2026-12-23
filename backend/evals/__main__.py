@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.agent.model import PRICES, Model
-from evals.chat import have_chat
+from evals.chat import OUT_OF_CREDIT, have_chat
 from evals.dataset import Dataset, RequestId
 from evals.evidence import Attempt
 from evals.report import Run, read_run, score_run, write_files
@@ -78,6 +78,10 @@ async def play(
             logging.getLogger(name).setLevel(logging.WARNING)
         for number in range(1, run.rounds + 1):
             for intent_id in run.intents:
+                if server.recorder.out_of_credit:
+                    skipped = Attempt(intent_id=intent_id, round=number, not_run=OUT_OF_CREDIT)
+                    run.attempts.append(skipped)
+                    continue
                 if spent + server.most_a_call_costs > run.max_usd:
                     skipped = Attempt(intent_id=intent_id, round=number, not_run=NOT_STARTED)
                     run.attempts.append(skipped)
