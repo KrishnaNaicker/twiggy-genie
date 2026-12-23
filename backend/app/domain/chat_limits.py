@@ -97,21 +97,35 @@ DIET = re.compile(
     r"(?P<diet>eggetarian|veg|vegetarian|jain)\b"
     r"|\b(?P<only>eggetarian|veg|vegetarian|jain)\s+only\b"
 )
-DENIED_BEFORE = re.compile(r"\b(?:non|not|never|no longer|(?:is|are|do|does)n'?t)\s+(?:\w+\s+)?$")
-DENIED_AFTER = re.compile(r"\s+(?:\w+\s+)?(?:nahi|nahin|nhi|mat)\b")
+# "Not veg only" denies it, but "not spicy veg only" doesn't.
+DENIED_BEFORE = re.compile(
+    r"\b(?:non|not|never|no longer|(?:is|are|do|does)n'?t)\s+"
+    r"(?:(?:a|an|really|just|actually|fully|pure|strictly)\s+)*$"
+)
+DENIED_AFTER = re.compile(
+    r"\s+(?:(?:hoon|hun|hu|hain|hai|khana|khata|khati|khate)\s+)?(?:nahi|nahin|nhi|mat)\b"
+)
 
-CLAUSE = re.compile(r"[^,.;!?\n]+[,.;!?\n]*")
-# "Do" alone is no sign of a question, because it is also Hindi for two.
+SENTENCE = re.compile(r"[^.;!?\n]+[.;!?\n]*")
+CLAUSE = re.compile(r"[^,]+,*")
+# "Is" and "do" are also Hindi, for this and two: "is baar no dairy", "do plate biryani".
 STARTS_A_QUESTION = re.compile(
-    r"\s*(?:and |but |so |ok |oh )?(?:(?:is|are|does|has)(?:n'?t)?|was|were|have|kya"
-    r"|do (?:you|they|these|those|the))\b"
+    r"\s*(?:and |but |so |ok |oh )?"
+    r"(?:is(?:n'?t)?(?! (?:baar|bar|time|waqt|week|hafte)\b)|(?:are|does)(?:n'?t)?|was|were|kya"
+    r"|(?:do|have) (?:you|they|these|those)|(?:do|has) (?:the|it|this|that))\b"
 )
-ENDS_A_QUESTION = re.compile(r"\bkya\W*$|\?\W*$")
-# "Do you have anything without nuts?" asks for food, so what it leaves out still counts.
+ENDS_WITH_KYA = re.compile(r"\bkya\W*$")
+# "Do you have a dosa without nuts?" asks for food, so what it leaves out counts.
 ASKS_FOR_FOOD = re.compile(
-    r"\b(?:anything|something|any|some|get|show|find|suggest|order|what|which|kuch|koi)\b"
+    r"\b(?:(?:can|could|may) (?:i|we|you)|(?:do|have) you (?:have|got|do|make|serve)(?! no\b)"
+    r"|(?:is|are) there (?:an?|any|some)|i(?:'?d| would)? (?:want|need|like)|give me|gimme"
+    r"|looking for|get|show|find|suggest|recommend|order|what|which|anything|something|any|some"
+    r"|kuch|koi|chahiye|milega)\b"
 )
-ABOUT_ONE_DISH = re.compile(r"\b(?:in|inside) (?:it|this|that|them|there)\b|\b(?:is|us)mei?n?\b")
+# "Is there no milk in it?" asks about one dish, so it says nothing about what to leave out.
+ABOUT_ONE_DISH = re.compile(
+    r"\b(?:in|inside) (?:it|this|that|them|there)\b|\b(?:is|us)mei?n?\b|\bhai\W*$"
+)
 EATS_EGG = re.compile(r"\beggs?\b[^.,;]*\b(?:ok|okay|fine|allowed)\b|\beat eggs?\b")
 
 # Words for the allergen itself. "No paneer" is about a dish, and mustn't rule out all dairy.
@@ -125,8 +139,14 @@ ENDS_THE_LIST = {
     *("under", "below", "within", "less", "up", "upto", "max", "at", "around"),
     *("today", "tonight", "now", "i", "im", "we", "my", "this", "that", "because", "since", "as"),
 }
-NOT_ALLERGIC = re.compile(r"\b(?:not|no longer|isn'?t|aren'?t|never) allergic\b")
-NO_AS_AN_ANSWER = re.compile(r"\b(?:no|nahi|nope)\s*[,.!;]")
+NO_ALLERGY = re.compile(
+    r"\b(?:not|no longer|never|isn'?t|aren'?t) (?:\w+ )?allergic\b"
+    r"|\bno (?:\w+ )?allerg(?:y|ies)\b(?! hai)"
+    r"|\b(?:don'?t|do not|doesn'?t|never) have (?:an? |any )?(?:\w+ )?allerg"
+    r"|\ballerg\w* (?:(?:hai|hain|bilkul|koi) )?(?:nahi|nahin|nhi)\b"
+)
+MY_ALLERGY = re.compile(r"\b(?:i|i'?m|my|we|our|mujhe|mere|meri|mera|hume|humein)\b.*\ballerg")
+NO_AS_AN_ANSWER = re.compile(r"\b(?:no|nope)\s*[,.!;]")
 # "Bina doodh aur anda", "doodh ya anda nahi". "Sirf anda nahi" means "not only egg".
 HINGLISH_LIST = r"(\w+(?: (?:aur|ya|and|or) \w+)*)"
 HINGLISH_AVOIDED = (
@@ -134,6 +154,13 @@ HINGLISH_AVOIDED = (
     re.compile(rf"(?<!\bsirf )(?<!\bbas )\b{HINGLISH_LIST} (?:nahi|nahin|nhi|mat)\b"),
 )
 HINGLISH_AND = re.compile(r" (?:aur|ya|and|or) ")
+# Whatever is named here is an allergy, so "paneer se allergy hai" does mean dairy.
+ALLERGIES = (
+    re.compile(rf"\b{HINGLISH_LIST} (?:se |ki |ka )?allerg(?:y|ies|ic)\b"),
+    re.compile(rf"\ballerg(?:y|ic) hai {HINGLISH_LIST} (?:se|ki)\b"),
+    re.compile(r"\ballerg(?:y|ies|ic) to ([^.;!?]+)"),
+)
+ALLERGY_LIST = re.compile(r",|&| (?:aur|ya|and|or) ")
 
 NO_LIMIT = re.compile(
     r"\b(?:no|any|forget|remove|drop|ignore|without|lift)\b.{0,20}"
@@ -198,14 +225,11 @@ def find_minutes(text: str) -> int | None:
     return None
 
 
-def is_question(clause: str) -> bool:
-    return bool(STARTS_A_QUESTION.match(clause) or ENDS_A_QUESTION.search(clause))
-
-
 def find_diet(text: str) -> Diet | None:
     """Read a diet the user states. "Is this veg only?" and "non-veg only" don't state one."""
-    clauses = CLAUSE.findall(text.replace("-", " "))
-    stated = "".join(clause for clause in clauses if not is_question(clause))
+    stated = "".join(
+        clause for clause, asks in read_clauses(text.replace("-", " ")) if asks is None
+    )
     match = DIET.search(stated)
     if (
         match is None
@@ -219,33 +243,54 @@ def find_diet(text: str) -> Diet | None:
     return "eggetarian" if said == "eggetarian" or EATS_EGG.search(text) else "veg"
 
 
+def read_clauses(text: str) -> list[tuple[str, str | None]]:
+    """Split text into clauses, each with the question it is part of, or None for a statement."""
+    clauses: list[tuple[str, str | None]] = []
+    for sentence in SENTENCE.findall(text):
+        for part in CLAUSE.findall(sentence):
+            if STARTS_A_QUESTION.match(part) or ENDS_WITH_KYA.search(part):
+                clauses.append((part, part))
+            elif "?" in part:
+                # "I want a biryani, no nuts?" is one request, so its first half explains the rest.
+                clauses.append((part, sentence))
+            else:
+                clauses.append((part, None))
+    return clauses
+
+
 def find_allergens(text: str) -> list[str]:
-    if NOT_ALLERGIC.search(text):
-        return []
-    clauses = CLAUSE.findall(NO_AS_AN_ANSWER.sub(" ", text))
-    text = "".join(clause for clause in clauses if not asks_about_a_dish(clause))
-    things = find_avoided(" ".join(re.sub(r"[-_/]", " ", text).split()))
-    things += [
-        word
-        for pattern in HINGLISH_AVOIDED
+    text = re.sub(r"[-_/]", " ", NO_AS_AN_ANSWER.sub(" ", text))
+    clauses = [clause for clause, asks in read_clauses(text) if leaves_something_out(clause, asks)]
+    text = " ".join("".join(clauses).split())
+    avoided = find_avoided(text)
+    for pattern in HINGLISH_AVOIDED:
+        for words in pattern.findall(text):
+            avoided += HINGLISH_AND.split(words)
+    allergies = [
+        thing
+        for pattern in ALLERGIES
         for words in pattern.findall(text)
-        for word in HINGLISH_AND.split(words)
+        for thing in ALLERGY_LIST.split(words)
     ]
-    return list(dict.fromkeys(word for thing in things for word in leading_allergens(thing)))
+    found = [word for thing in avoided for word in leading_allergens(thing)]
+    found += [word for thing in allergies for word in leading_allergens(thing, allergy=True)]
+    return list(dict.fromkeys(found))
 
 
-def asks_about_a_dish(clause: str) -> bool:
-    """Tell "is there no milk in it?" from "do you have anything with no milk?"."""
-    return is_question(clause) and (
-        ABOUT_ONE_DISH.search(clause) is not None or ASKS_FOR_FOOD.search(clause) is None
-    )
+def leaves_something_out(clause: str, question: str | None) -> bool:
+    """Tell a request like "a dosa with no nuts?" from a question like "no milk in it?"."""
+    if NO_ALLERGY.search(clause):
+        return False
+    if question is None or MY_ALLERGY.search(clause):
+        return True
+    return ASKS_FOR_FOOD.search(question) is not None and not ABOUT_ONE_DISH.search(clause)
 
 
-def leading_allergens(thing: str) -> list[str]:
+def leading_allergens(thing: str, *, allergy: bool = False) -> list[str]:
     """Take "dairy" from "dairy under 350", but nothing from "egg biryani" or "eggs are fine"."""
     found: list[str] = []
     for word in meaningful_words(thing):
-        if lookup(word) and ALLERGEN_WORDS & word_forms(word):
+        if lookup(word) and (allergy or ALLERGEN_WORDS & word_forms(word)):
             found.append(word)
         elif word in ENDS_THE_LIST:
             break
