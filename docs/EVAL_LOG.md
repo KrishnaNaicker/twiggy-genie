@@ -3,7 +3,8 @@
 What the evals found, why it happened and what we changed. Newest run last. Results are never
 edited: each run keeps its own folder in [backend/evals/results](../backend/evals/results).
 
-To repeat a run, from `backend/`, with Docker running and `ANTHROPIC_API_KEY` in `.env`:
+To repeat a run, start Docker and put `ANTHROPIC_API_KEY` in a file called `.env`. That file goes in
+the repo's top folder, not in `backend/`. The commands themselves run from `backend/`:
 
 ```bash
 docker compose up -d --wait
@@ -28,6 +29,8 @@ uv run python -m evals --hard    # 14 harder ones
 [Results](../backend/evals/results/2026-12-23-1339-sonnet-507b41e/summary.md) ·
 [every chat](../backend/evals/results/2026-12-23-1339-sonnet-507b41e/chats.md) ·
 [replies to impossible requests](../backend/evals/results/2026-12-23-1339-sonnet-507b41e/replies.md)
+
+**This score is from before all the fixes below.** The 40 requests will be run again at the end.
 
 Sonnet 5.6, commit `507b41e`, nothing fixed beforehand. A trial with requests 5, 11, 15 and 34 came
 first, to check the script. It passed 4 of 4 and cost $0.11.
@@ -223,3 +226,17 @@ before.
 
 Only the scripted model has tested this. The way Claude words it was taken from the 17 over-budget
 tickets in the saved runs, and no paid run was made.
+
+### Three more fixes, from a separate review of this branch
+
+Tested with the scripted model only.
+
+- **A lost allergen warning.** "Egg fried rice gives me hives" got no warning, because the rule for
+  dishes named after an allergen (see h11 above) kept it only for words it knew to be bad. Now the
+  warning goes only when the message holds nothing but ordering words, such as "two" or "please".
+- **The budget when the user means it.** The prompt said that the profile's budget is never a limit.
+  It now is one when the user asks to stay within it.
+- **A false offer for a diet said in chat.** After "I'm jain", a search for dal makhani under ₹100 in
+  Delhi could say that it starts at ₹184, although none of it is Jain. The server doesn't know a
+  diet that was only said in chat, so this hint is now dropped when there is one. "Nobody in the
+  city sells it at any price" stays, since that is true for every diet.
