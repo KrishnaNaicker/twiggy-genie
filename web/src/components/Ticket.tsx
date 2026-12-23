@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { Chat } from "@/lib/chat";
-import { limitMarks } from "@/lib/marks";
+import { joinWords, limitMarks } from "@/lib/marks";
 import { rupees } from "@/lib/money";
 import { showTime } from "@/lib/progress";
 import type {
@@ -77,7 +77,7 @@ function Placed({ placed, tracking }: { placed: PlacedTicket; tracking: Tracking
   return (
     <Paper cart={ticket.cart}>
       <Sum total={order.total} minutes={minutes || null} />
-      <Checks preview={ticket} />
+      <Checks preview={ticket} ordered />
       <DeliverTo address={order.delivery_address} />
       {problem && <p className={styles.warning}>{problem}</p>}
       {status?.cancellable && (
@@ -178,7 +178,9 @@ function Marks({ limits }: { limits: Limits }) {
   );
 }
 
-function Checks({ preview, landing = false }: { preview: Preview; landing?: boolean }) {
+type ChecksProps = { preview: Preview; landing?: boolean; ordered?: boolean };
+
+function Checks({ preview, landing = false, ordered = false }: ChecksProps) {
   const confirmed = preview.stamps.filter((stamp) => stamp.confirmed);
   const unsure = preview.stamps.filter((stamp) => !stamp.confirmed);
   return (
@@ -196,9 +198,13 @@ function Checks({ preview, landing = false }: { preview: Preview; landing?: bool
           ))}
         </ul>
       )}
-      {unsure.map((stamp) => (
-        <NotConfirmed key={stamp.id} stamp={stamp} />
-      ))}
+      {!ordered && unsure.map((stamp) => <NotConfirmed key={stamp.id} stamp={stamp} />)}
+      {ordered && unsure.length > 0 && (
+        <p className={styles.accepted}>
+          The menu doesn’t list {joinWords(unsure.map((stamp) => stamp.id), "or")}. You chose to
+          order anyway.
+        </p>
+      )}
       {preview.mentioned_allergens.map((dish) => (
         <Mentioned key={dish.dish_id} dish={dish} />
       ))}

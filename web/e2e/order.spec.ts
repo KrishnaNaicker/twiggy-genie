@@ -210,6 +210,29 @@ test("after an order, the next dish starts a new ticket and tracking goes on", a
   await expect(title(page, "Your ticket is ready")).toBeVisible();
 });
 
+test("after ordering, the warning about sesame turns into a calm note", async ({ page }) => {
+  await openChat(page, { allergens: ["peanut", "sesame"] });
+  await say(page, "a pav bhaji please");
+  await expect(ticket(page).getByText("Not confirmed", { exact: true })).toBeVisible();
+  await expect(ticket(page).getByText("Ask the restaurant first.")).toBeVisible();
+  await page.getByRole("checkbox").check();
+  await orderButton(page).click();
+
+  const note = ticket(page).getByText("The menu doesn’t list sesame. You chose to order anyway.");
+  for (const when of ["live", "after a reload"]) {
+    if (when !== "live") await page.reload();
+    await expect(title(page, "Order placed")).toBeVisible();
+    await expect(note).toBeVisible();
+    await expect(note).toHaveCSS("color", "rgb(83, 98, 90)");
+    await expect(note).toHaveCSS("border-style", "none");
+    await expect(ticket(page).getByText("Not confirmed", { exact: true })).toBeHidden();
+    await expect(ticket(page).getByText("Ask the restaurant first.")).toBeHidden();
+    // Only what was really checked is a stamp.
+    const checked = ticket(page).getByRole("list", { name: "Checked", exact: true });
+    await expect(checked).not.toContainText("sesame");
+  }
+});
+
 test("the keyboard lands on the news after ordering", async ({ page }) => {
   await openChat(page);
   await say(page, "a pav bhaji please");

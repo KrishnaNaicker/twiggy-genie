@@ -230,6 +230,14 @@ p.warning {
   font-weight: 600;
 }
 
+/* The user knew this and ordered, so it no longer warns. It is never a stamp. */
+.accepted {
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+
 .to {
   margin-top: 16px;
   padding-top: 12px;
