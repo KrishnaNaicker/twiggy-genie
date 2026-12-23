@@ -2,14 +2,16 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.accounts import build_user, issue_token
+from app.accounts import build_user, issue_token, revoke_token
 from app.api.dependencies import (
     AppSettings,
+    BearerToken,
     ClientKey,
     CurrentContext,
     CurrentUser,
     Limits,
     Session,
+    not_signed_in,
 )
 from app.api.errors import ApiError
 from app.api.schemas import (
@@ -70,6 +72,15 @@ async def login(
     token = await issue_token(session, user, label="web", days=settings.login_token_days)
     await session.commit()
     return TokenResponse(token=token)
+
+
+@router.post("/auth/logout", status_code=204)
+async def logout(bearer: BearerToken, session: Session) -> None:
+    """End this login for good. A token that has already ended needs nothing more."""
+    if bearer is None:
+        raise not_signed_in()
+    await revoke_token(session, bearer.credentials)
+    await session.commit()
 
 
 @router.get("/me")

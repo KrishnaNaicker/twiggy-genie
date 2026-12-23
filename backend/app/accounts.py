@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ApiToken, User
@@ -59,6 +59,14 @@ async def issue_token(session: AsyncSession, user: User, *, label: str, days: in
         )
     )
     return token
+
+
+async def revoke_token(session: AsyncSession, token: str) -> None:
+    await session.execute(
+        update(ApiToken)
+        .where(ApiToken.token_hash == hash_token(token), ApiToken.revoked_at.is_(None))
+        .values(revoked_at=func.now())
+    )
 
 
 async def find_user_by_token(session: AsyncSession, token: str) -> User | None:

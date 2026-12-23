@@ -206,6 +206,7 @@ async def test_no_shop_route_creates_an_order(
     assert writes == {
         "POST /api/auth/signup",
         "POST /api/auth/login",
+        "POST /api/auth/logout",
         "POST /api/eval/token",
         "PATCH /api/me",
         "POST /api/cart/items",

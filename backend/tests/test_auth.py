@@ -184,3 +184,18 @@ def assert_unauthorized(response: Response) -> None:
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
     assert response.json()["code"] == "UNAUTHORIZED"
+
+
+async def test_logout_ends_only_this_login(client: AsyncClient) -> None:
+    body = signup_body()
+    here = bearer(await signed_up_token(client, **body))
+    login = {"email": body["email"], "password": PASSWORD}
+    elsewhere = bearer((await client.post("/api/auth/login", json=login)).json()["token"])
+
+    assert (await client.post("/api/auth/logout", headers=here)).status_code == 204
+
+    assert (await client.get("/api/me", headers=here)).status_code == 401
+    assert (await client.get("/api/me", headers=elsewhere)).status_code == 200
+    # Logging out twice, as after a lost answer, isn't an error.
+    assert (await client.post("/api/auth/logout", headers=here)).status_code == 204
+    assert (await client.post("/api/auth/logout")).status_code == 401
