@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from app.agent.shop import Shop, ShopUnavailable
 from tests.genie_chat import (
     DOSA,
     LEMON_RICE,
@@ -92,6 +93,30 @@ async def test_a_placed_order_comes_back_with_its_ticket(diner: Diner) -> None:
 
     assert saved["placed"] == {"order": order, "ticket": ticket}
     assert (saved["preview"], saved["cart"]["lines"]) == (None, [])
+
+
+async def test_an_order_whose_answer_got_lost_still_shows(
+    diner: Diner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ticket = (await order_dosa(diner)).one("preview")
+    call = Shop.call
+
+    async def lose_the_answer(shop: Shop, tool: str, **arguments: Any) -> dict[str, Any]:
+        result = await call(shop, tool, **arguments)
+        if tool == "place_order":
+            raise ShopUnavailable(tool)
+        return result
+
+    monkeypatch.setattr(Shop, "call", lose_the_answer)
+    assert (await diner.press_order(ticket["confirmation_id"])).ending == "SHOP_UNAVAILABLE"
+
+    saved = await diner.saved_chat()
+
+    order = await diner.latest_order()
+    assert order is not None
+    assert saved["placed"]["order"]["order_id"] == order["order_id"]
+    assert saved["placed"]["ticket"] == ticket
+    assert saved["preview"] is None
 
 
 async def expire(diner: Diner) -> None:

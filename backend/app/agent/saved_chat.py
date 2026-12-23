@@ -9,8 +9,8 @@ from sqlalchemy import select
 from app.agent import history
 from app.agent.chats import find_chat, read_order, read_placed, read_steps
 from app.agent.confirmation import PendingOrder
-from app.agent.events import PlacedTicket, PreviewEvent, Ticket
-from app.db.models import Confirmation, Restaurant
+from app.agent.events import OrderEvent, PlacedTicket, PreviewEvent, Ticket
+from app.db.models import Confirmation, Order, Restaurant
 from app.domain.chat_limits import ChatLimits
 from app.services.cart import CartRow, describe_cart, load_items
 from app.services.context import Context
@@ -33,7 +33,8 @@ class SavedChat(BaseModel):
 async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
     chat = await find_chat(ctx.session, ctx.user.id, chat_id)
     pending = read_order(chat.pending)
-    usable = pending is not None and await can_still_order(ctx, pending)
+    confirmation = await find_confirmation(ctx, pending) if pending else None
+    usable = pending and confirmation and can_still_order(ctx, pending, confirmation)
     messages: list[dict[str, Any]] = chat.messages
     return SavedChat(
         id=chat.id,
@@ -41,22 +42,45 @@ async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
         limits=ChatLimits.model_validate(chat.session_constraints),
         cart=await describe_ticket(ctx),
         preview=pending.preview if pending and usable else None,
-        placed=read_placed(chat.pending),
+        placed=await find_late_order(ctx, pending, confirmation) or read_placed(chat.pending),
         busy=chat.busy_until is not None and chat.busy_until > ctx.now,
     )
 
 
-async def can_still_order(ctx: Context, pending: PendingOrder) -> bool:
-    """Say whether this ticket is alive, since the cart or profile may have changed elsewhere."""
-    if pending.expired(ctx.now) or pending.profile != describe_profile(ctx.user).model_dump():
-        return False
-    unused = select(Confirmation.id).where(
-        Confirmation.id == pending.preview.confirmation_id,
-        Confirmation.user_id == ctx.user.id,
-        Confirmation.used_at.is_(None),
-        Confirmation.revoked_at.is_(None),
+async def find_confirmation(ctx: Context, pending: PendingOrder) -> Confirmation | None:
+    return await ctx.session.scalar(
+        select(Confirmation).where(
+            Confirmation.id == pending.preview.confirmation_id,
+            Confirmation.user_id == ctx.user.id,
+        )
     )
-    return await ctx.session.scalar(unused) is not None
+
+
+def can_still_order(ctx: Context, pending: PendingOrder, confirmation: Confirmation) -> bool:
+    """Say whether this ticket is alive, since the cart or profile may have changed elsewhere."""
+    return (
+        not pending.expired(ctx.now)
+        and pending.profile == describe_profile(ctx.user).model_dump()
+        and confirmation.used_at is None
+        and confirmation.revoked_at is None
+    )
+
+
+async def find_late_order(
+    ctx: Context, pending: PendingOrder | None, confirmation: Confirmation | None
+) -> PlacedTicket | None:
+    """Find an order whose answer never reached Genie, so nobody is told it wasn't placed."""
+    if pending is None or confirmation is None or confirmation.order_id is None:
+        return None
+    order = await ctx.session.get_one(Order, confirmation.order_id)
+    receipt = OrderEvent(
+        order_id=order.id,
+        total=order.total,
+        eta_minutes=order.eta_minutes,
+        delivery_address=pending.preview.delivery_address,
+        placed_at=order.placed_at,
+    )
+    return PlacedTicket(order=receipt, ticket=pending.preview)
 
 
 async def describe_ticket(ctx: Context) -> Ticket:
