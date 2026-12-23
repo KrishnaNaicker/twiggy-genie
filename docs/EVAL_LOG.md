@@ -133,3 +133,5 @@ All four are mistakes in the evals. Genie did the right thing each time.
 - **The budget used as a price limit (17 of 82 chats).** Genie got the profile's `budget: 500` right
   above the chat's limits, and nothing said what it was for. It now comes under a name that says so,
   and the prompt says that only a price the user names is a limit.
+- **The broken sentence (run 2, h6).** An "and" now only counts as the start of a clause when a
+  subject, a verb or a request follows it. A sentence that can't be cut cleanly is left out whole.

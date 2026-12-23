@@ -93,7 +93,17 @@ OPEN = re.compile(
     r"|(?:mil|kar|daal|badal|la) sakt[aei]|lo?ge|lenge|le ?lo|le ?lu(?:n)?"
     r"|(?:kar|daal|badal|laga) d(?:oo|u)n?)\b"
 )
-CLAUSE_START = re.compile(r"[,;:]\s*|\s[\N{EN DASH}\N{EM DASH}-]\s|\s(?=(?:so|but|and|or)\s)")
+# "And" and "or" also join two names, as in "Regular and Combo versions", so they only start a
+# clause when a subject, a verb or a request comes next.
+AND_A_CLAUSE = (
+    r"(?:and|or)\s+(?:i|i'?ll|i'?d|we|you|he|she|it|it's|they|this|that|there|there's"
+    r"|is|are|was|has|have|had|can|could|will|would|may|might|should|shall|do|does|comes?|goes"
+    r"|tell|let|just|say|want|how|what|which|if)\b"
+)
+CLAUSE_START = re.compile(
+    rf"[,;:]\s*|\s[\N{{EN DASH}}\N{{EM DASH}}-]\s|\s(?=(?:so|but)\s|{AND_A_CLAUSE})",
+    re.IGNORECASE,
+)
 # "Since the upma has nuts" is worth keeping without its first word. "If it's too hot" isn't.
 REASON = re.compile(r"^(?:since|because|as)\s+", re.IGNORECASE)
 CONDITION = re.compile(r"(?:if|when|unless|in case)\b", re.IGNORECASE)

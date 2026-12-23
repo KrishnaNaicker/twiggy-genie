@@ -218,6 +218,14 @@ def test_plain_answers_are_not_open(text: str) -> None:
             "It has no paneer and is very spicy.",
         ),
         ("The dosa is spicy, ok?", "The dosa is spicy."),
+        # An "and" between two names isn't the start of a clause.
+        (
+            "I picked the large one. There are also Regular and Combo versions if you'd like.",
+            "I picked the large one.",
+        ),
+        ("Want the rice or noodles version?", ""),
+        ("The upma has nuts and I can swap it if you'd like.", "The upma has nuts."),
+        ("The dosa is spicy and can be swapped if you'd like.", "The dosa is spicy."),
         ("If it's too hot, I can swap it.", ""),
         ("Want raita too?", ""),
         (
