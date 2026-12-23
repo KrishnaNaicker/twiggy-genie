@@ -17,6 +17,8 @@ from app.domain.consent import is_clear_yes, is_order_command
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, add_avoided
 
 DIET_LABELS = {"veg": "Veg", "jain": "Jain", "eggetarian": "Eggetarian"}
+# The website words its "not checked yet" marks the same way.
+PLURAL_ALLERGENS = {"peanut": "peanuts", "tree_nut": "tree nuts", "egg": "eggs"}
 SERVER_NEEDS: set[NeedId] = {"HIGH_VALUE", "OVER_BUDGET"}
 
 
@@ -103,7 +105,8 @@ def build_stamps(
     if rules.diet in DIET_LABELS:
         stamps.append(passed("diet", DIET_LABELS[rules.diet], "Every dish"))
     for allergen in rules.allergens:
-        stamps.append(passed(allergen, f"No {allergen.replace('_', ' ')}", "None listed"))
+        label = f"No {PLURAL_ALLERGENS.get(allergen, allergen)}"
+        stamps.append(passed(allergen, label, "None listed"))
     if limits.max_total is not None:
         spare = limits.max_total - ticket.total
         stamps.append(passed("max_total", f"Under ₹{limits.max_total}", f"₹{spare} to spare"))

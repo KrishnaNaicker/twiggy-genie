@@ -117,8 +117,8 @@ def test_stamps_cover_what_was_asked_and_never_fake_a_tick() -> None:
     assert stamps == [
         ("Veg", True, "Every dish"),
         ("No dairy", True, "None listed"),
-        ("No peanut", True, "None listed"),
-        ("No tree nut", True, "None listed"),
+        ("No peanuts", True, "None listed"),
+        ("No tree nuts", True, "None listed"),
         ("Under ₹300", True, "₹28 to spare"),
         ("30 min", True, "8 min to spare"),
         ("No sesame", False, "This menu doesn't say. Ask the restaurant first."),
