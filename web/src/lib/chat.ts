@@ -20,7 +20,7 @@ export type Step = {
 
 /** What the user can ask Genie for: a message, or one of the ticket's buttons. */
 export type Ask =
-  | { kind: "message"; text: string }
+  | { kind: "message"; text: string; retry?: boolean }
   | { kind: "ticket" }
   | { kind: "order"; confirmationId: string; ticked: string[] };
 
@@ -94,9 +94,12 @@ function finishCutOff(exchange: Exchange, saved: SavedChat): void {
   }
 }
 
-/** Work out what the user asked, to ask it again. An order is never asked twice. */
+/**
+ * Work out what the user asked, to ask it again. An order is never asked twice, and the server
+ * doesn't repeat what a cut-off message already did.
+ */
 export function askAgain(exchange: Exchange): Ask | null {
-  if (!exchange.byButton) return { kind: "message", text: exchange.asked };
+  if (!exchange.byButton) return { kind: "message", text: exchange.asked, retry: true };
   return exchange.asked === BUTTON_WORDS.ticket ? { kind: "ticket" } : null;
 }
 

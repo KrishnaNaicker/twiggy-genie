@@ -43,7 +43,7 @@ test("Genie asks one question and waits for the answer", async ({ page }) => {
 });
 
 test("a reload in the middle of a reply offers to try again", async ({ page }) => {
-  await signIn(page);
+  const token = await signIn(page);
   await page.goto("/chat");
   await say(page, "take your time");
   await expect(talk(page).getByText("Let me see")).toBeVisible();
@@ -55,6 +55,9 @@ test("a reload in the middle of a reply offers to try again", async ({ page }) =
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(talk(page).getByText("Let me see")).toBeVisible();
   await expect(talk(page).getByText("take your time")).toHaveCount(1);
+  // The model adds the dish again on every try, but it is only in the cart once.
+  await expect(talk(page).getByText("Pav Bhaji (Regular) was already added")).toBeVisible();
+  expect((await call(page.request, token, "/api/cart")).total).toBe(136);
 });
 
 test("a failed reply is taken off the screen and can be tried again", async ({ page }) => {

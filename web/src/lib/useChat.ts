@@ -187,7 +187,7 @@ function describeRequest(id: string, ask: Ask): { path: string; body?: unknown }
   const chat = `/api/genie/conversations/${id}`;
   switch (ask.kind) {
     case "message":
-      return { path: `${chat}/messages`, body: { text: ask.text } };
+      return { path: `${chat}/messages`, body: { text: ask.text, retry: ask.retry ?? false } };
     case "ticket":
       return { path: `${chat}/ticket` };
     case "order":
