@@ -35,7 +35,9 @@ YES = (
     r"absolutely",
     r"definitely",
     r"of course",
-    r"confirm(?:ed)?",
+    r"(?:i )?confirm(?:ed)?",
+    r"proceed",
+    r"sounds good",
     r"go ahead",
     r"go for it",
     r"do it",
@@ -54,8 +56,10 @@ YES = (
 )
 FILLER = (
     r"please|pls|plz|thanks|thank you|bhai|yaar|genie|now|abhi|and|then|just|anyway",
-    r"perfect|great|good|fine|(?:looks|sounds|all) good",
+    r"perfect|great|good|fine|(?:looks|all) good",
     r"that's (?:ok|okay|fine|good)|thats (?:ok|okay|fine|good)|no problem|i understand|i know",
+    # "Order" alone may be the start of a new request, so it only backs up a yes.
+    r"order|i'?m sure|i am sure",
 )
 
 CANCEL = re.compile(

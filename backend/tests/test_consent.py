@@ -22,6 +22,14 @@ from app.domain.consent import (
         "sure, thanks",
         "yes, that's fine, I understand",
         "yes anyway",
+        "yes proceed",
+        "proceed",
+        "please proceed",
+        "yes, order",
+        "yes i confirm",
+        "yes i'm sure",
+        "Yes, I\N{RIGHT SINGLE QUOTATION MARK}m sure!",
+        "sounds good",
         "haan",
         "haan ji",
         "ji haan",
@@ -44,6 +52,13 @@ def test_clear_yes(message: str) -> None:
         "",
         "yes but make it two",
         "yes 2 plates",
+        "yes but",
+        "yes but proceed later",
+        "order",
+        "order 2",
+        "not sure",
+        "are you sure",
+        "sounds good but add raita",
         "yes, add a coke",
         "yes to the biryani",
         "ok what about dessert",
@@ -86,7 +101,10 @@ def test_order_commands(message: str) -> None:
     assert is_clear_yes(message)
 
 
-@pytest.mark.parametrize("message", ["ok", "yes", "kar do", "do it", "order it", "haan ji"])
+@pytest.mark.parametrize(
+    "message",
+    ["ok", "yes", "kar do", "do it", "order it", "haan ji", "proceed", "yes, order", "sounds good"],
+)
 def test_a_loose_yes_is_not_an_order_command(message: str) -> None:
     assert is_clear_yes(message)
     assert not is_order_command(message)
