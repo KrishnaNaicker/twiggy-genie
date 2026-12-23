@@ -122,6 +122,16 @@ def build_needs(preview: dict[str, Any], budget: int, unverified: list[str]) -> 
     return needs
 
 
+def may_say(order: PendingOrder, message: str) -> bool:
+    """Refuse the model's own words about safety while an allergen is unconfirmed.
+
+    It once called a dish safe from sesame right above a ticket that said "Not confirmed: sesame".
+    """
+    said = message.lower()
+    claims = [*(allergen.lower() for allergen in order.unverified), "safe", "allerg"]
+    return not order.unverified or not any(claim in said for claim in claims)
+
+
 def ask_to_place(order: PendingOrder) -> str:
     preview = order.preview
     unsure = (

@@ -147,6 +147,19 @@ async def test_one_question_names_every_open_point(
         assert (await diner.say("haan, kar do")).ending == "ordered"
 
 
+@pytest.mark.parametrize("claim", ["Safe for you.", "No Sesame in this one.", "Allergy friendly."])
+async def test_genie_never_vouches_for_an_unconfirmed_allergen(
+    genie_server: LiveServer, model: ScriptedModel, claim: str
+) -> None:
+    async with sit_down(genie_server, model, allergens=["sesame"]) as diner:
+        answer = await diner.say("a dosa", calls(add()), calls(preview(claim)))
+        assert claim not in answer.text
+        assert "Not confirmed: sesame" in answer.text
+
+        plain = await diner.say("show me again", calls(preview("Crisp and spicy.")))
+        assert plain.text.startswith("Crisp and spicy.")
+
+
 async def test_exactly_two_thousand_is_not_above_it(
     genie_server: LiveServer, model: ScriptedModel
 ) -> None:

@@ -300,9 +300,9 @@ class Turn:
             call["input"].get("message") for call in calls if call["name"] == "preview_order"
         ]
         said = [text for text in messages if isinstance(text, str) and text.strip()]
-        return self.conclude(
-            "\n\n".join([*said[-1:], confirmation.ask_to_place(order)]), "awaiting_yes"
-        )
+        shown = [text for text in said[-1:] if confirmation.may_say(order, text)]
+        text = "\n\n".join([*shown, confirmation.ask_to_place(order)])
+        return self.conclude(text, "awaiting_yes")
 
     def keep_offer_only_if_made(self, text: str) -> None:
         """Forget a higher limit the user wasn't clearly asked about, or a yes would accept it."""
