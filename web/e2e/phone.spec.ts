@@ -126,6 +126,35 @@ for (const [width, height] of [
   });
 }
 
+for (const [message, boxes] of [
+  ["a pav bhaji please", 1],
+  ["twenty pav bhajis", 3],
+] as const) {
+  test(`at 360×640 the order button is in view with ${boxes} to tick, and all else scrolls`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openChat(page, DEMO);
+    await say(page, message);
+    await expect(page.getByRole("heading", { name: "Your ticket is ready" })).toBeVisible();
+    await show(page).click();
+    await expect(page.getByRole("checkbox")).toHaveCount(boxes);
+
+    const line = ticket(page).getByText(/to order\. Good until/);
+    await expect(orderButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(line).toBeInViewport({ ratio: 1 });
+
+    // The last line above the button can be scrolled clear of it.
+    const address = ticket(page).getByText("Deliver to");
+    await page.getByRole("complementary", { name: "Your ticket" }).evaluate((sheet) => {
+      sheet.scrollTop = sheet.scrollHeight;
+    });
+    const [above, first] = [await address.boundingBox(), await page.getByRole("checkbox").first().boundingBox()];
+    // Clear of the fade over it as well.
+    expect(above!.y + above!.height).toBeLessThanOrEqual(first!.y - 20);
+    await expect(orderButton(page)).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test("the message box stays in view when the keyboard takes half the screen", async ({ page }) => {
   await openChat(page);
   await say(page, "hello");
