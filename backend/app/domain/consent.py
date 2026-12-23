@@ -155,8 +155,13 @@ def asks_something(text: str) -> bool:
 
 
 def without_questions(text: str) -> str:
-    """Drop what asks something, but keep what is said before it."""
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    """Drop what asks something, but keep what is said before it and the lines of a list."""
+    lines = [keep_statements(line) for line in text.strip().split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def keep_statements(line: str) -> str:
+    sentences = re.split(r"(?<=[.!?])\s+", line.rstrip())
     return " ".join(kept for sentence in sentences if (kept := statement_in(sentence)))
 
 

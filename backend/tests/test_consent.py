@@ -220,6 +220,10 @@ def test_plain_answers_are_not_open(text: str) -> None:
         ("The dosa is spicy, ok?", "The dosa is spicy."),
         ("If it's too hot, I can swap it.", ""),
         ("Want raita too?", ""),
+        (
+            "Two that fit:\n- **Idli**: ₹184, Tadka 33\n- **Dosa**\n\nWhich one do you want?",
+            "Two that fit:\n- **Idli**: ₹184, Tadka 33\n- **Dosa**",
+        ),
         ("A crisp dosa for you.", "A crisp dosa for you."),
     ],
 )
