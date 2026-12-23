@@ -25,6 +25,11 @@ PRICES = {
 }
 
 
+CHARACTERS_PER_TOKEN = 3
+# Thinking and tool calls are billed but not heard. Whole replies in the real check averaged 110.
+UNSEEN_OUTPUT_TOKENS = 150
+
+
 @dataclass
 class Usage:
     input: int = 0
@@ -62,6 +67,8 @@ class ModelUnavailable(Exception):
 
 
 class Model(Protocol):
+    """on_input hears what the prompt cost as soon as the reply starts, in case it never ends."""
+
     async def reply(
         self,
         *,
@@ -69,6 +76,7 @@ class Model(Protocol):
         tools: list[dict[str, Any]],
         messages: list[dict[str, Any]],
         may_use_tools: bool,
+        on_input: Callable[[Usage], None],
         on_text: Callable[[str], None],
     ) -> Reply: ...
 
@@ -99,6 +107,7 @@ class Claude:
         tools: list[dict[str, Any]],
         messages: list[dict[str, Any]],
         may_use_tools: bool,
+        on_input: Callable[[Usage], None],
         on_text: Callable[[str], None],
     ) -> Reply:
         request: dict[str, Any] = {
@@ -118,8 +127,11 @@ class Claude:
                 asyncio.timeout(self.timeout_seconds),
                 self.client.messages.stream(**request) as stream,
             ):
-                async for text in stream.text_stream:
-                    on_text(text)
+                async for event in stream:
+                    if event.type == "message_start":
+                        on_input(read_usage(event.message.usage))
+                    elif event.type == "text":
+                        on_text(event.text)
                 message = await stream.get_final_message()
         except anthropic.APIStatusError as error:
             # Refused before any work was done. An error in mid-stream has status 200 instead.
@@ -130,14 +142,31 @@ class Claude:
         if message.stop_reason is None:
             # The connection closed early, and the SDK hands over the half it has.
             raise ModelUnavailable("cut off", charged=True)
-        used = message.usage
         return Reply(
             content=[block.to_dict() for block in message.content],
             stop_reason=message.stop_reason,
-            usage=Usage(
-                input=used.input_tokens,
-                cache_write=used.cache_creation_input_tokens or 0,
-                cache_read=used.cache_read_input_tokens or 0,
-                output=used.output_tokens,
-            ),
+            usage=read_usage(message.usage),
         )
+
+
+def read_usage(used: anthropic.types.Usage) -> Usage:
+    return Usage(
+        input=used.input_tokens,
+        cache_write=used.cache_creation_input_tokens or 0,
+        cache_read=used.cache_read_input_tokens or 0,
+        output=used.output_tokens,
+    )
+
+
+def estimate_usage(*, sent_before: str, new: str, heard: str, known: Usage | None) -> Usage:
+    """Guess what an unfinished reply used, from what was sent and what was heard of it.
+
+    The prompt's real cost is known once the reply has started. Until then, assume that what was
+    sent before comes from the cache.
+    """
+    prompt = known or Usage(
+        cache_write=len(new) // CHARACTERS_PER_TOKEN,
+        cache_read=len(sent_before) // CHARACTERS_PER_TOKEN,
+    )
+    output = UNSEEN_OUTPUT_TOKENS + len(heard) // CHARACTERS_PER_TOKEN
+    return Usage(prompt.input, prompt.cache_write, prompt.cache_read, output)

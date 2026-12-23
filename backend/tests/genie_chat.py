@@ -29,6 +29,7 @@ class Step:
     text: str = ""
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     wait_for: asyncio.Event | None = None
+    starts: bool = True
     fails: bool = False
 
 
@@ -75,10 +76,13 @@ class ScriptedModel:
         tools: list[dict[str, Any]],
         messages: list[dict[str, Any]],
         may_use_tools: bool,
+        on_input: Callable[[Usage], None],
         on_text: Callable[[str], None],
     ) -> Reply:
         self.requests.append(Request(system, tools, copy.deepcopy(messages), may_use_tools))
         step = self.steps.popleft()
+        if step.starts:
+            on_input(Usage(USAGE.input, USAGE.cache_write, USAGE.cache_read, output=1))
         if step.wait_for is not None:
             await step.wait_for.wait()
         content: list[dict[str, Any]] = [{"type": "thinking", "thinking": "", "signature": "s"}]

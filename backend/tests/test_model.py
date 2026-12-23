@@ -8,7 +8,7 @@ import pytest
 from anthropic import DefaultAsyncHttpxClient
 from pydantic import SecretStr
 
-from app.agent.model import PRICES, Claude, ModelUnavailable, Reply, Usage
+from app.agent.model import PRICES, Claude, ModelUnavailable, Reply, Usage, estimate_usage
 
 START: dict[str, Any] = {
     "type": "message_start",
@@ -76,7 +76,13 @@ def stream(*events: dict[str, Any]) -> Api:
     return Api(200, "".join(lines))
 
 
-async def ask(api: Api, heard: list[str], *, may_use_tools: bool = True) -> Reply:
+async def ask(
+    api: Api,
+    heard: list[str],
+    *,
+    may_use_tools: bool = True,
+    prompts: list[Usage] | None = None,
+) -> Reply:
     claude = Claude(
         SecretStr("test-key"),
         model="claude-sonnet-5-6",
@@ -90,6 +96,7 @@ async def ask(api: Api, heard: list[str], *, may_use_tools: bool = True) -> Repl
         tools=[],
         messages=[{"role": "user", "content": "hi"}],
         may_use_tools=may_use_tools,
+        on_input=(prompts if prompts is not None else []).append,
         on_text=heard.append,
     )
 
@@ -153,6 +160,25 @@ async def test_a_reply_that_breaks_off_may_have_cost_something(
         await ask(stream(*events), [])
 
     assert failure.value.charged
+
+
+async def test_the_prompts_cost_is_known_even_if_the_reply_breaks_off() -> None:
+    prompts: list[Usage] = []
+
+    with pytest.raises(ModelUnavailable):
+        await ask(stream(START, *THINKING), [], prompts=prompts)
+
+    assert prompts == [Usage(input=3, cache_write=40, cache_read=500, output=1)]
+
+
+def test_an_unfinished_reply_is_estimated_from_what_is_known() -> None:
+    prompt = Usage(input=3, cache_write=40, cache_read=500, output=1)
+
+    started = estimate_usage(sent_before="x" * 9000, new="n" * 300, heard="y" * 300, known=prompt)
+    unstarted = estimate_usage(sent_before="x" * 9000, new="n" * 300, heard="", known=None)
+
+    assert started == Usage(input=3, cache_write=40, cache_read=500, output=150 + 100)
+    assert unstarted == Usage(cache_write=100, cache_read=3000, output=150)
 
 
 def test_cost_uses_every_kind_of_token() -> None:

@@ -10,13 +10,13 @@ from uuid import UUID, uuid4
 
 import httpx2
 import pytest
-from sqlalchemy import Engine, update
+from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session
 
 from app.agent.chats import LostTurn
 from app.agent.events import Event
 from app.agent.genie import Genie
-from app.db.models import Base, Conversation, Dish, Restaurant
+from app.db.models import Base, Conversation, Dish, ModelSpend, Restaurant
 from app.settings import REPO_ROOT
 from tests.genie_chat import (
     DOSA,
@@ -108,6 +108,29 @@ async def test_a_disconnect_stops_the_model_and_keeps_the_chat(diner: Diner) -> 
     assert [message["role"] for message in history] == ["user", "assistant", "user", "user"]
     assert "never sent" not in json.dumps(history)
     assert (await diner.say("yes")).ending == "ordered"
+
+
+def spent_today(engine: Engine, diner: Diner) -> float:
+    with Session(engine) as db:
+        owner = db.get_one(Conversation, UUID(diner.chat_id)).user_id
+        micro_usd = db.scalars(
+            select(ModelSpend.micro_usd).where(ModelSpend.scope == f"user:{owner}")
+        ).one()
+    return micro_usd / 1_000_000
+
+
+@pytest.mark.parametrize("starts", [True, False], ids=["reply started", "not started"])
+async def test_leaving_costs_a_fair_estimate(diner: Diner, engine: Engine, starts: bool) -> None:
+    held = says("never sent", wait_for=asyncio.Event(), starts=starts)
+
+    await leave_during(diner, held)
+
+    spent = spent_today(engine, diner)
+    reserved = genie_of(diner).most_a_call_costs
+    assert 0 < spent < reserved / 2
+    if starts:
+        # 100 new, 200 written and 300 read tokens, plus the 150 assumed for the reply.
+        assert spent == pytest.approx(0.00223)
 
 
 @pytest.mark.parametrize("half_said", ["", "Let me ch"])

@@ -1,6 +1,7 @@
 """One reply from Genie, from the user's message to a saved conversation."""
 
 import asyncio
+import json
 import logging
 import time
 import traceback
@@ -24,7 +25,7 @@ from app.agent.events import (
     ToolResultEvent,
 )
 from app.agent.limited_shop import LimitedShop, Offer, OverLimit
-from app.agent.model import ModelUnavailable, Reply, Usage
+from app.agent.model import ModelUnavailable, Reply, Usage, estimate_usage
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
 from app.agent.spending import DailyLimit, DailyLimitReached
 from app.agent.tools import SaveLimits
@@ -258,11 +259,30 @@ class Turn:
         reserved_at = await genie.spending.reserve(limits, reserved)
         self.model_calls += 1
         starts_paragraph = self.has_spoken
+        heard: list[str] = []
+        prompt_usage: Usage | None = None
+
+        def note_input(usage: Usage) -> None:
+            nonlocal prompt_usage
+            prompt_usage = usage
 
         def hear(text: str) -> None:
-            nonlocal starts_paragraph
-            self.say(f"\n\n{text}" if starts_paragraph else text)
-            starts_paragraph = False
+            self.say(f"\n\n{text}" if starts_paragraph and not heard else text)
+            heard.append(text)
+
+        async def charge(usage: Usage) -> None:
+            self.usage.add(usage)
+            cost = usage.cost(genie.prices)
+            await genie.spending.settle(limits, reserved=reserved, actual=cost, at=reserved_at)
+
+        def estimate() -> Usage:
+            *earlier, latest = self.chat.messages
+            return estimate_usage(
+                sent_before=json.dumps([genie.prompt, genie.tools, earlier], ensure_ascii=False),
+                new=json.dumps(latest, ensure_ascii=False),
+                heard="".join(heard),
+                known=prompt_usage,
+            )
 
         try:
             reply = await genie.model.reply(
@@ -270,15 +290,17 @@ class Turn:
                 tools=genie.tools,
                 messages=self.chat.messages,
                 may_use_tools=may_use_tools,
+                on_input=note_input,
                 on_text=hear,
             )
         except ModelUnavailable as error:
-            if not error.charged:
-                await genie.spending.settle(limits, reserved=reserved, actual=0, at=reserved_at)
+            await charge(estimate() if error.charged else Usage())
             raise
-        cost = reply.usage.cost(genie.prices)
-        await genie.spending.settle(limits, reserved=reserved, actual=cost, at=reserved_at)
-        self.usage.add(reply.usage)
+        except asyncio.CancelledError:
+            # The user left. Claude bills what it had read and written by then.
+            await charge(estimate())
+            raise
+        await charge(reply.usage)
         return reply
 
     def finish_answer(self, reply: Reply) -> DoneEvent:
