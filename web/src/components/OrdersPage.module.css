@@ -1,0 +1,74 @@
+.orders {
+  margin-top: 28px;
+}
+
+.order {
+  display: grid;
+  gap: 4px;
+  padding: 20px 0;
+  border-top: 1px solid var(--steel);
+  line-height: 1.45;
+}
+
+.order:last-child {
+  border-bottom: 1px solid var(--steel);
+}
+
+.first {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.order h2 {
+  font: 600 21px/1.25 var(--head);
+  letter-spacing: -0.01em;
+}
+
+.first span {
+  font: 500 19px/1.25 var(--mono);
+  letter-spacing: -0.03em;
+}
+
+.active {
+  font-weight: 600;
+  color: var(--leaf);
+}
+
+/* a turmeric dot for food that is still coming */
+.active::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--turmeric);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+.over {
+  color: var(--quiet);
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 2px;
+  font-size: 14.5px;
+  color: var(--quiet);
+}
+
+.id {
+  font: 400 13px/1.7 var(--mono);
+}
+
+.problem {
+  color: var(--chilli);
+}
+
+.order button {
+  justify-self: start;
+}
