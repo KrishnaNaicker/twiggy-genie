@@ -13,6 +13,7 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 | `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy}` |
 | `POST /api/genie/conversations/{id}/messages` | `{text}` | stream |
 | `POST /api/genie/conversations/{id}/order` | `{confirmation_id, ticked: []}` | stream |
+| `POST /api/genie/conversations/{id}/ticket` | none | stream. Checks the cart and sends a new `preview`. It never orders. |
 | `GET /api/orders/{id}/events` | none | stream of `order_status` |
 
 ## Streams

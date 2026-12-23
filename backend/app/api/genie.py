@@ -74,3 +74,11 @@ async def press_order(
         lambda turn: turn.press_order(body.confirmation_id, body.ticked),
     )
     return stream_response(follow_turn(turn, reply, settings.stream_keep_alive_seconds))
+
+
+@router.post("/{conversation_id}/ticket")
+async def renew_ticket(
+    conversation_id: UUID, caller: StreamCaller, genie: AppGenie, settings: AppSettings
+) -> StreamingResponse:
+    turn, reply = await genie.start(caller, conversation_id, lambda turn: turn.renew_ticket())
+    return stream_response(follow_turn(turn, reply, settings.stream_keep_alive_seconds))

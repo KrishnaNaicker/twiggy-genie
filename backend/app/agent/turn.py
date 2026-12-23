@@ -174,6 +174,12 @@ class Turn:
             return await self.preview_again("That ticket is out of date, so here's a fresh one.")
         return await self.confirm(accepted=ticked)
 
+    async def renew_ticket(self) -> DoneEvent:
+        """Check the cart again on request. Unlike the order button, this can never order."""
+        self.chat.offer = None
+        self.chat.messages.append(history.user_message(history.TICKET_RENEWED))
+        return await self.preview_again("Here's a fresh ticket.")
+
     # Placing an order. No model takes part in any of this.
 
     async def confirm(self, accepted: Collection[str]) -> DoneEvent:

@@ -173,6 +173,9 @@ class Diner:
         body = {"confirmation_id": confirmation_id, "ticked": list(ticked)}
         return self.read(await self.http.post(f"{self.chat_url}/order", json=body))
 
+    async def renew_ticket(self) -> Answer:
+        return self.read(await self.http.post(f"{self.chat_url}/ticket"))
+
     def read(self, response: httpx2.Response) -> Answer:
         assert response.status_code == 200, response.text
         assert not self.model.steps, "The model wasn't asked as often as the script expected."

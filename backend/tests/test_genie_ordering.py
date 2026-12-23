@@ -620,3 +620,27 @@ async def test_a_ticket_saved_before_profiles_were_kept_asks_again(
             {"id": diner.chat_id},
         )
     assert (await diner.say("yes")).tools == ["preview_order"]
+
+
+@pytest.mark.parametrize("minutes", [0, 6], ids=["still good", "expired"])
+async def test_a_fresh_ticket_never_orders(diner: Diner, minutes: int) -> None:
+    old = (await order_dosa(diner)).one("preview")
+    asked = len(diner.model.requests)
+    diner.server.clock.ahead = timedelta(minutes=minutes)
+
+    fresh = await diner.renew_ticket()
+
+    assert (fresh.tools, fresh.ending) == (["preview_order"], "awaiting_yes")
+    assert fresh.text.startswith("Here's a fresh ticket. 1 Mysore Masala Dosa")
+    assert fresh.one("preview")["confirmation_id"] != old["confirmation_id"]
+    assert await diner.latest_order() is None
+    assert len(diner.model.requests) == asked
+
+    placed = await diner.press_order(fresh.one("preview")["confirmation_id"])
+    assert placed.ending == "ordered"
+
+
+async def test_a_fresh_ticket_for_an_empty_cart_says_so(diner: Diner) -> None:
+    answer = await diner.renew_ticket()
+    assert (answer.ending, answer.failures) == ("answered", ["CART_EMPTY"])
+    assert answer.text.startswith("Your cart is empty")
