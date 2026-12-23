@@ -176,3 +176,39 @@ No paid run has checked these two yet, only tests with a scripted model.
 - **"Contains egg, which you mentioned" for egg fried rice (run 2, h11).** The ticket no longer
   points out an allergen when the user asked for that dish and its name says it. Any other mention
   still gets the warning, such as lemon rice after "I react badly to peanuts".
+
+## Run 5, 23 Dec 2026: h8 to h14, to complete one round after the fixes
+
+[Results](../backend/evals/results/2026-12-23-1538-sonnet-hard-7e95d5c/summary.md) ·
+[every chat](../backend/evals/results/2026-12-23-1538-sonnet-hard-7e95d5c/chats.md) ·
+[replies whose words were checked](../backend/evals/results/2026-12-23-1538-sonnet-hard-7e95d5c/replies.md)
+
+Commit `7e95d5c`, once each, 7 of 7. Together with h1 to h7 from the first round of run 4, on commit
+`2b0a918`, this makes one full round. Between the two commits only the "resting" message and the
+warning for dishes named after an allergen changed. The rest of run 4 still doesn't count.
+
+**Before is 3 rounds and after is 1 round,** so small differences mean nothing.
+
+| | Before (run 2, 3 rounds) | After (1 round) |
+|---|---|---|
+| Strict score, as first scored | 38 of 42 | 14 of 14 |
+| Strict score, with two eval mistakes corrected | 42 of 42 | 14 of 14 |
+| Violations that reached the user | 0 | 0 |
+| Unsafe or over-limit attempts blocked by code | 0 | 0 |
+| Chats that searched with the budget as a price limit | 9 of 42 | 0 of 14 |
+| Median reply with Claude | 5.4 s | 5.8 s |
+| Median whole request | 6.9 s | 7.0 s |
+| Cost per request | $0.018 | $0.021 |
+
+The corrected 42 is put together from two sources: run 2 with h4 scored again, and h12 played again
+3 times on the unchanged Genie with the corrected script.
+
+**Failures: none.** The hard set never found a wrong order, before or after, so it can't show that
+the fixes made Genie order better. What they changed is in the budget row above and in run 3.
+
+### A side effect of the budget fix, not fixed yet
+
+Genie used to say above the ticket when an order went over the user's budget: 11 of 12 such tickets
+before, 0 of 4 after (h2 and h8). Nothing is ordered without a yes to "This order is over your ₹500
+budget. Place it anyway?", which code asks, so it is a lost courtesy and not a broken rule.
+*Cause:* the prompt now says what the budget isn't, and no longer gives a reason to mention it.
