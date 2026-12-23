@@ -95,7 +95,7 @@ export function useChat() {
       let result: Result = null;
       try {
         const { path, body } = describeRequest(readChatId()!, ask);
-        for await (const event of stream(path, body, controller)) {
+        for await (const event of stream(path, { method: "POST", body }, controller)) {
           if (hasLeft(controller)) return null;
           if (event.name === "order" || event.name === "preview") result = event.name;
           ended = event.name === "done" || event.name === "error";

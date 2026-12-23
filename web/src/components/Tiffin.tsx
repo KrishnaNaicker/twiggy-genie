@@ -1,11 +1,11 @@
 import styles from "./Tiffin.module.css";
 
-type Props = { steam?: "none" | "still" | "rising"; className?: string };
+type Props = { steam?: "none" | "still" | "rising"; lifting?: boolean; className?: string };
 
-/** The steel tiffin. Its steam only moves while Genie works. */
-export function Tiffin({ steam = "none", className = "" }: Props) {
+/** The steel tiffin. Its steam rises while Genie works, and its lid lifts once for an order. */
+export function Tiffin({ steam = "none", lifting = false, className = "" }: Props) {
   return (
-    <div className={`${styles.tiffin} ${styles[steam]} ${className}`} aria-hidden="true">
+    <div className={`${styles.tiffin} ${lifting ? styles.lifting : styles[steam]} ${className}`} aria-hidden="true">
       <svg viewBox="0 0 160 188">
         <path className={styles.steam} pathLength="1" d="M80 38C54 14 104 -4 82 -28C62 -50 100 -66 88 -90C80 -106 58 -100 64 -84" />
         <path d="M22 100V66M138 100V66" stroke="#8E9A97" strokeWidth="5" strokeLinecap="round" />
@@ -18,7 +18,7 @@ export function Tiffin({ steam = "none", className = "" }: Props) {
         <path d="M25 70h110v5H25zM25 109h110v5H25zM25 148h110v5H25z" fill="#E4E9E6" />
         <path d="M25 75h110v1.500H25zM25 114h110v1.500H25zM25 153h110v1.500H25z" fill="#7F8C88" />
         <path d="M17 97h10v20H17zM133 97h10v20h-10zM17 136h10v20H17zM133 136h10v20h-10z" fill="#8E9A97" />
-        <g>
+        <g className={styles.lid}>
           <path d="M28 66c1-13 22-20 52-20s51 7 52 20z" fill="#D2D9D6" />
           <path d="M42 66c1-9 7-14 18-17-6 5-8 10-8 17z" fill="#F3F5F2" />
           <path d="M108 49c14 3 23 9 24 17h-14c0-7-3-12-10-17z" fill="#A5B0AC" />

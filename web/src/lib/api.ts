@@ -54,19 +54,19 @@ export function wakeServer(): void {
 }
 
 /**
- * Post to one of Genie's routes and hand over each event as it arrives.
+ * Open a stream and hand over each event as it arrives.
  *
  * The controller is the caller's, to stop listening. Aborting it also stops Genie.
  */
 export async function* stream(
   path: string,
-  body: unknown,
+  options: Options,
   controller: AbortController,
 ): AsyncGenerator<StreamEvent> {
   const giveUp = setTimeout(() => controller.abort(unreachable()), LONGEST_WAIT);
   let response: Response;
   try {
-    response = await send(path, { method: "POST", body }, controller.signal);
+    response = await send(path, options, controller.signal);
   } finally {
     clearTimeout(giveUp);
   }

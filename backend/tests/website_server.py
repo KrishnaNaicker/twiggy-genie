@@ -7,12 +7,14 @@ It never reads .env, never calls Claude, and refuses any database that isn't a l
 
 import asyncio
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
 import uvicorn
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
@@ -21,6 +23,7 @@ from app.__main__ import server_config
 from app.agent import history
 from app.agent.model import ModelUnavailable, Reply, Usage
 from app.db.engine import psycopg_url
+from app.db.models import Order
 from app.main import create_app
 from app.settings import REPO_ROOT, Settings
 from seed.load import load_catalogue
@@ -139,6 +142,20 @@ def prepare_database() -> None:
     engine.dispose()
 
 
+def add_time_machine(app: FastAPI) -> None:
+    """Let a test make an order older, since a real delivery takes minutes."""
+
+    async def age(order_id: str, seconds: int) -> None:
+        async with app.state.sessions() as session:
+            order = await session.get_one(Order, order_id)
+            order.placed_at -= timedelta(seconds=seconds)
+            await session.commit()
+
+    app.add_api_route("/test/orders/{order_id}/age", age, methods=["POST"])
+    # The MCP app at the end of the list would answer for any path.
+    app.router.routes.insert(0, app.router.routes.pop())
+
+
 def main() -> None:
     prepare_database()
     settings = Settings(
@@ -155,6 +172,7 @@ def main() -> None:
         order_poll_seconds=0.2,
     )
     app = create_app(settings, model=SceneModel())
+    add_time_machine(app)
     uvicorn.Server(server_config(app, PORT)).run()
 
 

@@ -277,6 +277,20 @@ p.warning {
   margin-top: 6px;
 }
 
+.cancel {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 6px;
+  background: none;
+  font: 500 16px/1 var(--text);
+}
+
+.cancel:hover {
+  border-color: var(--ink);
+}
+
 .foot {
   margin-top: 10px;
   text-align: center;

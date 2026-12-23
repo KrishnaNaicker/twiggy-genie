@@ -24,6 +24,10 @@
   letter-spacing: -0.02em;
 }
 
+.head h2:focus-visible {
+  outline-offset: 6px;
+}
+
 .head p {
   margin-top: 6px;
   font-size: 15.5px;

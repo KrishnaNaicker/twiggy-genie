@@ -68,6 +68,35 @@ export type Order = {
   placed_at: string;
 };
 
+export type Status =
+  | "PLACED"
+  | "ACCEPTED"
+  | "PREPARING"
+  | "OUT_FOR_DELIVERY"
+  | "DELIVERED"
+  | "CANCELLED";
+
+export type OrderStatus = {
+  order_id: string;
+  status: Status;
+  timeline: { status: Status; at: string }[];
+  eta_minutes: number;
+  minutes_remaining: number | null;
+  cancellable: boolean;
+};
+
+export type PastOrder = {
+  order_id: string;
+  restaurant_name: string;
+  lines: { name: string; quantity: number; line_total: number }[];
+  total: number;
+  delivery_address: string;
+  placed_at: string;
+  status: Status;
+  minutes_remaining: number | null;
+  cancellable: boolean;
+};
+
 export type PlacedTicket = { order: Order; ticket: Preview };
 
 export type SavedStep = {
@@ -104,5 +133,6 @@ export type StreamEvent =
   | { name: "cart"; data: { cart: Cart; limits: Limits } }
   | { name: "preview"; data: Preview }
   | { name: "order"; data: Order }
+  | { name: "order_status"; data: OrderStatus }
   | { name: "done"; data: { reason: DoneReason } }
   | { name: "error"; data: { code: string; message: string; retryable: boolean } };

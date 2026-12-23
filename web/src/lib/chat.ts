@@ -49,6 +49,8 @@ export type Chat = {
   placed: PlacedTicket | null;
   /** The stamps have only just come in, so they may land. After a reload they are simply there. */
   justChecked: boolean;
+  /** The order went through a moment ago, so the lid lifts. Never after a reload. */
+  justPlaced: boolean;
 };
 
 export type Change =
@@ -117,7 +119,19 @@ export function openChat(saved: SavedChat): Chat {
     expired: false,
     placed: saved.placed,
     justChecked: false,
+    justPlaced: false,
   };
+}
+
+/** Find where the latest order was placed, which is where its progress belongs. */
+export function findPlacing({ exchanges, placed }: Chat): Exchange | undefined {
+  if (!placed) return undefined;
+  const isPlacing = (step: Step) => step.tool === "place_order" && step.state === "ok";
+  return (
+    exchanges.findLast((exchange) => exchange.steps.some(isPlacing)) ??
+    // Its answer got lost, so there is only the button press to go by.
+    exchanges.findLast((exchange) => exchange.asked === BUTTON_WORDS.order)
+  );
 }
 
 function readExchanges(messages: SavedMessage[]): Exchange[] {
@@ -215,6 +229,7 @@ function hear(chat: Chat, { name, data }: StreamEvent): Chat {
       return {
         ...chat,
         cart: keepRating(chat.cart, data.cart),
+        justPlaced: false,
         limits: data.limits,
         preview: null,
         expired: false,
@@ -231,6 +246,7 @@ function hear(chat: Chat, { name, data }: StreamEvent): Chat {
       return {
         ...chat,
         placed: chat.preview && { order: data, ticket: { ...chat.preview, cart: chat.cart } },
+        justPlaced: true,
         preview: null,
         cart: NO_CART,
       };

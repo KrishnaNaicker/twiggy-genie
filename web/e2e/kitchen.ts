@@ -33,6 +33,21 @@ export async function countOrders(page: Page, token: string): Promise<number> {
   return (await response.json()).length;
 }
 
+/** Order a pav bhaji and return the order's id. */
+export async function placeOrder(page: Page): Promise<string> {
+  await say(page, "a pav bhaji please");
+  await orderButton(page).click();
+  const id = ticket(page).getByText(/^Order ORD-/);
+  await expect(id).toBeVisible();
+  return (await id.innerText()).replace("Order ", "");
+}
+
+/** Make an order older. It is cooked after 90 seconds, on its way 40 s later, there after 80 s. */
+export async function letTimePass(page: Page, orderId: string, seconds: number): Promise<void> {
+  const url = `${API}/test/orders/${orderId}/age?seconds=${seconds}`;
+  expect((await page.request.post(url)).ok()).toBe(true);
+}
+
 export async function changeProfile(page: Page, token: string, changes: object): Promise<void> {
   const response = await page.request.patch(`${API}/api/me`, {
     headers: { Authorization: `Bearer ${token}` },

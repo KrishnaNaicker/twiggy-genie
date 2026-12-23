@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 
-import type { Chat, Exchange } from "@/lib/chat";
+import { findPlacing, type Chat, type Exchange } from "@/lib/chat";
+import type { OrderStatus } from "@/lib/types";
 import buttons from "./Button.module.css";
 import { Notice } from "./Notice";
+import { Progress } from "./Progress";
 import { Steps } from "./Steps";
 import styles from "./Talk.module.css";
 
@@ -12,14 +14,17 @@ const EXAMPLES = ["A light lunch in 30 minutes", "Paneer biryani, but no nuts"];
 
 type Props = {
   chat: Chat;
+  /** How this chat's latest order is doing. */
+  orderStatus: OrderStatus | null;
   onSend: (text: string) => void;
   onRetry: () => void;
   onNewChat: () => void;
 };
 
-export function Talk({ chat, onSend, onRetry, onNewChat }: Props) {
+export function Talk({ chat, orderStatus, onSend, onRetry, onNewChat }: Props) {
   const { exchanges, working } = chat;
   const last = exchanges.at(-1);
+  const placing = findPlacing(chat);
   const talk = useRef<HTMLDivElement>(null);
   const following = useRef(true);
 
@@ -30,7 +35,7 @@ export function Talk({ chat, onSend, onRetry, onNewChat }: Props) {
   useEffect(() => {
     const box = talk.current;
     if (box && following.current) box.scrollTop = box.scrollHeight;
-  }, [exchanges]);
+  }, [exchanges, orderStatus]);
 
   // A phone's keyboard makes the chat shorter, which would hide its end.
   useEffect(() => {
@@ -78,6 +83,7 @@ export function Talk({ chat, onSend, onRetry, onNewChat }: Props) {
             exchange={exchange}
             isLast={exchange === last}
             working={working && exchange === last}
+            orderStatus={exchange === placing ? orderStatus : null}
             onRetry={onRetry}
             onNewChat={onNewChat}
           />
@@ -95,11 +101,13 @@ type ExchangeProps = {
   exchange: Exchange;
   isLast: boolean;
   working: boolean;
+  orderStatus: OrderStatus | null;
   onRetry: () => void;
   onNewChat: () => void;
 };
 
-function ExchangeView({ exchange, isLast, working, onRetry, onNewChat }: ExchangeProps) {
+function ExchangeView(props: ExchangeProps) {
+  const { exchange, isLast, working, orderStatus, onRetry, onNewChat } = props;
   const { asked, byButton, steps, reply, trouble } = exchange;
   return (
     <div className={styles.exchange}>
@@ -115,6 +123,7 @@ function ExchangeView({ exchange, isLast, working, onRetry, onNewChat }: Exchang
           {paragraph}
         </p>
       ))}
+      {orderStatus && <Progress status={orderStatus} />}
       {trouble &&
         (!isLast ? (
           <p className={styles.pressed}>{trouble.message}</p>

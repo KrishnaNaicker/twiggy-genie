@@ -5,31 +5,31 @@ import { useState } from "react";
 import type { Chat } from "@/lib/chat";
 import { limitMarks } from "@/lib/marks";
 import { rupees } from "@/lib/money";
-import type { Cart, Limits, MentionedAllergens, Preview, Stamp } from "@/lib/types";
+import { showTime } from "@/lib/progress";
+import type {
+  Cart,
+  Limits,
+  MentionedAllergens,
+  PlacedTicket,
+  Preview,
+  Stamp,
+} from "@/lib/types";
+import type { Tracking } from "@/lib/useOrder";
 import buttons from "./Button.module.css";
 import styles from "./Ticket.module.css";
 import { VegMark } from "./VegMark";
 
 type Props = {
   chat: Chat;
+  tracking: Tracking;
   onOrder: (confirmationId: string, ticked: string[]) => void;
   onRenew: () => void;
 };
 
 /** The kitchen ticket. Only a preview that is still good shows stamps and an order button. */
-export function Ticket({ chat, onOrder, onRenew }: Props) {
+export function Ticket({ chat, tracking, onOrder, onRenew }: Props) {
   const { cart, limits, preview, expired, placed, working } = chat;
-  if (cart.lines.length === 0 && placed) {
-    const { order, ticket } = placed;
-    return (
-      <Paper cart={ticket.cart}>
-        <Sum total={order.total} minutes={order.eta_minutes} />
-        <Checks preview={ticket} />
-        <DeliverTo address={order.delivery_address} />
-        <p className={styles.foot}>Order {order.order_id}</p>
-      </Paper>
-    );
-  }
+  if (cart.lines.length === 0 && placed) return <Placed placed={placed} tracking={tracking} />;
   if (preview && !expired) {
     return (
       <Paper cart={cart}>
@@ -65,6 +65,31 @@ export function Ticket({ chat, onOrder, onRenew }: Props) {
           {working ? "Checking" : expired ? "Get a fresh ticket" : "Check this order"}
         </button>
       )}
+    </Paper>
+  );
+}
+
+/** The ticket of an order, which stays up until the next dish is added. */
+function Placed({ placed, tracking }: { placed: PlacedTicket; tracking: Tracking }) {
+  const { order, ticket } = placed;
+  const { status, offline, cancelling, problem, cancel } = tracking;
+  const minutes = status ? status.minutes_remaining : order.eta_minutes;
+  return (
+    <Paper cart={ticket.cart}>
+      <Sum total={order.total} minutes={minutes || null} />
+      <Checks preview={ticket} />
+      <DeliverTo address={order.delivery_address} />
+      {problem && <p className={styles.warning}>{problem}</p>}
+      {status?.cancellable && (
+        <>
+          <button type="button" className={styles.cancel} onClick={cancel} aria-disabled={cancelling}>
+            {cancelling ? "Cancelling" : "Cancel order"}
+          </button>
+          <p className={styles.foot}>You can cancel until the kitchen starts cooking.</p>
+        </>
+      )}
+      {offline && <p className={styles.foot}>Live updates are paused. Trying to reconnect.</p>}
+      <p className={styles.foot}>Order {order.order_id}</p>
     </Paper>
   );
 }
@@ -269,6 +294,3 @@ function askToTick(boxes: number): string {
   if (boxes === 1) return "Tick the box to order.";
   return boxes === 2 ? "Tick both boxes to order." : "Tick every box to order.";
 }
-
-const showTime = (moment: string) =>
-  new Date(moment).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });

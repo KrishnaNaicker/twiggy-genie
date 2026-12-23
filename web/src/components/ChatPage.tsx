@@ -5,6 +5,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import type { Ask } from "@/lib/chat";
 import { useChat } from "@/lib/useChat";
 import { useIsPhone } from "@/lib/useIsPhone";
+import { useOrder } from "@/lib/useOrder";
 import styles from "./ChatPage.module.css";
 import { Header } from "./Header";
 import { Notice } from "./Notice";
@@ -16,6 +17,7 @@ import { Write } from "./Write";
 
 export function ChatPage() {
   const { chat, failure, send, retry, reopen } = useChat();
+  const tracking = useOrder(chat?.placed?.order.order_id);
   // On a phone the ticket is a sheet. It stays shut until it is tapped, so it never covers a reply.
   const phone = useIsPhone();
   const [open, setOpen] = useState(false);
@@ -46,6 +48,7 @@ export function ChatPage() {
             <>
               <Talk
                 chat={chat}
+                orderStatus={tracking.status}
                 onSend={(text) => send({ kind: "message", text })}
                 onRetry={retry}
                 onNewChat={() => reopen(true)}
@@ -79,7 +82,7 @@ export function ChatPage() {
         aria-label="Your ticket"
         onKeyDown={closeOnEscape}
       >
-        <TicketHead chat={chat} shut={phone && !open}>
+        <TicketHead chat={chat} status={tracking.status} shut={phone && !open}>
           <button
             ref={toggle}
             type="button"
@@ -98,6 +101,7 @@ export function ChatPage() {
           {chat && (
             <Ticket
               chat={chat}
+              tracking={tracking}
               onOrder={(confirmationId, ticked) =>
                 press({ kind: "order", confirmationId, ticked }, "order")
               }

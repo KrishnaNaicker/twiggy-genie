@@ -56,6 +56,48 @@
   }
 }
 
+.lid {
+  transform-origin: 118px 62px;
+}
+
+/* the one big moment, and under a second */
+.lifting .lid {
+  animation: lift 0.92s cubic-bezier(0.3, 0.7, 0.3, 1) 1;
+}
+
+.lifting .steam {
+  stroke-dasharray: 1;
+  animation: puff 0.92s ease-out 1;
+}
+
+@keyframes lift {
+  0% {
+    transform: none;
+  }
+  38%,
+  58% {
+    transform: translate(8px, -40px) rotate(15deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes puff {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rising .steam {
     stroke-dasharray: none;

@@ -1,25 +1,46 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
 
 import type { Chat } from "@/lib/chat";
 import { rupees } from "@/lib/money";
+import { describeWait, STAGES } from "@/lib/progress";
+import type { OrderStatus } from "@/lib/types";
 import styles from "./TicketHead.module.css";
 import { Tiffin } from "./Tiffin";
 
 type Props = {
   chat: Chat | null;
+  /** How this chat's latest order is doing. */
+  status: OrderStatus | null;
   /** Only this bar shows, so it has to carry the total too. */
   shut: boolean;
   children: ReactNode;
 };
 
 /** The tiffin standing on the ticket, and where the order stands in a few words. */
-export function TicketHead({ chat, shut, children }: Props) {
-  const { title, line } = describe(chat, shut);
+export function TicketHead({ chat, status, shut, children }: Props) {
+  const { title, line } = describe(chat, status, shut);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const justPlaced = chat?.justPlaced ?? false;
+
+  // The order button is gone now. Without this, someone on a keyboard would start from the top.
+  useEffect(() => {
+    if (justPlaced && document.activeElement === document.body) heading.current?.focus();
+  }, [justPlaced]);
+
   return (
     <div className={styles.top}>
-      <Tiffin className={styles.tiffin} steam={chat?.working ? "rising" : "none"} />
-      <div className={styles.head} aria-live="polite">
-        <h2>{title}</h2>
+      <Tiffin
+        className={styles.tiffin}
+        steam={chat?.working ? "rising" : "none"}
+        lifting={justPlaced}
+      />
+      <div className={styles.head}>
+        {/* Only the title is read out by itself. The minutes change too often for that. */}
+        <h2 ref={heading} tabIndex={-1} aria-live="polite">
+          {title}
+        </h2>
         <p>{line}</p>
       </div>
       {children}
@@ -27,12 +48,17 @@ export function TicketHead({ chat, shut, children }: Props) {
   );
 }
 
-function describe(chat: Chat | null, shut: boolean): { title: string; line: string } {
+function describe(
+  chat: Chat | null,
+  status: OrderStatus | null,
+  shut: boolean,
+): { title: string; line: string } {
   if (!chat) return { title: "Your ticket", line: "Nothing on it yet." };
   const { cart, preview, expired, placed, working } = chat;
   const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   if (count === 0 && placed) {
-    return { title: "Order placed", line: `About ${placed.order.eta_minutes} min to your door.` };
+    if (status) return { title: STAGES[status.status], line: describeWait(status) };
+    return { title: STAGES.PLACED, line: `About ${placed.order.eta_minutes} min to your door.` };
   }
   if (preview && !expired) {
     const total = `${rupees(preview.total)}, about ${cart.eta_minutes} min`;
