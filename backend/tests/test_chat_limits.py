@@ -4,6 +4,7 @@ import pytest
 
 from app.domain.chat_limits import (
     ChatLimits,
+    allergens_to_point_out,
     drops_the_limit,
     find_limits,
     named_allergens,
@@ -239,3 +240,31 @@ def test_dropping_a_limit_takes_plain_words() -> None:
 )
 def test_naming_an_allergen_counts_however_it_is_said(message: str, named: set[str]) -> None:
     assert named_allergens(["hello", message]) == named
+
+
+@pytest.mark.parametrize(
+    ("dish", "messages", "pointed_out"),
+    [
+        ("Egg Fried Rice (Large)", ["egg fried rice"], set()),
+        ("Egg Fried Rice", ["Two Egg  Fried Rices please", "make it three"], set()),
+        ("Peanut Chikki", ["kuch meetha", "peanut chikki chahiye"], set()),
+        ("Prawn Curry", ["get me a prawn curry"], set()),
+        # The name gives it away, but the user also spoke about the allergen itself.
+        ("Egg Fried Rice", ["egg fried rice", "does it have egg?"], {"egg"}),
+        ("Peanut Chikki", ["peanuts make my kid ill", "peanut chikki please"], {"peanut"}),
+        ("Peanut Chikki", ["my son can't have peanut chikki"], {"peanut"}),
+        ("Peanut Chikki", ["anything but peanut chikki"], {"peanut"}),
+        ("Peanut Chikki", ["is peanut chikki safe for my son"], {"peanut"}),
+        # Another dish than the one asked for, or a name that doesn't say it.
+        ("Egg Biryani", ["egg fried rice"], {"egg"}),
+        ("Lemon Rice", ["i react badly to peanuts", "lemon rice"], {"peanut"}),
+        ("Lemon Rice", ["peanut rice please"], {"peanut"}),
+        ("Masala Dosa", ["a masala dosa"], set()),
+        # Asking for one dish says nothing about the allergens of another.
+        ("Lemon Rice", ["peanut chikki and lemon rice"], {"peanut"}),
+    ],
+)
+def test_asking_for_a_dish_by_name_needs_no_warning(
+    dish: str, messages: list[str], pointed_out: set[str]
+) -> None:
+    assert allergens_to_point_out(dish, messages) == pointed_out

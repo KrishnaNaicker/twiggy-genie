@@ -69,7 +69,8 @@ data: {"text":"Here's a crisp dosa."}
   `UNVERIFIED_ALLERGENS`.
 
 - `mentioned_allergens[]`: `{dish_id, name, allergens}`. Dishes that contain an allergen the user
-  named in this chat without ruling it out, such as peanut after "peanut chikki please". Show it on
+  named in this chat without ruling it out, such as lemon rice after "I react badly to peanuts".
+  Asking for a dish by a name that says it, like "peanut chikki please", doesn't count. Show it on
   the ticket, for example "Contains peanut". It has no tick box: the order button or the first yes
   covers it. Usually empty.
 

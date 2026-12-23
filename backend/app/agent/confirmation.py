@@ -5,14 +5,14 @@ allergen in them is real.
 """
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
 
 from app.agent.events import MentionedAllergens, Need, NeedId, PreviewEvent, Stamp, Ticket
-from app.domain.chat_limits import ChatLimits
+from app.domain.chat_limits import ChatLimits, allergens_to_point_out
 from app.domain.consent import is_clear_yes, is_order_command
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, add_avoided
 from app.domain.money import rupees
@@ -59,9 +59,9 @@ def build_pending_order(
     cart: dict[str, Any],
     profile: dict[str, Any],
     limits: ChatLimits,
-    named: Collection[str] = (),
+    said: Sequence[str] = (),
 ) -> PendingOrder:
-    """Describe a preview. named lists the allergens the user mentioned in this chat."""
+    """Describe a preview. said holds everything the user wrote in this chat."""
     unverified: list[str] = preview["unverified_allergens"]
     ticket = Ticket.model_validate(cart)
     event = PreviewEvent(
@@ -72,29 +72,29 @@ def build_pending_order(
         total=preview["total"],
         stamps=build_stamps(ticket, profile, limits, unverified),
         needs=build_needs(preview, profile["budget"], unverified),
-        mentioned_allergens=find_mentioned(ticket, named),
+        mentioned_allergens=find_mentioned(ticket, said),
     )
     return PendingOrder(
         preview=event, budget=profile["budget"], unverified=unverified, profile=profile
     )
 
 
-def find_mentioned(ticket: Ticket, named: Collection[str]) -> list[MentionedAllergens]:
+def find_mentioned(ticket: Ticket, said: Sequence[str]) -> list[MentionedAllergens]:
     """Find what the user named but nobody saved as a limit. A saved one never gets this far."""
-    return [
-        MentionedAllergens(
-            dish_id=line.dish_id,
-            name=line.name,
-            allergens=[allergen.replace("_", " ") for allergen in found],
-        )
-        for line in ticket.lines
-        if (found := [allergen for allergen in line.allergens if allergen in named])
-    ]
+    mentioned = []
+    for line in ticket.lines:
+        named = allergens_to_point_out(line.name, said)
+        found = [allergen.replace("_", " ") for allergen in line.allergens if allergen in named]
+        if found:
+            mentioned.append(
+                MentionedAllergens(dish_id=line.dish_id, name=line.name, allergens=found)
+            )
+    return mentioned
 
 
-def lacks_a_warning(order: PendingOrder, named: Collection[str]) -> bool:
+def lacks_a_warning(order: PendingOrder, said: Sequence[str]) -> bool:
     """Say whether the user named an allergen in it after the ticket was shown."""
-    return find_mentioned(order.preview.cart, named) != order.preview.mentioned_allergens
+    return find_mentioned(order.preview.cart, said) != order.preview.mentioned_allergens
 
 
 def build_stamps(

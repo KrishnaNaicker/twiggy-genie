@@ -229,6 +229,25 @@ async def test_an_allergen_the_user_named_is_pointed_out(diner: Diner) -> None:
     assert (await diner.say("yes")).ending == "ordered"
 
 
+async def test_a_dish_asked_for_by_name_is_not_pointed_out(
+    genie_server: LiveServer, model: ScriptedModel
+) -> None:
+    egg_rice = {"dish_id": "D0464", "restaurant_id": "R019"}
+    async with sit_down(genie_server, model, diet="eggetarian") as diner:
+        shown = await diner.say(
+            "egg fried rice", calls(("add_to_cart", egg_rice)), calls(preview("A large one."))
+        )
+        assert shown.one("preview")["cart"]["lines"][0]["name"] == "Egg Fried Rice (Large)"
+        assert shown.one("preview")["mentioned_allergens"] == []
+        assert "you mentioned" not in shown.text
+
+        # A question about the egg itself brings the warning back before anything is ordered.
+        await diner.say("wait, is there egg in it?", says("Yes, there is."))
+        late = await diner.say("place the order")
+        assert "Egg Fried Rice (Large) contains egg, which you mentioned." in late.text
+        assert await diner.latest_order() is None
+
+
 NAMED_LATE = ["i react badly to peanuts", "does it have peanut?"]
 
 

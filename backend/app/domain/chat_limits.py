@@ -173,6 +173,13 @@ NO_LIMIT = re.compile(
 )
 
 
+# With one of these in the message, a dish's name may be there as something to stay away from.
+NOT_AN_ORDER = re.compile(
+    r"n't\b|\b(?:no|not|never|without|except|but|instead|avoid\w*|allerg\w*|react\w*|ill|sick"
+    r"|safe|hate\w*|remove|cancel|cant|dont|nahi|nahin|nhi|mat|bina|problem)\b"
+)
+
+
 def find_limits(message: str) -> ChatLimits:
     """Read the limits written in common ways, in case the model doesn't pass them on."""
     text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
@@ -293,6 +300,27 @@ def named_allergens(messages: Iterable[str]) -> set[str]:
         words = meaningful_words(text)
         named |= {word for word in words if ALLERGEN_WORDS & word_forms(word)}
     return {allergen for word in named for allergen in lookup(word)}
+
+
+def allergens_to_point_out(dish_name: str, messages: Iterable[str]) -> set[str]:
+    """List the allergens the user named, apart from asking for this very dish by its name.
+
+    "Egg fried rice please" already knows about the egg. Every other mention still counts, such as
+    "is there egg in it?", or "my son can't have egg fried rice".
+    """
+    name = dish_name.split(" (")[0].lower()
+    in_name = {allergen for word in meaningful_words(name) for allergen in lookup(word)}
+    messages = list(messages)
+    named = named_allergens(messages)
+    if not named & in_name:
+        return named
+    asked_for = re.compile(rf"\b{re.escape(name)}s?\b")
+    others = []
+    for message in messages:
+        text = " ".join(message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split())
+        rest = asked_for.sub(" ", text)
+        others.append(text if NOT_AN_ORDER.search(rest) else rest)
+    return (named - in_name) | named_allergens(others)
 
 
 def leaves_something_out(clause: str, question: str | None) -> bool:

@@ -37,7 +37,6 @@ from app.domain.chat_limits import (
     asks_about_a_limit,
     drops_the_limit,
     find_limits,
-    named_allergens,
     numbers_in,
 )
 from app.domain.consent import (
@@ -212,7 +211,7 @@ class Turn:
             return await self.preview_again(
                 "Your profile changed since that ticket, so I checked it again."
             )
-        if confirmation.lacks_a_warning(order, self.named_allergens()):
+        if confirmation.lacks_a_warning(order, self.said()):
             return await self.preview_again("Please check this before I order.")
         needs = order.open_needs(accepted)
         if needs:
@@ -475,13 +474,13 @@ class Turn:
         preview = await self.shop.preview_order()
         cart = await self.shop.describe_cart(preview["cart"])
         chat.order = confirmation.build_pending_order(
-            preview, cart, self.profile, chat.limits, self.named_allergens()
+            preview, cart, self.profile, chat.limits, self.said()
         )
         seen = {key: value for key, value in preview.items() if key != "confirmation_id"}
         return seen, chat.order.preview
 
-    def named_allergens(self) -> set[str]:
-        return named_allergens(history.user_texts(self.chat.messages))
+    def said(self) -> list[str]:
+        return history.user_texts(self.chat.messages)
 
     async def save_limits(self, arguments: dict[str, Any]) -> tuple[dict[str, Any], Event | None]:
         try:
