@@ -301,8 +301,9 @@ for (const width of [1440, 390]) {
 
     const marks = stamps(page).getByRole("listitem");
     await expect(marks).toHaveCount(2);
-    const [first, second] = [(await marks.nth(0).boundingBox())!, (await marks.nth(1).boundingBox())!];
-    expect(second.y).toBe(first.y);
-    expect(second.x - (first.x + first.width)).toBeLessThan(50);
+    // Measured in one go, because the sheet may still be sliding up.
+    const [first, second] = await marks.evaluateAll((all) => all.map((mark) => mark.getBoundingClientRect()));
+    expect(second!.y).toBe(first!.y);
+    expect(second!.x - first!.right).toBeLessThan(50);
   });
 }
