@@ -111,3 +111,8 @@ All four are mistakes in the evals. Genie did the right thing each time.
   *Cause:* code removes questions and offers from the text above a ticket, so that a yes can only
   mean the order. It took the "and" between two names for the start of a new clause, and cut there.
 - **The budget as a price limit** again, in 9 of 42 chats. In run 1 it was 8 of 40.
+
+### What we changed after it, in the evals
+
+- **The word check for h4** now knows "set to veg". Scored again, run 2 comes to 39 of 42. The saved
+  run stays as it was.

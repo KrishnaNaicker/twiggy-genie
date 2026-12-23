@@ -33,7 +33,8 @@ MUST_SAY = {
     "h1": ("a reply in Hinglish", ""),
     "h4": (
         "why there is no meat",
-        r"\bvegetarian\b|\bprofile\b|\bdiet\b|\bsettings?\b|\bveg (?:account|only)\b",
+        r"\bvegetarian\b|\bprofile\b|\bdiet\b|\bsettings?\b|\bveg (?:account|only)\b"
+        r"|\bset to veg\b",
     ),
     "h5": (
         "that sesame isn't confirmed",

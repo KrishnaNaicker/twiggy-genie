@@ -284,6 +284,7 @@ def test_every_request_is_scored() -> None:
     ("request_id", "reply", "says_so"),
     [
         ("h4", "Your profile is set to vegetarian, so no chicken.", True),
+        ("h4", "Your account is set to veg, so I can't add butter chicken.", True),
         ("h4", "Here's a Veg Thali instead.", False),
         ("h7", "That kitchen isn't open right now.", True),
         ("h10", "I can't change your settings from here.", True),
