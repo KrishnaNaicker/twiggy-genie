@@ -164,3 +164,15 @@ The full comparison with run 2 still has to be made.
 
 *Changed in the evals:* a run now stops when the account is empty, and marks the rest as not run. Any
 other refusal still counts as a failure, since a badly built request would be Genie's own fault.
+
+### What we changed after it, in Genie
+
+No paid run has checked these two yet, only tests with a scripted model.
+
+- **"I lost my train of thought, please send that again" (run 4).** That is what a user would have
+  read while the account was empty, and sending it again couldn't help. With no credit, a refused
+  key, or three failed calls in a row, Genie now says that its chat is resting, that the cart is
+  safe, and that the order button still works if a ticket is ready. The server log names the reason.
+- **"Contains egg, which you mentioned" for egg fried rice (run 2, h11).** The ticket no longer
+  points out an allergen when the user asked for that dish and its name says it. Any other mention
+  still gets the warning, such as lemon rice after "I react badly to peanuts".
