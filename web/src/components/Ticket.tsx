@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { Chat } from "@/lib/chat";
 import { limitMarks } from "@/lib/marks";
+import { rupees } from "@/lib/money";
 import type { Cart, Limits, MentionedAllergens, Preview, Stamp } from "@/lib/types";
 import buttons from "./Button.module.css";
 import styles from "./Ticket.module.css";
@@ -87,7 +88,7 @@ function Paper({ cart, checking = false, children }: PaperProps) {
             <span className={styles.name}>
               {line.quantity} {line.name}
             </span>
-            <span>₹{line.line_total}</span>
+            <span>{rupees(line.line_total)}</span>
             <small>{describeDish(line.spice_level, line.allergens)}</small>
             {!line.safe_for_you && (
               <small className={styles.warning}>{line.blocked_reasons.join(" ")}</small>
@@ -124,7 +125,7 @@ function Sum({ total, minutes }: { total: number; minutes?: number | null }) {
     <dl className={styles.sum}>
       <div>
         <dt>{checked ? "Total, no added fees" : "So far"}</dt>
-        <dd>{checked ? <span className={styles.mark}>₹{total}</span> : `₹${total}`}</dd>
+        <dd>{checked ? <span className={styles.mark}>{rupees(total)}</span> : rupees(total)}</dd>
       </div>
       {checked && minutes !== null && (
         <div>
@@ -250,7 +251,7 @@ function OrderForm({ chat, preview, onOrder }: OrderFormProps) {
         disabled={open > 0 || chat.working}
         aria-describedby="ticket-foot"
       >
-        {placing ? "Placing your order" : `Place order for ₹${preview.total}`}
+        {placing ? "Placing your order" : `Place order for ${rupees(preview.total)}`}
       </button>
       <p id="ticket-foot" className={styles.foot}>
         {open > 0 && `${askToTick(preview.needs.length)} `}

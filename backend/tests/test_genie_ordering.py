@@ -190,7 +190,7 @@ async def test_one_question_names_every_open_point(
         ]
 
         first = await diner.say("yes")
-        for point in ("₹2058", "above ₹2000", "over your ₹500 budget", "kiwi or sesame"):
+        for point in ("₹2,058", "above ₹2,000", "over your ₹500 budget", "kiwi or sesame"):
             assert point in first.text
         assert first.text.count("?") == 1
 

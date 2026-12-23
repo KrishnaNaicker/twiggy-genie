@@ -3,6 +3,7 @@
 from typing import Any
 
 from app.domain.chat_limits import ChatLimits
+from app.domain.money import rupees
 
 
 def describe_call(tool: str, arguments: dict[str, Any]) -> str:
@@ -47,11 +48,11 @@ def describe_result(tool: str, result: dict[str, Any]) -> str:
         case "update_cart_item" if result.get("already_done"):
             return "The cart already had that change"
         case "update_cart_item":
-            return f"Cart is now ₹{result['cart']['total']}"
+            return f"Cart is now {rupees(result['cart']['total'])}"
         case "view_cart":
-            return f"Cart is ₹{result['cart']['total']}"
+            return f"Cart is {rupees(result['cart']['total'])}"
         case "preview_order":
-            return f"Every check ran. The total is ₹{result['total']}"
+            return f"Every check ran. The total is {rupees(result['total'])}"
         case "place_order":
             return f"Placed order {result['order_id']}"
         case "track_order":
@@ -89,8 +90,8 @@ def describe_limits(limits: ChatLimits) -> str:
     parts = [
         limits.diet and f"{limits.diet} food",
         limits.avoid and f"no {', no '.join(limits.avoid)}".replace("_", " "),
-        limits.max_total and f"under ₹{limits.max_total}",
-        limits.max_dish_price and f"under ₹{limits.max_dish_price} each",
+        limits.max_total and f"under {rupees(limits.max_total)}",
+        limits.max_dish_price and f"under {rupees(limits.max_dish_price)} each",
         limits.max_eta_minutes and f"within {limits.max_eta_minutes} min",
     ]
     said = ", ".join(part for part in parts if part)

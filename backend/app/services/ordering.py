@@ -8,6 +8,7 @@ from typing import Any
 from app.db.models import CartItem, Confirmation, Dish, Order, Restaurant, User
 from app.domain.errors import RuleError
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, ack_required, add_avoided
+from app.domain.money import rupees
 from app.services.cart import CartRow, describe_cart, empty_cart, load_items, lock_cart
 from app.services.confirmations import (
     find_usable_confirmation,
@@ -48,8 +49,8 @@ async def confirm_cart(ctx: Context, max_total: int | None, avoid: Sequence[str]
     if max_total is not None and cart.total > max_total:
         raise RuleError(
             "OVER_MAX_TOTAL",
-            f"The cart is ₹{cart.total}, over the ₹{max_total} limit. Remove something or offer a"
-            " cheaper dish.",
+            f"The cart is {rupees(cart.total)}, over the {rupees(max_total)} limit. Remove something"
+            " or offer a cheaper dish.",
             total=cart.total,
             max_total=max_total,
         )
@@ -129,15 +130,15 @@ def check_acknowledged(total: int, budget: int, acknowledged: Sequence[str]) -> 
     if set(needed) <= set(acknowledged):
         return
     limits = {
-        "HIGH_VALUE": f"above the ₹{HIGH_VALUE_TOTAL} limit",
-        "OVER_BUDGET": f"above the user's ₹{budget} budget",
+        "HIGH_VALUE": f"above the {rupees(HIGH_VALUE_TOTAL)} limit",
+        "OVER_BUDGET": f"above the user's {rupees(budget)} budget",
     }
     reasons = " and ".join(limits[warning] for warning in needed)
     raise RuleError(
         "ACK_REQUIRED",
-        f"Nothing was ordered. The total is ₹{total}, which is {reasons}. Tell the user this and"
-        " get a clear yes to it first. Then call place_order again with the same confirmation_id"
-        f" and acknowledge: {json.dumps(needed)}.",
+        f"Nothing was ordered. The total is {rupees(total)}, which is {reasons}. Tell the user this"
+        " and get a clear yes to it first. Then call place_order again with the same"
+        f" confirmation_id and acknowledge: {json.dumps(needed)}.",
         total=total,
         high_value_limit=HIGH_VALUE_TOTAL,
         budget=budget,
@@ -202,15 +203,21 @@ def describe_checks(
         OrderCheck(
             name="high_value",
             passed=cart.total <= HIGH_VALUE_TOTAL,
-            detail=f"The total is ₹{cart.total}. Above ₹{HIGH_VALUE_TOTAL} needs a second yes.",
+            detail=(
+                f"The total is {rupees(cart.total)}. Above {rupees(HIGH_VALUE_TOTAL)} needs a"
+                " second yes."
+            ),
         ),
         OrderCheck(
             name="budget",
             passed=cart.total <= ctx.user.budget,
-            detail=f"The total is ₹{cart.total} and the profile budget is ₹{ctx.user.budget}.",
+            detail=(
+                f"The total is {rupees(cart.total)} and the profile budget is"
+                f" {rupees(ctx.user.budget)}."
+            ),
         ),
     ]
     if max_total is not None:
-        within = f"The total is ₹{cart.total}, within the ₹{max_total} limit."
+        within = f"The total is {rupees(cart.total)}, within the {rupees(max_total)} limit."
         checks.append(OrderCheck(name="max_total", passed=True, detail=within))
     return checks

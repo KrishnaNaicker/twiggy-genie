@@ -130,7 +130,7 @@ async def test_high_value_needs_second_ack(live: LiveServer) -> None:
         error = await assistant.refused(
             "place_order", "ACK_REQUIRED", confirmation_id=shown["confirmation_id"]
         )
-        for part in ("₹2058", "₹2000 limit", "get a clear yes", 'acknowledge: ["HIGH_VALUE"]'):
+        for part in ("₹2,058", "₹2,000 limit", "get a clear yes", 'acknowledge: ["HIGH_VALUE"]'):
             assert part in error["message"]
 
         placed = await assistant.call(

@@ -1,3 +1,4 @@
+import { rupees } from "./money";
 import type { Limits } from "./types";
 
 const DIETS = { veg: "Veg", jain: "Jain", eggetarian: "Eggetarian" };
@@ -9,8 +10,8 @@ export function limitMarks(limits: Limits): string[] {
   return [
     diet && diet !== "nonveg" && DIETS[diet],
     ...avoid.map((allergen) => `No ${PLURALS[allergen] ?? allergen}`),
-    max_total !== null && `Under ₹${max_total}`,
-    max_dish_price !== null && `Under ₹${max_dish_price} each`,
+    max_total !== null && `Under ${rupees(max_total)}`,
+    max_dish_price !== null && `Under ${rupees(max_dish_price)} each`,
     max_eta_minutes !== null && `${max_eta_minutes} min`,
   ].filter((mark) => typeof mark === "string");
 }

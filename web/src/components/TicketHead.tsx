@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Chat } from "@/lib/chat";
+import { rupees } from "@/lib/money";
 import styles from "./TicketHead.module.css";
 import { Tiffin } from "./Tiffin";
 
@@ -34,11 +35,11 @@ function describe(chat: Chat | null, shut: boolean): { title: string; line: stri
     return { title: "Order placed", line: `About ${placed.order.eta_minutes} min to your door.` };
   }
   if (preview && !expired) {
-    const total = `₹${preview.total}, about ${cart.eta_minutes} min`;
+    const total = `${rupees(preview.total)}, about ${cart.eta_minutes} min`;
     return { title: "Your ticket is ready", line: shut ? total : "Nothing is ordered yet." };
   }
   if (working) {
-    const soFar = `${count} ${count === 1 ? "dish" : "dishes"} so far, ₹${cart.total}`;
+    const soFar = `${count} ${count === 1 ? "dish" : "dishes"} so far, ${rupees(cart.total)}`;
     return { title: "Writing your ticket", line: count ? soFar : "No dishes on it yet." };
   }
   if (count === 0) return { title: "Your ticket", line: "Nothing on it yet." };

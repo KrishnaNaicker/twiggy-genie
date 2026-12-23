@@ -98,8 +98,11 @@ test("each warning has its own tick box", async ({ page }) => {
   await openChat(page, { allergens: ["sesame"] });
   await say(page, "twenty pav bhajis");
   await expect(page.getByRole("checkbox")).toHaveCount(3);
-  await expect(page.getByText("which is above ₹2000")).toBeVisible();
+  await expect(page.getByText("which is above ₹2,000")).toBeVisible();
   await expect(page.getByText("which is over my ₹500 budget")).toBeVisible();
+  await expect(ticket(page).getByText("₹2,720", { exact: true })).toHaveCount(2);
+  await expect(orderButton(page)).toHaveText("Place order for ₹2,720");
+  await expect(page.locator("body")).not.toContainText("₹2720");
 
   for (const tick of await page.getByRole("checkbox").all()) {
     await expect(orderButton(page)).toBeDisabled();

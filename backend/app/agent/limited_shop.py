@@ -11,6 +11,7 @@ from app.agent.redo import Redo
 from app.agent.shop import ToolCaller, ToolFailure
 from app.domain.chat_limits import ChatLimits, NumberLimit
 from app.domain.guardrails import check_dish_for_user, whole_number
+from app.domain.money import rupees
 
 MOST_RESULTS = 25
 
@@ -106,7 +107,9 @@ class LimitedShop:
         problems = [conflict.reason for conflict in check_dish_for_user(dish, limits.food_rules)]
         price_limit = lowest(limits.max_dish_price, limits.max_total)
         if price_limit is not None and dish.price > price_limit:
-            problems.append(f"It costs ₹{dish.price}, over this chat's ₹{price_limit} limit.")
+            problems.append(
+                f"It costs {rupees(dish.price)}, over this chat's {rupees(price_limit)} limit."
+            )
         if limits.max_eta_minutes is not None and dish.eta_minutes > limits.max_eta_minutes:
             problems.append(
                 f"It takes {dish.eta_minutes} minutes, over this chat's {limits.max_eta_minutes}"
@@ -218,15 +221,17 @@ class LimitedShop:
         minutes = max((dish.eta_minutes for dish in dishes), default=0)
         if limits.max_dish_price is not None and price > limits.max_dish_price:
             raise over_limit(
-                f"One plate is ₹{price}, over the user's ₹{limits.max_dish_price} per dish limit.",
+                f"One plate is {rupees(price)}, over the user's {rupees(limits.max_dish_price)} per"
+                " dish limit.",
                 Offer("max_dish_price", price),
-                f"₹{price} per dish",
+                f"{rupees(price)} per dish",
             )
         if limits.max_total is not None and total > limits.max_total:
             raise over_limit(
-                f"The order would come to ₹{total}, over the user's ₹{limits.max_total} limit.",
+                f"The order would come to {rupees(total)}, over the user's"
+                f" {rupees(limits.max_total)} limit.",
                 Offer("max_total", total),
-                f"₹{total}",
+                rupees(total),
             )
         if limits.max_eta_minutes is not None and minutes > limits.max_eta_minutes:
             raise over_limit(

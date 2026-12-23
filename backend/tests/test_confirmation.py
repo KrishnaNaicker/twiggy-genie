@@ -68,8 +68,8 @@ def test_the_first_question_names_everything_that_matters() -> None:
     [
         (
             make_order(total=2450, requires_ack=("HIGH_VALUE", "OVER_BUDGET")),
-            "This order is ₹2450, which is above ₹2000 and over your ₹400 budget. Place it for"
-            " ₹2450 anyway?",
+            "This order is ₹2,450, which is above ₹2,000 and over your ₹400 budget. Place it for"
+            " ₹2,450 anyway?",
         ),
         (
             make_order(unverified=("sesame", "kiwi")),
@@ -78,8 +78,8 @@ def test_the_first_question_names_everything_that_matters() -> None:
         ),
         (
             make_order(total=2450, requires_ack=("HIGH_VALUE",), unverified=("sesame",)),
-            "This order is ₹2450, which is above ₹2000. I can't confirm it's free of sesame,"
-            " because the menu doesn't say. Place it for ₹2450 anyway?",
+            "This order is ₹2,450, which is above ₹2,000. I can't confirm it's free of sesame,"
+            " because the menu doesn't say. Place it for ₹2,450 anyway?",
         ),
     ],
 )
@@ -95,8 +95,8 @@ def test_the_website_gets_one_box_per_need() -> None:
     )
 
     assert [(need.id, need.text) for need in order.preview.needs] == [
-        ("HIGH_VALUE", "I'm fine with ₹2450, which is above ₹2000"),
-        ("OVER_BUDGET", "I'm fine with ₹2450, which is over my ₹400 budget"),
+        ("HIGH_VALUE", "I'm fine with ₹2,450, which is above ₹2,000"),
+        ("OVER_BUDGET", "I'm fine with ₹2,450, which is over my ₹400 budget"),
         ("UNVERIFIED_ALLERGENS", "I understand sesame and kiwi aren't confirmed"),
     ]
     assert [need.id for need in order.open_needs({"HIGH_VALUE", "UNVERIFIED_ALLERGENS"})] == [

@@ -248,7 +248,7 @@ async def test_a_big_order_explains_what_to_acknowledge(
 
     refusal = await assert_refused(open_context, headers, confirmation_id, "ACK_REQUIRED")
     assert refusal.message == (
-        "Nothing was ordered. The total is ₹2401, which is above the ₹2000 limit and above the"
+        "Nothing was ordered. The total is ₹2,401, which is above the ₹2,000 limit and above the"
         " user's ₹500 budget. Tell the user this and get a clear yes to it first. Then call"
         ' place_order again with the same confirmation_id and acknowledge: ["HIGH_VALUE",'
         ' "OVER_BUDGET"].'

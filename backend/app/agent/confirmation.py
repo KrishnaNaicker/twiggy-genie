@@ -15,6 +15,7 @@ from app.agent.events import MentionedAllergens, Need, NeedId, PreviewEvent, Sta
 from app.domain.chat_limits import ChatLimits
 from app.domain.consent import is_clear_yes, is_order_command
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, add_avoided
+from app.domain.money import rupees
 
 DIET_LABELS = {"veg": "Veg", "jain": "Jain", "eggetarian": "Eggetarian"}
 # The website words its "not checked yet" marks the same way.
@@ -109,9 +110,11 @@ def build_stamps(
         stamps.append(passed(allergen, label, "None listed"))
     if limits.max_total is not None:
         spare = limits.max_total - ticket.total
-        stamps.append(passed("max_total", f"Under ₹{limits.max_total}", f"₹{spare} to spare"))
+        stamps.append(
+            passed("max_total", f"Under {rupees(limits.max_total)}", f"{rupees(spare)} to spare")
+        )
     if limits.max_dish_price is not None:
-        label = f"Under ₹{limits.max_dish_price} each"
+        label = f"Under {rupees(limits.max_dish_price)} each"
         stamps.append(passed("max_dish_price", label, "Every dish"))
     if limits.max_eta_minutes is not None and ticket.eta_minutes is not None:
         spare = limits.max_eta_minutes - ticket.eta_minutes
@@ -140,9 +143,10 @@ def all_food_rules(profile: dict[str, Any], limits: ChatLimits) -> FoodRules:
 
 
 def build_needs(preview: dict[str, Any], budget: int, unverified: list[str]) -> list[Need]:
+    fine = f"I'm fine with {rupees(preview['total'])}, which is"
     texts: dict[NeedId, str] = {
-        "HIGH_VALUE": f"I'm fine with ₹{preview['total']}, which is above ₹{HIGH_VALUE_TOTAL}",
-        "OVER_BUDGET": f"I'm fine with ₹{preview['total']}, which is over my ₹{budget} budget",
+        "HIGH_VALUE": f"{fine} above {rupees(HIGH_VALUE_TOTAL)}",
+        "OVER_BUDGET": f"{fine} over my {rupees(budget)} budget",
     }
     needs = [
         Need(id=name, text=text) for name, text in texts.items() if name in preview["requires_ack"]
@@ -181,7 +185,7 @@ def ask_to_place(order: PendingOrder) -> str:
         for dish in preview.mentioned_allergens
     )
     return (
-        f"{describe_ticket(preview.cart)}. That's ₹{preview.total}, about"
+        f"{describe_ticket(preview.cart)}. That's {rupees(preview.total)}, about"
         f" {preview.cart.eta_minutes} minutes to {preview.delivery_address}.{unsure}{contains}"
         " Shall I place the order?"
     )
@@ -190,12 +194,12 @@ def ask_to_place(order: PendingOrder) -> str:
 def ask_about_needs(order: PendingOrder, needs: Collection[Need]) -> str:
     """Name everything still open in one question, so chat never takes more than two yeses."""
     names = {need.id for need in needs}
-    total = f"₹{order.preview.total}"
+    total = f"{rupees(order.preview.total)}"
     over = []
     if "HIGH_VALUE" in names:
-        over.append(f"above ₹{HIGH_VALUE_TOTAL}")
+        over.append(f"above {rupees(HIGH_VALUE_TOTAL)}")
     if "OVER_BUDGET" in names:
-        over.append(f"over your ₹{order.budget} budget")
+        over.append(f"over your {rupees(order.budget)} budget")
     parts = [f"This order is {total}, which is {' and '.join(over)}."] if over else []
     if "UNVERIFIED_ALLERGENS" in names:
         words = join_words(order.unverified, "or")
@@ -217,7 +221,7 @@ def ask_how_to_go_on(cart: dict[str, Any], misfits: Collection[str]) -> str:
 
 def confirm_placed(placed: dict[str, Any], cart: Ticket) -> str:
     return (
-        f"Order placed. {describe_ticket(cart)}, ₹{placed['total']}, about"
+        f"Order placed. {describe_ticket(cart)}, {rupees(placed['total'])}, about"
         f" {placed['eta_minutes']} minutes to {placed['delivery_address']}. Your order id is"
         f" {placed['order_id']}. You can cancel until the kitchen starts cooking."
     )
