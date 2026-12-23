@@ -167,6 +167,36 @@ test("a new chat starts empty and keeps the cart", async ({ page }) => {
   expect((await call(page.request, token, "/api/cart")).total).toBe(136);
 });
 
+test("the chat has no scroll bar, fades at the top, and still scrolls every way", async ({ page }) => {
+  await openChat(page);
+  await say(page, "show me some paneer dishes");
+  await expect(talk(page).getByText("Which one sounds good?").first()).toBeVisible();
+  await say(page, "show me some paneer dishes");
+  await expect(talk(page).getByText("Which one sounds good?")).toHaveCount(3);
+
+  const look = await talk(page).evaluate((box) => ({
+    barWidth: (box as HTMLElement).offsetWidth - box.clientWidth,
+    scrollbar: getComputedStyle(box).scrollbarWidth,
+    webkitBar: getComputedStyle(box, "::-webkit-scrollbar").display,
+    fade: getComputedStyle(box, "::before").backgroundImage,
+    canScroll: box.scrollHeight > box.clientHeight,
+  }));
+  expect(look).toMatchObject({ barWidth: 0, scrollbar: "none", webkitBar: "none", canScroll: true });
+  expect(look.fade).toContain("linear-gradient");
+
+  const top = () => talk(page).evaluate((box) => box.scrollTop);
+  const end = await top();
+  await talk(page).hover();
+  await page.mouse.wheel(0, -200);
+  await expect.poll(top).toBeLessThan(end);
+  const afterWheel = await top();
+  await talk(page).focus();
+  await page.keyboard.press("PageUp");
+  await expect.poll(top).toBeLessThan(afterWheel);
+  await page.keyboard.press("End");
+  await expect.poll(top).toBe(end);
+});
+
 test("a list of dishes is laid out like a menu, live and in the saved chat", async ({ page }) => {
   await openChat(page);
   // Keep every sign that shows for even a moment while the reply streams in.

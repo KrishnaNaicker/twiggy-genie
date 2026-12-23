@@ -4,10 +4,28 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 12px 0 36px;
+  padding: 0 0 36px;
   overflow-y: auto;
+  /* It still scrolls by wheel, touch and keyboard. */
+  scrollbar-width: none;
   /* The page keeps the newest message in view by itself. */
   overflow-anchor: none;
+}
+
+.talk::-webkit-scrollbar {
+  display: none;
+}
+
+/* Lines fade out under the header. At the very top this sits in empty space. */
+.talk::before {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  flex: none;
+  height: 32px;
+  background: linear-gradient(var(--rice), rgba(246, 247, 242, 0));
+  pointer-events: none;
 }
 
 .inner {
