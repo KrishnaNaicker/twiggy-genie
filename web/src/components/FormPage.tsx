@@ -5,15 +5,25 @@ import styles from "./FormPage.module.css";
 import { Split } from "./Split";
 import { Tiffin } from "./Tiffin";
 
-type Props = { title: string; intro?: ReactNode; header?: ReactNode; children: ReactNode };
+type Props = {
+  title: string;
+  intro?: ReactNode;
+  header?: ReactNode;
+  /** Words under the tiffin, for the pages that ask about food. */
+  beside?: string;
+  children: ReactNode;
+};
 
-export function FormPage({ title, intro, header, children }: Props) {
+export const CHECKED_AGAINST =
+  "Genie checks every dish against these details before it reaches your cart.";
+
+export function FormPage({ title, intro, header, beside, children }: Props) {
   return (
     <Split
       leaf={
         <div className={styles.beside}>
           <Tiffin />
-          <p>Genie checks every dish against these details before it reaches your cart.</p>
+          {beside && <p>{beside}</p>}
         </div>
       }
     >

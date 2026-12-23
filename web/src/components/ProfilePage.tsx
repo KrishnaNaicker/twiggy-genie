@@ -12,7 +12,7 @@ import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
 import buttons from "./Button.module.css";
 import { FoodFields } from "./FoodFields";
-import { FormPage } from "./FormPage";
+import { CHECKED_AGAINST, FormPage } from "./FormPage";
 import styles from "./FormPage.module.css";
 import { Header } from "./Header";
 import { Notice } from "./Notice";
@@ -22,7 +22,12 @@ import { Waiting } from "./Waiting";
 export function ProfilePage() {
   const { data, failure, retry } = useLoad<Profile>("/api/me");
   return (
-    <FormPage title="Profile" header={<Header here="profile" />} intro={<Account profile={data} />}>
+    <FormPage
+      title="Profile"
+      beside={CHECKED_AGAINST}
+      header={<Header here="profile" />}
+      intro={<Account profile={data} />}
+    >
       {data ? (
         <ProfileForm profile={data} />
       ) : (

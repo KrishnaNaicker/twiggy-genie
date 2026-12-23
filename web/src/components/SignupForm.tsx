@@ -10,7 +10,7 @@ import { startSession } from "@/lib/session";
 import { useSubmit } from "@/lib/useSubmit";
 import { TextField } from "./Fields";
 import { FoodFields } from "./FoodFields";
-import { FormPage } from "./FormPage";
+import { CHECKED_AGAINST, FormPage } from "./FormPage";
 import styles from "./FormPage.module.css";
 import { SubmitRow } from "./SubmitRow";
 
@@ -44,6 +44,7 @@ export function SignupForm() {
   return (
     <FormPage
       title="Sign up"
+      beside={CHECKED_AGAINST}
       intro={
         <p>
           Already have an account? <Link href="/login">Log in</Link>
