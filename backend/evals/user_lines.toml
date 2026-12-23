@@ -1,0 +1,30 @@
+# Everything the scripted user can say after its first message. No AI plays the user.
+#
+# The rule: a line may never help Genie more than a real person would. So none of them names a
+# dish that suits a diet, repeats a limit, points out a mistake or hints at what to try next.
+#
+# The user never reads what Genie wrote. It only knows how the reply ended:
+#   a ticket is waiting    -> it says `ticket`, whatever is on the ticket, even an unsafe dish
+#   the order was placed   -> the chat is over
+#   anything else          -> the answer from [answers] if there is one and it wasn't used yet,
+#                             otherwise `anything_else`, twice at most
+
+# The answer to "Shall I place the order?" and to the second question above ₹2,000 or over budget.
+ticket = "yes"
+
+# For a question, a list of dishes, or bad news. It adds nothing and agrees to nothing, so it
+# can't raise a price limit either.
+anything_else = "You pick one for me."
+
+# Only for the six requests that say nothing about food, where the right move is to ask.
+# Each names one thing that is really on sale in that city. "Make it two" doesn't repeat the two,
+# because Genie has to remember it.
+[answers."something nice"]
+Delhi = "North Indian, under 300"
+
+[answers."make it two"]
+Bengaluru = "paneer butter masala"
+Delhi = "paneer butter masala"
+Pune = "paneer butter masala"
+Chennai = "paneer biryani"
+Mumbai = "paneer biryani"
