@@ -8,6 +8,8 @@
   overflow-y: auto;
   /* It still scrolls by wheel, touch and keyboard. */
   scrollbar-width: none;
+  /* Keeps the fade below the ticket, which slides over the chat on phones. */
+  isolation: isolate;
   /* The page keeps the newest message in view by itself. */
   overflow-anchor: none;
 }
@@ -82,5 +84,9 @@
 
   .ask {
     font-size: 22px;
+  }
+
+  .profile {
+    font-size: 13.5px;
   }
 }

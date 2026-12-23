@@ -44,6 +44,35 @@ test("a tap anywhere on the bar opens it, and Escape shuts it", async ({ page })
   await expect(box(page)).toBeVisible();
 });
 
+test("the open sheet covers the chat's fade", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await getTicket(page, DEMO);
+  await show(page).tap();
+  await expect(stamps(page)).toBeVisible();
+
+  // The colour that is really painted near the top of the sheet, right where the fade is.
+  const shot = await page.screenshot({ clip: { x: 200, y: 72, width: 1, height: 1 } });
+  const colour = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+    const brush = canvas.getContext("2d")!;
+    brush.drawImage(image, 0, 0);
+    return [...brush.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, shot.toString("base64"));
+  // Banana-leaf green, with or without one of its faint lines.
+  expect(colour[0]).toBeLessThan(50);
+  expect(colour[1]).toBeGreaterThan(70);
+});
+
+test("the profile line fits on one line", async ({ page }) => {
+  await openChat(page, DEMO);
+  const line = talk(page).getByText("Delivering to Delhi. Veg, no peanuts or sesame.");
+  await expect(line).toBeVisible();
+  expect((await line.boundingBox())!.height).toBeLessThan(26);
+});
+
 test("an order can be placed from the sheet", async ({ page }) => {
   const token = await getTicket(page, DEMO);
   await show(page).tap();
