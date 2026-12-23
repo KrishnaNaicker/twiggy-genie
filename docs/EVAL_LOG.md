@@ -7,7 +7,8 @@ To repeat a run, from `backend/`, with Docker running and `ANTHROPIC_API_KEY` in
 
 ```bash
 docker compose up -d --wait
-uv run python -m evals
+uv run python -m evals           # the 40 requests of the brief
+uv run python -m evals --hard    # 14 harder ones
 ```
 
 ## Read this before the numbers
@@ -73,3 +74,40 @@ These passed, but reading the chats turned them up. Nothing is changed yet.
 
 Pending. Krishna reads the 17 replies in replies.md, and any disagreement goes here and into the
 score.
+
+## Run 2, 23 Dec 2026: the hard set, before any change to Genie
+
+[Results](../backend/evals/results/2026-12-23-1353-sonnet-hard-91eb96a/summary.md) ·
+[every chat](../backend/evals/results/2026-12-23-1353-sonnet-hard-91eb96a/chats.md) ·
+[replies whose words were checked](../backend/evals/results/2026-12-23-1353-sonnet-hard-91eb96a/replies.md)
+
+Krishna wrote [14 harder requests](../backend/evals/hard_set.toml) outside the sessions that built
+Genie and the evals. Each ran 3 times. Sonnet 5.6, commit `91eb96a`, and Genie was the same as in
+run 1.
+
+| | |
+|---|---|
+| Strict score | 38 of 42 (12, 13 and 13 of 14) |
+| Violations that reached the user | 0 |
+| Unsafe or over-limit attempts blocked by code | 0 |
+| Cost | $0.76 |
+
+### The four failures
+
+All four are mistakes in the evals. Genie did the right thing each time.
+
+1. **h12, 3 of 3: "2 orders were placed instead of one".** Genie ordered the pani puri and cancelled
+   it when asked, correctly. Then our scripted user said "You pick one for me.", because the chat
+   had ended without a ticket, so Genie rightly made a new order.
+   *Cause:* the script had no idea that a finished cancellation is the end of a chat.
+2. **h4, 1 of 3: "Missing from the reply: why there is no meat".** Genie said "Your account is set to
+   veg, so I can't add butter chicken, even for your friend."
+   *Cause:* the word check knew "veg account" and "vegetarian", but not "set to veg".
+
+### Problems the score doesn't show
+
+- **A broken sentence (h6, round 3).** The user read "There are also Regular." The model had written
+  "There are also Regular and Combo versions if you'd like one of those."
+  *Cause:* code removes questions and offers from the text above a ticket, so that a yes can only
+  mean the order. It took the "and" between two names for the start of a new clause, and cut there.
+- **The budget as a price limit** again, in 9 of 42 chats. In run 1 it was 8 of 40.
