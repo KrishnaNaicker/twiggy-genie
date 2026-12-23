@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import type { Chat } from "@/lib/chat";
+import { hasMisfit, type Chat } from "@/lib/chat";
 import { joinWords, limitMarks } from "@/lib/marks";
 import { rupees } from "@/lib/money";
 import { showTime } from "@/lib/progress";
@@ -13,6 +13,7 @@ import type {
   PlacedTicket,
   Preview,
   Stamp,
+  TicketLine,
 } from "@/lib/types";
 import type { Tracking } from "@/lib/useOrder";
 import buttons from "./Button.module.css";
@@ -24,10 +25,13 @@ type Props = {
   tracking: Tracking;
   onOrder: (confirmationId: string, ticked: string[]) => void;
   onRenew: () => void;
+  onSwap: (dish: TicketLine) => void;
+  /** Take a dish out. The answer is what went wrong, if anything. */
+  onRemove: (dish: TicketLine) => Promise<string | null>;
 };
 
 /** The kitchen ticket. Only a preview that is still good shows stamps and an order button. */
-export function Ticket({ chat, tracking, onOrder, onRenew }: Props) {
+export function Ticket({ chat, tracking, onOrder, onRenew, onSwap, onRemove }: Props) {
   const { cart, limits, preview, expired, placed, working } = chat;
   if (cart.lines.length === 0 && placed) return <Placed placed={placed} tracking={tracking} />;
   if (preview && !expired) {
@@ -50,6 +54,19 @@ export function Ticket({ chat, tracking, onOrder, onRenew }: Props) {
       </section>
     );
   }
+  if (hasMisfit(cart)) {
+    // Checking this order could only refuse it, so offer what does help.
+    return (
+      <Paper
+        cart={cart}
+        checking={checking}
+        fix={(line) => <Fix line={line} working={working} onSwap={onSwap} onRemove={onRemove} />}
+      >
+        <Sum total={cart.total} />
+        <p className={styles.to}>You can’t order while a dish doesn’t fit your profile.</p>
+      </Paper>
+    );
+  }
   return (
     <Paper cart={cart} checking={checking}>
       <Sum total={cart.total} />
@@ -66,6 +83,33 @@ export function Ticket({ chat, tracking, onOrder, onRenew }: Props) {
         </button>
       )}
     </Paper>
+  );
+}
+
+type FixProps = Pick<Props, "onSwap" | "onRemove"> & { line: TicketLine; working: boolean };
+
+/** The two ways on from a dish that no longer fits. */
+function Fix({ line, working, onSwap, onRemove }: FixProps) {
+  const [removing, setRemoving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function remove() {
+    setRemoving(true);
+    setProblem(null);
+    setProblem(await onRemove(line));
+    setRemoving(false);
+  }
+
+  return (
+    <div className={styles.fix}>
+      <button type="button" disabled={working || removing} onClick={remove}>
+        {removing ? "Removing" : "Remove this dish"}
+      </button>
+      <button type="button" disabled={working || removing} onClick={() => onSwap(line)}>
+        Ask Genie to swap it
+      </button>
+      {problem && <p className={styles.warning}>{problem}</p>}
+    </div>
   );
 }
 
@@ -97,9 +141,15 @@ function Placed({ placed, tracking }: { placed: PlacedTicket; tracking: Tracking
 const isAdding = (step: { tool: string; state: string }) =>
   step.tool === "add_to_cart" && step.state === "running";
 
-type PaperProps = { cart: Cart; checking?: boolean; children: React.ReactNode };
+type PaperProps = {
+  cart: Cart;
+  checking?: boolean;
+  /** What to offer under a dish that doesn't fit. */
+  fix?: (line: TicketLine) => ReactNode;
+  children: ReactNode;
+};
 
-function Paper({ cart, checking = false, children }: PaperProps) {
+function Paper({ cart, checking = false, fix, children }: PaperProps) {
   return (
     <section className={styles.ticket} aria-label="Order ticket">
       <div className={styles.place}>
@@ -118,6 +168,7 @@ function Paper({ cart, checking = false, children }: PaperProps) {
             {!line.safe_for_you && (
               <small className={styles.warning}>{line.blocked_reasons.join(" ")}</small>
             )}
+            {!line.safe_for_you && fix?.(line)}
           </li>
         ))}
       </ul>

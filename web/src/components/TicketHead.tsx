@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import type { Chat } from "@/lib/chat";
+import { hasMisfit, type Chat } from "@/lib/chat";
 import { rupees } from "@/lib/money";
 import { describeWait, STAGES } from "@/lib/progress";
 import type { OrderStatus } from "@/lib/types";
@@ -73,6 +73,7 @@ function describe(
     return { title: "Writing your ticket", line: count ? soFar : "No dishes on it yet." };
   }
   if (count === 0) return { title: "Your ticket", line: "Nothing on it yet." };
+  if (hasMisfit(cart)) return { title: "A dish doesn’t fit", line: "Nothing is ordered yet." };
   return {
     title: expired ? "This ticket ran out of time" : "Your order so far",
     line: "Nothing is ordered yet.",

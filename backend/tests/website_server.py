@@ -38,13 +38,18 @@ DATABASE = "postgresql://postgres:postgres@127.0.0.1:54329/website_test"
 CHAAT_CORNER = "R045"  # Delhi, rated 4.4
 PAV_BHAJI = "D1121"  # ₹136, gluten and dairy
 PANI_PURI = "D1116"  # ₹136, gluten
+ROYAL_CORNER = "R004"  # Hyderabad
+CHICKEN_BIRYANI = "D0092"  # Hyderabadi Chicken Biryani (Large), ₹286
+VEG_BIRYANI = "D0084"  # Veg Dum Biryani (Special), ₹228, tree nuts
 BHEL_PURI = "D1112"  # ₹136, peanut
 
 
-def add(dish_id: str, quantity: int = 1) -> tuple[str, dict[str, Any]]:
+def add(
+    dish_id: str, quantity: int = 1, restaurant_id: str = CHAAT_CORNER
+) -> tuple[str, dict[str, Any]]:
     return "add_to_cart", {
         "dish_id": dish_id,
-        "restaurant_id": CHAAT_CORNER,
+        "restaurant_id": restaurant_id,
         "quantity": quantity,
     }
 
@@ -90,6 +95,15 @@ SCENES: dict[str, list[Step]] = {
             "   - Chilli Paneer: ₹184, spice 3 of 5\n\n"
             "Royal Point 3 has the cheapest one with some heat.\nWhich one sounds good?"
         ),
+    ],
+    "a chicken biryani please": [
+        calls(add(CHICKEN_BIRYANI, restaurant_id=ROYAL_CORNER)),
+        ticket("A proper Hyderabadi one."),
+    ],
+    "Swap the Hyderabadi Chicken Biryani (Large) for something that fits my profile.": [
+        calls(("update_cart_item", {"dish_id": CHICKEN_BIRYANI, "quantity": 0})),
+        calls(add(VEG_BIRYANI, restaurant_id=ROYAL_CORNER)),
+        ticket("Swapped it for a Veg Dum Biryani from the same kitchen."),
     ],
     # Stops after its first steps, so that a test can look at Genie at work.
     "take your time": [calls(add(PAV_BHAJI)), Step(text="Let me see")],

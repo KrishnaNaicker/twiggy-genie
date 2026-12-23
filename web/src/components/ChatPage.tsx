@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 
 import type { Ask } from "@/lib/chat";
 import { pickExamples } from "@/lib/examples";
-import type { Profile } from "@/lib/types";
+import type { Profile, TicketLine } from "@/lib/types";
 import { useChat } from "@/lib/useChat";
 import { useIsPhone } from "@/lib/useIsPhone";
 import { useLoad } from "@/lib/useLoad";
@@ -19,7 +19,7 @@ import { Waiting } from "./Waiting";
 import { Write } from "./Write";
 
 export function ChatPage() {
-  const { chat, failure, send, retry, reopen } = useChat();
+  const { chat, failure, send, retry, removeDish, reopen } = useChat();
   const { data: profile, refresh: reloadProfile } = useLoad<Profile>("/api/me");
   const tracking = useOrder(chat?.placed?.order.order_id);
   // On a phone the ticket is a sheet. It stays shut until it is tapped, so it never covers a reply.
@@ -37,6 +37,12 @@ export function ChatPage() {
     // It may have been changed in another tab.
     reloadProfile();
     reopen(true);
+  }
+
+  /** The answer is in the chat, so the sheet gets out of its way. */
+  function swap(dish: TicketLine) {
+    if (covered) shut();
+    void send({ kind: "message", text: `Swap the ${dish.name} for something that fits my profile.` });
   }
 
   /** Press one of the ticket's buttons. If it leads elsewhere, the reason is in the chat. */
@@ -119,6 +125,8 @@ export function ChatPage() {
                 press({ kind: "order", confirmationId, ticked }, "order")
               }
               onRenew={() => press({ kind: "ticket" }, "preview")}
+              onSwap={swap}
+              onRemove={(dish) => removeDish(dish.dish_id)}
             />
           )}
         </div>

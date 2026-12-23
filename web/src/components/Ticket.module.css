@@ -88,6 +88,41 @@ p.warning {
   line-height: 1.45;
 }
 
+.fix {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-family: var(--text);
+}
+
+.fix button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 6px;
+  background: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.fix button:hover:enabled {
+  border-color: var(--ink);
+}
+
+.fix button:disabled {
+  border-color: var(--steel);
+  color: var(--quiet);
+  cursor: default;
+}
+
+.fix .warning {
+  flex-basis: 100%;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .sum {
   display: flex;
   justify-content: space-between;

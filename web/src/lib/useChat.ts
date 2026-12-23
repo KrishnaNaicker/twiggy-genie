@@ -13,6 +13,9 @@ const MOST_LOOKS = 90;
 /** What became of a request whose answer got lost. "Left" means the user went elsewhere. */
 type Outcome = "answered" | "unanswered" | "unreachable" | "left";
 
+/** A request, and how many messages the server had before it. */
+type Sent = { ask: Ask; before: number };
+
 /** The last thing that happened to the ticket during a reply. */
 type Result = "order" | "preview" | null;
 
@@ -65,14 +68,29 @@ export function useChat() {
     };
   }, [preview]);
 
-  /** Show the chat as the server has it, and say whether the user's last request was answered. */
-  const recover = useCallback(async (ask: Ask, controller: AbortController): Promise<Outcome> => {
+  /** Show the chat as the server has it. It is only a refresh, so a failure changes nothing. */
+  const refresh = useCallback(async (controller: AbortController): Promise<void> => {
+    try {
+      const saved = await loadChat(readChatId()!);
+      if (hasLeft(controller)) return;
+      delivered.current = countMessages(saved);
+      change({ type: "opened", saved });
+    } catch {
+      // What is on the screen stays.
+    }
+  }, []);
+
+  /**
+   * Find out what became of a request whose answer got lost, and show the chat as the server has
+   * it. The request arrived if the server has more messages than it had before.
+   */
+  const recover = useCallback(async ({ ask, before }: Sent, controller: AbortController): Promise<Outcome> => {
     let outcome: Outcome = "left";
     try {
       await watchChat(readChatId()!, (saved) => {
         if (hasLeft(controller)) return false;
         if (saved.busy) return true;
-        const arrived = countMessages(saved) > delivered.current;
+        const arrived = countMessages(saved) > before;
         delivered.current = countMessages(saved);
         const trouble = ask.kind === "order" ? NOT_ORDERED : troubleFrom(asFailure(null));
         change({ type: "opened", saved, unsent: arrived ? undefined : { ask, trouble } });
@@ -91,22 +109,29 @@ export function useChat() {
   const deliver = useCallback(
     async (ask: Ask, controller: AbortController): Promise<Result> => {
       change({ type: "asked", ask });
-      let ended = false;
+      const before = delivered.current;
+      const checks = new Set<string>();
+      let ending: "done" | "error" | null = null;
       let result: Result = null;
+      let voided = false;
       try {
         const { path, body } = describeRequest(readChatId()!, ask);
         for await (const event of stream(path, { method: "POST", body }, controller)) {
           if (hasLeft(controller)) return null;
           if (event.name === "order" || event.name === "preview") result = event.name;
-          ended = event.name === "done" || event.name === "error";
+          if (event.name === "tool_call" && event.data.tool === "preview_order") {
+            checks.add(event.data.id);
+          }
+          if (event.name === "tool_result" && !event.data.ok) voided ||= checks.has(event.data.id);
           if (event.name === "error") {
             const { code, message, retryable } = event.data;
             change({ type: "trouble", trouble: { code, message, canRetry: retryable } });
           } else {
             change({ type: "event", event });
           }
-          if (ended) {
-            delivered.current += 1;
+          if (event.name === "done" || event.name === "error") {
+            ending = event.name;
+            delivered.current = before + 1;
             break;
           }
         }
@@ -118,12 +143,18 @@ export function useChat() {
           return null;
         }
       }
-      // An order without a clear outcome is looked up, and never sent again.
-      const unclear = !ended || (ask.kind === "order" && !result);
-      if (unclear && !hasLeft(controller)) await recover(ask, controller);
+      if (hasLeft(controller)) return result;
+      const isOrder = ask.kind === "order";
+      if (ending === null || (ending === "error" && isOrder)) {
+        // An order without a clear outcome is looked up, and never sent again.
+        await recover({ ask, before }, controller);
+      } else if (ending === "done" && !result && (isOrder || voided)) {
+        // Genie answered and refused. The ticket on the screen is void, so show the cart as it is.
+        await refresh(controller);
+      }
       return result;
     },
-    [recover],
+    [recover, refresh],
   );
 
   /** Do one thing at a time, so that a double click can't send anything twice. */
@@ -152,11 +183,32 @@ export function useChat() {
     return once(async (controller) => {
       if (last.trouble?.code === "UNREACHABLE") {
         change({ type: "looking" });
-        if ((await recover(ask, controller)) !== "unanswered") return null;
+        const sent = { ask, before: delivered.current };
+        if ((await recover(sent, controller)) !== "unanswered") return null;
       }
       return ask.kind === "order" ? null : deliver(ask, controller);
     });
   }, [chat, once, deliver, recover]);
+
+  /** Take a dish out of the cart, and say what went wrong if that didn't work. */
+  const removeDish = useCallback(
+    async (dishId: string): Promise<string | null> => {
+      let problem: string | null = null;
+      await once(async (controller) => {
+        try {
+          const path = `/api/cart/items/${dishId}`;
+          await request(path, { method: "PUT", body: { quantity: 0 } });
+        } catch (error) {
+          problem = asFailure(error).message;
+        }
+        // The dish may be gone even if the answer got lost.
+        await refresh(controller);
+        return null;
+      });
+      return problem;
+    },
+    [once, refresh],
+  );
 
   const reopen = useCallback((fresh: boolean) => {
     setFailure(null);
@@ -164,7 +216,7 @@ export function useChat() {
     setVisit({ fresh });
   }, []);
 
-  return { chat, failure, send, retry, reopen };
+  return { chat, failure, send, retry, removeDish, reopen };
 }
 
 function reduce(chat: Chat | null, change: Change | { type: "closed" }): Chat | null {

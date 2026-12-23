@@ -123,6 +123,9 @@ export function openChat(saved: SavedChat): Chat {
   };
 }
 
+/** Say whether the profile has changed so that something in the cart may no longer be ordered. */
+export const hasMisfit = (cart: Cart) => cart.lines.some((line) => !line.safe_for_you);
+
 /** Find where the latest order was placed, which is where its progress belongs. */
 export function findPlacing({ exchanges, placed }: Chat): Exchange | undefined {
   if (!placed) return undefined;
