@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { API } from "../playwright.config";
+import { changeProfile } from "./kitchen";
 import { alert, call, newEmail, PASSWORD, storedToken } from "./people";
 
 const demo = (page: Page) => page.getByRole("button", { name: "Try a demo profile" });
@@ -38,6 +39,34 @@ test("the next click reuses the demo account", async ({ page }) => {
 
   expect(await storedToken(page)).toBe(first);
   expect(created).toBe(1);
+});
+
+test("the demo button always gives the profile written on it, in a new chat", async ({ page }) => {
+  await page.goto("/");
+  await demo(page).click();
+  await expect(page.getByText("What are you hungry for?").first()).toBeVisible();
+  const token = (await storedToken(page))!;
+  const asCreated = await call(page.request, token, "/api/me");
+  const chat = await page.evaluate(() => localStorage.getItem("genie.chat"));
+  await changeProfile(page, token, {
+    diet: "nonveg",
+    allergens: ["egg"],
+    city: "Mumbai",
+    address: "7 Hill Road",
+    budget: 9000,
+  });
+
+  await page.goto("/");
+  await demo(page).click();
+  await expect(page).toHaveURL("/chat");
+  await expect(page.getByText("What are you hungry for?").first()).toBeVisible();
+
+  expect(await storedToken(page)).toBe(token);
+  expect(await call(page.request, token, "/api/me")).toEqual(asCreated);
+  expect(asCreated).toMatchObject({ address: "Delhi centre (test address)", city: "Delhi" });
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("genie.chat")))
+    .not.toBe(chat);
 });
 
 test("a demo account that stopped working is replaced", async ({ page }) => {
