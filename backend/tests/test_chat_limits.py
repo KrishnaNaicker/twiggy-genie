@@ -43,6 +43,13 @@ from app.domain.chat_limits import ChatLimits, drops_the_limit, find_limits, num
         ("do you have anything without nuts?", {"avoid": ["nuts"]}),
         ("can I get something with no milk?", {"avoid": ["milk"]}),
         ("no peanuts. is there no milk in it?", {"avoid": ["peanuts"]}),
+        ("bina doodh", {"avoid": ["doodh"]}),
+        ("bina doodh ke kuch do", {"avoid": ["doodh"]}),
+        ("doodh nahi", {"avoid": ["doodh"]}),
+        ("anda nahi", {"avoid": ["anda"]}),
+        ("moongfali nahi", {"avoid": ["moongphali"]}),
+        ("kaju mat daalna", {"avoid": ["kaju"]}),
+        ("doodh aur anda nahi", {"avoid": ["doodh", "anda"]}),
         ("kya bina peanut kuch milega?", {"avoid": ["peanut"]}),
         ("do plate biryani bina peanut", {"avoid": ["peanut"]}),
         ("no nuts, eggs or dairy", {"avoid": ["nuts", "eggs", "dairy"]}),
@@ -81,6 +88,9 @@ def test_limits_are_read_from_common_wording(message: str, expected: dict[str, A
         "can you check there's no milk in it?",
         "does it have no egg?",
         "egg nahi hai kya",
+        "isme doodh nahi hai kya",
+        "sirf anda nahi, chicken bhi",
+        "paneer nahi",
         "egg nahi hai kya?",
         "isme peanut nahi hai?",
         "above 300",
@@ -110,6 +120,14 @@ def test_food_rules_only_get_stricter() -> None:
     assert limits.tighten(avoid=[]).avoid == ["dairy"]
     assert limits.tighten(avoid=["peanuts", "kiwi"]).avoid == ["dairy", "peanut", "kiwi"]
     assert limits.merge(ChatLimits(diet="eggetarian")).diet == "veg"
+
+
+@pytest.mark.parametrize(
+    ("message", "allergen"),
+    [("bina doodh", "dairy"), ("anda nahi", "egg"), ("moongfali nahi", "peanut")],
+)
+def test_hinglish_words_reach_the_menus_own_allergens(message: str, allergen: str) -> None:
+    assert ChatLimits().merge(find_limits(message)).food_rules.allergens == [allergen]
 
 
 def test_the_latest_number_replaces_the_old_one() -> None:

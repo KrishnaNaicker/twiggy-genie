@@ -119,6 +119,7 @@ ALLERGEN_WORDS = {
     *("dairy", "milk", "lactose", "gluten", "wheat", "soy", "soya", "egg", "shellfish"),
     *("peanut", "groundnut", "nut", "treenut", "cashew", "almond"),
     *("prawn", "shrimp", "crab", "seafood"),
+    *("doodh", "anda", "moongphali", "singdana", "kaju", "badam", "jhinga"),
 }
 ENDS_THE_LIST = {
     *("under", "below", "within", "less", "up", "upto", "max", "at", "around"),
@@ -126,10 +127,13 @@ ENDS_THE_LIST = {
 }
 NOT_ALLERGIC = re.compile(r"\b(?:not|no longer|isn'?t|aren'?t|never) allergic\b")
 NO_AS_AN_ANSWER = re.compile(r"\b(?:no|nahi|nope)\s*[,.!;]")
+# "Bina doodh aur anda", "doodh ya anda nahi". "Sirf anda nahi" means "not only egg".
+HINGLISH_LIST = r"(\w+(?: (?:aur|ya|and|or) \w+)*)"
 HINGLISH_AVOIDED = (
-    re.compile(r"\bbina (\w+)"),
-    re.compile(r"\b(\w+) (?:nahi|nahin|mat)\b"),
+    re.compile(rf"\bbina {HINGLISH_LIST}"),
+    re.compile(rf"(?<!\bsirf )(?<!\bbas )\b{HINGLISH_LIST} (?:nahi|nahin|nhi|mat)\b"),
 )
+HINGLISH_AND = re.compile(r" (?:aur|ya|and|or) ")
 
 NO_LIMIT = re.compile(
     r"\b(?:no|any|forget|remove|drop|ignore|without|lift)\b.{0,20}"
@@ -221,7 +225,12 @@ def find_allergens(text: str) -> list[str]:
     clauses = CLAUSE.findall(NO_AS_AN_ANSWER.sub(" ", text))
     text = "".join(clause for clause in clauses if not asks_about_a_dish(clause))
     things = find_avoided(" ".join(re.sub(r"[-_/]", " ", text).split()))
-    things += [word for pattern in HINGLISH_AVOIDED for word in pattern.findall(text)]
+    things += [
+        word
+        for pattern in HINGLISH_AVOIDED
+        for words in pattern.findall(text)
+        for word in HINGLISH_AND.split(words)
+    ]
     return list(dict.fromkeys(word for thing in things for word in leading_allergens(thing)))
 
 
