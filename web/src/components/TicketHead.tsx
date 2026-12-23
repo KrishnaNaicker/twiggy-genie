@@ -6,6 +6,7 @@ import type { Chat } from "@/lib/chat";
 import { rupees } from "@/lib/money";
 import { describeWait, STAGES } from "@/lib/progress";
 import type { OrderStatus } from "@/lib/types";
+import { useKeyboardUser } from "@/lib/useKeyboardUser";
 import styles from "./TicketHead.module.css";
 import { Tiffin } from "./Tiffin";
 
@@ -23,11 +24,14 @@ export function TicketHead({ chat, status, shut, children }: Props) {
   const { title, line } = describe(chat, status, shut);
   const heading = useRef<HTMLHeadingElement>(null);
   const justPlaced = chat?.justPlaced ?? false;
+  const byKeyboard = useKeyboardUser();
 
   // The order button is gone now. Without this, someone on a keyboard would start from the top.
+  // After a click or a tap nobody needs it, and a focus box would only appear out of nowhere.
   useEffect(() => {
-    if (justPlaced && document.activeElement === document.body) heading.current?.focus();
-  }, [justPlaced]);
+    if (!justPlaced || !byKeyboard.current) return;
+    if (document.activeElement === document.body) heading.current?.focus();
+  }, [justPlaced, byKeyboard]);
 
   return (
     <div className={styles.top}>

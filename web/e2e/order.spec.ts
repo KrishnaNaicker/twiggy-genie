@@ -233,6 +233,16 @@ test("after ordering, the warning about sesame turns into a calm note", async ({
   }
 });
 
+test("no focus box appears by itself after ordering with the mouse", async ({ page }) => {
+  await openChat(page);
+  await say(page, "a pav bhaji please");
+  await orderButton(page).click();
+  await expect(title(page, "Order placed")).toBeVisible();
+  await expect(cancelButton(page)).toBeVisible();
+  await expect(title(page, "Order placed")).not.toBeFocused();
+  await expect(title(page, "Order placed")).toHaveCSS("outline-style", "none");
+});
+
 test("the keyboard lands on the news after ordering", async ({ page }) => {
   await openChat(page);
   await say(page, "a pav bhaji please");
@@ -240,6 +250,7 @@ test("the keyboard lands on the news after ordering", async ({ page }) => {
   await orderButton(page).focus();
   await page.keyboard.press("Enter");
   await expect(title(page, "Order placed")).toBeFocused();
+  await expect(title(page, "Order placed")).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Tab");
   await expect(cancelButton(page)).toBeFocused();
 });
