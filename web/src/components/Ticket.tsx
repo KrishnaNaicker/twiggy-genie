@@ -181,8 +181,11 @@ function Checks({ preview, landing = false }: { preview: Preview; landing?: bool
   );
 }
 
-// Up to four sit across the whole ticket. More than that wrap from the left.
-const listClass = (count: number) => `${styles.stamps} ${count <= 4 ? styles.spread : ""}`;
+/** Three or four sit across the whole ticket. One or two, and long rows, start from the left. */
+function listClass(count: number): string {
+  const layout = count <= 2 ? styles.few : count <= 4 ? styles.spread : "";
+  return `${styles.stamps} ${layout}`;
+}
 
 function NotConfirmed({ stamp }: { stamp: Stamp }) {
   return (

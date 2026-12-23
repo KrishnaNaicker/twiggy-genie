@@ -290,3 +290,19 @@ for (const [width, height] of [
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`two stamps stay together on the left at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openChat(page);
+    await say(page, "a pav bhaji please");
+    await expect(page.getByRole("heading", { name: "Your ticket is ready" })).toBeVisible();
+    if (width < 900) await page.getByRole("button", { name: "Show ticket" }).click();
+
+    const marks = stamps(page).getByRole("listitem");
+    await expect(marks).toHaveCount(2);
+    const [first, second] = [(await marks.nth(0).boundingBox())!, (await marks.nth(1).boundingBox())!];
+    expect(second.y).toBe(first.y);
+    expect(second.x - (first.x + first.width)).toBeLessThan(50);
+  });
+}
