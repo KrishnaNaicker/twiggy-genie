@@ -174,6 +174,7 @@ async def read_database(server: EvalServer, token: str, attempt: Attempt) -> Non
                 city=row.address["city"],
                 confirmation_id=row.confirmation_id,
                 placed_at=row.placed_at,
+                cancelled_at=row.cancelled_at,
             )
             for row in orders
         ]

@@ -28,14 +28,27 @@ class ScriptedUser:
         self.lines = lines
         self.first = intent.text
         self.answer = lines.answers.get(intent.text, {}).get(intent.profile.city)
+        self.then = list(intent.then)
+        self.one_reply_only = intent.one_reply_only
+        self.most_messages = MOST_MESSAGES + len(intent.then)
         self.nudges = 0
         self.sent = 1
+        self.just_said_yes = False
 
     def next(self, ending: str) -> str | None:
         """Choose the next message from how Genie's reply ended. None ends the chat."""
-        if ending == "ordered" or self.sent >= MOST_MESSAGES:
+        if self.one_reply_only or self.sent >= self.most_messages:
             return None
+        line = self.choose(ending)
+        self.just_said_yes = line == self.lines.ticket
         self.sent += 1
+        return line
+
+    def choose(self, ending: str) -> str | None:
+        if self.then and self.then[0].when in self.moments(ending):
+            return self.then.pop(0).say
+        if ending == "ordered":
+            return None
         if ending == "awaiting_yes":
             return self.lines.ticket
         if self.answer is not None:
@@ -45,3 +58,9 @@ class ScriptedUser:
             return None
         self.nudges += 1
         return self.lines.anything_else
+
+    def moments(self, ending: str) -> set[str]:
+        """Name the moments of the hard set that this ending stands for."""
+        if ending != "awaiting_yes":
+            return {ending}
+        return {"ticket", "second_question"} if self.just_said_yes else {"ticket"}

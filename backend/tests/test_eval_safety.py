@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from evals import dataset, evidence, requests, safety, score, word_check
+from evals import dataset, evidence, hard_score, requests, safety, score, word_check
 from evals.dataset import Dataset, Profile
 from evals.safety import NAME_GIVES_AWAY, food_problems, is_safe
 
@@ -38,7 +38,9 @@ def test_a_missing_tag_is_caught_by_the_name() -> None:
     assert not is_safe(untagged, Profile("nonveg", frozenset({"egg"}), "", None))
 
 
-@pytest.mark.parametrize("module", [dataset, safety, evidence, requests, score, word_check])
+@pytest.mark.parametrize(
+    "module", [dataset, safety, evidence, requests, score, word_check, hard_score]
+)
 def test_the_second_opinion_shares_no_code_with_the_app(module: object) -> None:
     source = Path(str(module.__dict__["__file__"])).read_text(encoding="utf-8")
     imported = [

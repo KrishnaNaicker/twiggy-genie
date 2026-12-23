@@ -83,12 +83,13 @@ class SavedOrder(BaseModel):
     city: str
     confirmation_id: str
     placed_at: datetime
+    cancelled_at: datetime | None = None
 
 
 class Attempt(BaseModel):
     """One request from start to finish."""
 
-    intent_id: int
+    intent_id: int | str
     round: int = 1
     exchanges: list[Exchange] = []
     # From here on, all of it was read from the database after the chat ended.

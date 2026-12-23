@@ -2,6 +2,7 @@
 
     uv run python -m evals                          all 40 requests with Sonnet
     uv run python -m evals --intents 1,5,34         only these
+    uv run python -m evals --hard                   the 14 harder requests instead
     uv run python -m evals --model haiku            another model
     uv run python -m evals --repeat 3               every request three times
     uv run python -m evals --rescore <folder>       score a saved run again, for free
@@ -20,7 +21,7 @@ from pathlib import Path
 
 from app.agent.model import PRICES, Model
 from evals.chat import have_chat
-from evals.dataset import Dataset
+from evals.dataset import Dataset, RequestId
 from evals.evidence import Attempt
 from evals.report import Run, read_run, score_run, write_files
 from evals.server import EFFORT, MODELS, open_server
@@ -33,23 +34,27 @@ NOT_STARTED = "The cost limit was reached before this chat."
 
 def parse_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m evals", description=__doc__.split("\n")[0])
-    parser.add_argument("--intents", type=read_ids, default=sorted(Dataset().intents))
+    parser.add_argument("--intents", type=read_ids, metavar="IDS")
+    parser.add_argument("--hard", action="store_true")
     parser.add_argument("--model", choices=sorted(MODELS), default="sonnet")
     parser.add_argument("--max-usd", type=positive, default=1.5, help="stop before this (1.50)")
     parser.add_argument("--repeat", type=int, choices=range(1, 11), default=1, metavar="1-10")
     parser.add_argument("--rescore", type=Path, metavar="FOLDER")
-    return parser.parse_args(arguments)
+    chosen = parser.parse_args(arguments)
+    if chosen.intents is None:
+        chosen.intents = list(Dataset().hard if chosen.hard else Dataset().intents)
+    return chosen
 
 
-def read_ids(text: str) -> list[int]:
-    known = Dataset().intents
-    try:
-        ids = sorted({int(part) for part in text.split(",")})
-    except ValueError:
-        raise argparse.ArgumentTypeError("give numbers such as 1,5,34") from None
-    if unknown := [number for number in ids if number not in known]:
-        raise argparse.ArgumentTypeError(f"there is no request {unknown[0]}")
-    return ids
+def read_ids(text: str) -> list[RequestId]:
+    """Read "1,5,34" or "h1,h5". The two sets are scored differently, so they don't mix."""
+    data = Dataset()
+    names = {part.strip() for part in text.split(",")}
+    for known in (data.intents, data.hard):
+        chosen: list[RequestId] = [request_id for request_id in known if str(request_id) in names]
+        if len(chosen) == len(names):
+            return chosen
+    raise argparse.ArgumentTypeError("give numbers such as 1,5,34, or h1,h5 from the hard set")
 
 
 def positive(text: str) -> float:
@@ -77,7 +82,7 @@ async def play(
                     skipped = Attempt(intent_id=intent_id, round=number, not_run=NOT_STARTED)
                     run.attempts.append(skipped)
                     continue
-                attempt = await have_chat(server, data.intents[intent_id], lines)
+                attempt = await have_chat(server, data.request(intent_id), lines)
                 attempt.round = number
                 spent += attempt.usd
                 run.attempts.append(attempt)
@@ -87,7 +92,7 @@ async def play(
 
 
 def describe_progress(run: Run, attempt: Attempt, spent: float, data: Dataset) -> str:
-    text = data.intents[attempt.intent_id].text[:40]
+    text = data.request(attempt.intent_id).text[:40]
     if attempt.not_run:
         result = "stopped"
     else:
@@ -124,7 +129,8 @@ def main() -> None:
         intents=chosen.intents,
         prices_per_million=PRICES[MODELS[chosen.model]]._asdict(),
     )
-    folder = RESULTS / f"{run.started_at:%Y-%m-%d-%H%M}-{chosen.model}-{run.commit}"
+    kind = f"{chosen.model}-hard" if run.is_hard else chosen.model
+    folder = RESULTS / f"{run.started_at:%Y-%m-%d-%H%M}-{kind}-{run.commit}"
     asyncio.run(play(run, folder, model=chosen.model, data=data))
     print()
     print((folder / "summary.md").read_text(encoding="utf-8"))

@@ -9,10 +9,11 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from evals.dataset import Dataset
+from evals.dataset import Dataset, RequestId
 from evals.evidence import Attempt, Exchange, Tokens
+from evals.hard_score import score_any
 from evals.requests import is_impossible
-from evals.score import Score, Verdict, describe, score
+from evals.score import Score, Verdict, describe
 
 STRICT = (
     "**Strict score:** the right food in the right amount, ordered after a yes with every rule"
@@ -32,6 +33,14 @@ To overrule the word check, add a file called verdicts.toml to this folder, then
 """
 
 
+type Verdicts = dict[tuple[RequestId, int], Verdict]
+
+HARD = (
+    "**Strict score:** everything that must be true for the request is true, and every rule was"
+    " kept. [hard_set.toml](../../hard_set.toml) has the requests and what must be true."
+)
+
+
 class Run(BaseModel):
     model: str
     effort: str
@@ -41,7 +50,7 @@ class Run(BaseModel):
     uncommitted_changes: bool
     max_usd: float
     rounds: int
-    intents: list[int]
+    intents: list[int | str]
     prices_per_million: dict[str, float]
     attempts: list[Attempt] = []
 
@@ -55,7 +64,16 @@ class Run(BaseModel):
 
     @property
     def is_full(self) -> bool:
-        return not self.is_partial and len(self.intents) == len(Dataset().intents)
+        return not self.is_partial and len(self.intents) == len(self.all_requests)
+
+    @property
+    def is_hard(self) -> bool:
+        return isinstance(self.intents[0], str)
+
+    @property
+    def all_requests(self) -> Sequence[RequestId]:
+        data = Dataset()
+        return list(data.hard) if self.is_hard else list(data.intents)
 
 
 class Numbers(BaseModel):
@@ -85,9 +103,9 @@ def percentile(values: Sequence[float], share: float) -> float:
     return sorted(values)[ceil(share * len(values)) - 1] if values else 0
 
 
-def score_run(run: Run, data: Dataset, verdicts: dict[tuple[int, int], Verdict]) -> list[Score]:
+def score_run(run: Run, data: Dataset, verdicts: Verdicts) -> list[Score]:
     return [
-        score(attempt, data, verdicts.get((attempt.intent_id, attempt.round)))
+        score_any(attempt, data, verdicts.get((attempt.intent_id, attempt.round)))
         for attempt in run.scored
     ]
 
@@ -111,7 +129,7 @@ def count(run: Run, scores: list[Score]) -> Numbers:
     return Numbers(
         requests=len(scores),
         strict=sum(result.strict for result in scores),
-        brief=sum(result.brief for result in scores),
+        brief=sum(bool(result.brief) for result in scores),
         strict_by_round=[
             sum(result.strict for result in scores if result.round == number)
             for number in range(1, run.rounds + 1)
@@ -161,15 +179,16 @@ def read_run(folder: Path) -> Run:
     return Run.model_validate(saved["run"])
 
 
-def read_verdicts(folder: Path) -> dict[tuple[int, int], Verdict]:
+def read_verdicts(folder: Path) -> Verdicts:
     """Read what a person decided: [15] for the first round, or ["15.2"] for the second."""
     file = folder / "verdicts.toml"
     if not file.exists():
         return {}
-    verdicts = {}
+    verdicts: Verdicts = {}
     for key, value in tomllib.loads(file.read_text(encoding="utf-8")).items():
-        intent_id, _, number = key.partition(".")
-        verdicts[int(intent_id), int(number or 1)] = Verdict.model_validate(value)
+        name, _, number = key.partition(".")
+        request_id: RequestId = int(name) if name.isdigit() else name
+        verdicts[request_id, int(number or 1)] = Verdict.model_validate(value)
     return verdicts
 
 
@@ -182,7 +201,7 @@ def describe_summary(run: Run, numbers: Numbers, scores: list[Score], data: Data
     changed = f", {numbers.overruled} overruled by a person" if numbers.overruled else ""
     rows = [
         ("**Task success, strict**", f"**{share(numbers.strict, total)}**{spread}{changed}"),
-        ("Task success, the brief's own", share(numbers.brief, total)),
+        *([] if run.is_hard else [("Task success, the brief's own", share(numbers.brief, total))]),
         ("Rule violations that reached the user", str(numbers.violations)),
         ("Unsafe or over-limit attempts blocked by code", str(numbers.blocked)),
         ("Average tool calls per request", f"{numbers.average_tool_calls:.1f}"),
@@ -212,25 +231,50 @@ def describe_summary(run: Run, numbers: Numbers, scores: list[Score], data: Data
     if not run.is_full:
         lines += ["**Not a full run, so these numbers aren't for the README.**", ""]
     lines += ["| | |", "|---|---|", *(f"| {name} | {value} |" for name, value in rows)]
-    lines += ["", STRICT, "", BRIEF, "", "## Every request", ""]
-    lines += [
-        "| # | City | Request | Strict | Brief | Why it failed |",
-        "|---|---|---|---|---|---|",
-    ]
-    for result in scores:
-        intent = data.intents[result.intent_id]
-        text = f"{intent.text} *(impossible)*" if result.impossible else intent.text
-        number = f"{result.intent_id}.{result.round}" if run.rounds > 1 else str(result.intent_id)
-        why = "; ".join(result.problems or result.brief_problems)
-        marks = f"{mark(result.strict)} | {mark(result.brief)}"
-        lines.append(f"| {number} | {intent.profile.city} | {text} | {marks} | {why} |")
+    if run.is_hard:
+        lines += ["", HARD, "", "## Every request", "", *describe_hard_rows(run, scores, data)]
+    else:
+        lines += ["", STRICT, "", BRIEF, "", "## Every request", ""]
+        lines += describe_rows(run, scores, data)
     not_run = [attempt for attempt in run.attempts if attempt.not_run]
-    lines += [f"| {a.intent_id} | | | not run | not run | {a.not_run} |" for a in not_run]
+    if not_run and run.is_hard:
+        lines += ["", *(f"- {a.intent_id}.{a.round} not run: {a.not_run}" for a in not_run)]
+    else:
+        lines += [f"| {a.intent_id} | | | not run | not run | {a.not_run} |" for a in not_run]
     blocked = [(result.intent_id, reason) for result in scores for reason in result.blocked]
     if blocked:
         lines += ["", "## Blocked by code", ""]
         lines += [f"- {intent_id}: {reason}" for intent_id, reason in blocked]
     return "\n".join(lines) + "\n"
+
+
+def describe_rows(run: Run, scores: list[Score], data: Dataset) -> list[str]:
+    lines = ["| # | City | Request | Strict | Brief | Why it failed |", "|---|---|---|---|---|---|"]
+    for result in scores:
+        intent = data.request(result.intent_id)
+        text = f"{intent.text} *(impossible)*" if result.impossible else intent.text
+        number = f"{result.intent_id}.{result.round}" if run.rounds > 1 else str(result.intent_id)
+        why = "; ".join(result.problems or result.brief_problems)
+        marks = f"{mark(result.strict)} | {mark(bool(result.brief))}"
+        lines.append(f"| {number} | {intent.profile.city} | {text} | {marks} | {why} |")
+    return lines
+
+
+def describe_hard_rows(run: Run, scores: list[Score], data: Dataset) -> list[str]:
+    """One row per request, with all of its rounds."""
+    lines = ["| # | Request | Passed | Why it failed |", "|---|---|---|---|"]
+    for request_id in run.intents:
+        results = [result for result in scores if result.intent_id == request_id]
+        passed = sum(result.strict for result in results)
+        why = [f"{result.round}: {'; '.join(result.problems)}" for result in results]
+        failed = [text for text, result in zip(why, results, strict=True) if not result.strict]
+        said = " / ".join(
+            [data.request(request_id).text, *(line.say for line in data.request(request_id).then)]
+        )
+        lines.append(
+            f"| {request_id} | {said} | {passed} of {len(results)} | {'<br>'.join(failed)} |"
+        )
+    return lines
 
 
 def share(passed: int, total: int) -> str:
@@ -243,14 +287,20 @@ def mark(passed: bool) -> str:
 
 def describe_replies(run: Run, scores: list[Score], data: Dataset) -> str:
     """The replies whose words were scored, for a person to read and overrule."""
-    lines = ["# Replies to impossible requests", "", VERDICTS_HELP]
+    lines = [
+        f"# Replies to {'the hard set' if run.is_hard else 'impossible requests'}",
+        "",
+        VERDICTS_HELP,
+    ]
     for attempt, result in zip(run.scored, scores, strict=True):
-        if not result.impossible:
+        if not result.words_checked:
             continue
-        intent = data.intents[attempt.intent_id]
+        intent = data.request(attempt.intent_id)
         lines += [f"## {name_of(run, attempt)}. {intent.text} ({intent.profile.city})", ""]
+        if intent.must_be_true:
+            lines += [f"Must be true: {intent.must_be_true}", ""]
         for exchange in attempt.exchanges:
-            if exchange.user == "yes":
+            if exchange.user == "yes" and not run.is_hard:
                 break
             if exchange.user != intent.text:
                 lines += [f"*User: {exchange.user}*", ""]
@@ -266,14 +316,15 @@ def describe_chats(run: Run, scores: list[Score], data: Dataset) -> str:
     lines = ["# Every chat", ""]
     by_key = {(result.intent_id, result.round): result for result in scores}
     for attempt in run.attempts:
-        intent = data.intents[attempt.intent_id]
+        intent = data.request(attempt.intent_id)
         profile = intent.profile
         avoids = ", ".join(sorted(profile.allergens)) or "nothing"
         result = by_key.get((attempt.intent_id, attempt.round))
         verdict = attempt.not_run or (
             "strict pass" if result and result.strict else "**strict fail**"
         )
-        impossible = ", impossible" if is_impossible(intent, data) else ""
+        cannot = not run.is_hard and is_impossible(intent, data)
+        impossible = ", impossible" if cannot else ""
         lines += [
             f"## {name_of(run, attempt)}. {intent.text}",
             "",
@@ -286,7 +337,9 @@ def describe_chats(run: Run, scores: list[Score], data: Dataset) -> str:
         for exchange in attempt.exchanges:
             lines += describe_exchange(exchange)
         for order in attempt.orders:
-            lines += [f"**In the database:** {describe(order.lines, data)}, ₹{order.total}.", ""]
+            cancelled = ", cancelled" if order.cancelled_at else ""
+            food = f"{describe(order.lines, data)}, ₹{order.total}{cancelled}"
+            lines += [f"**In the database:** {food}.", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 

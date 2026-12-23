@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from evals.__main__ import parse_arguments, play
+from evals.__main__ import RESULTS, parse_arguments, play
 from evals.dataset import Dataset
 from evals.evidence import Attempt
 from evals.report import Run, percentile, read_run, write_files
@@ -14,7 +14,7 @@ from tests.test_eval_chat import TICKET, add
 DATA = Dataset()
 
 
-def new_run(*intents: int, max_usd: float = 1, rounds: int = 1) -> Run:
+def new_run(*intents: int | str, max_usd: float = 1, rounds: int = 1) -> Run:
     return Run(
         model="claude-sonnet-5-6",
         effort="medium",
@@ -122,3 +122,37 @@ def test_options() -> None:
 def test_wrong_options_are_refused(arguments: list[str]) -> None:
     with pytest.raises(SystemExit):
         parse_arguments(arguments)
+
+
+async def test_the_hard_set_gets_its_own_report(tmp_path: Path) -> None:
+    script = ScriptedModel()
+    question = calls(("ask_user", {"question": "You have no past orders. What would you like?"}))
+    script.steps.extend([question, question])
+    run = new_run("h14", rounds=2)
+
+    await play(run, tmp_path, model="sonnet", stand_in=script, data=DATA)
+
+    summary = (tmp_path / "summary.md").read_text()
+    assert "| h14 | same as last time | 2 of 2 |  |" in summary
+    assert "the brief's own" not in summary
+    assert "Must be true: says there's no past order" in (tmp_path / "replies.md").read_text()
+
+    (tmp_path / "verdicts.toml").write_text('["h14.2"]\nsaid_so = false\nwhy = "Vague."\n')
+    numbers, _ = write_files(tmp_path, read_run(tmp_path), DATA)
+    assert numbers.strict_by_round == [1, 0]
+
+
+def test_the_two_sets_are_chosen_apart() -> None:
+    assert len(parse_arguments(["--hard"]).intents) == 14
+    assert parse_arguments(["--intents", "h5,h1"]).intents == ["h1", "h5"]
+    with pytest.raises(SystemExit):
+        parse_arguments(["--intents", "1,h1"])
+
+
+def test_the_first_full_run_still_scores_the_same(tmp_path: Path) -> None:
+    [first] = RESULTS.glob("2026-12-23-1339-*")
+    run = read_run(first)
+
+    numbers, _ = write_files(tmp_path, run, DATA)
+
+    assert (numbers.strict, numbers.brief, numbers.violations) == (40, 40, 0)
