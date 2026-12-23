@@ -74,7 +74,10 @@ NOT_CANCEL = re.compile(
     r"|\b(?:don't|dont|do not|never|mat) ?,"
     r"|\bcanc(?:el|le)\w*(?: order)? (?:mat|nahi|nahin|nhi|na)\b(?! chahiye)"
     r"|\b(?:cancellation|cancell?ed)\b"
-    r"|\b(?:how|what|when|if|why|until)\b[^,.;!?]*\bcanc"
+    r"|\b(?:how|what|when|if|why|until|agar|jab)\b[^,.;!?]*\bcanc"
+    # "Not yet, cancel only if it's late" leaves the order alone for now.
+    r"|\bcanc[^.;!?]*\b(?:if|unless|when|once|after|agar|jab)\b"
+    r"|\bnot yet\b|\babhi (?:nahi|nahin|nhi|mat)\b"
 )
 
 # Offers that need an answer, though they often come without a question mark.
