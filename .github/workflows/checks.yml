@@ -30,3 +30,25 @@ jobs:
       - run: uv sync --locked
       - run: docker compose up -d --wait
       - run: uv run pytest --cov=app.domain.guardrails --cov-branch --cov-fail-under=100
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8217
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run types
+      - run: npm run build
+      - run: npm run e2e
