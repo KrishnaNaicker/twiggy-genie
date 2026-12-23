@@ -36,7 +36,7 @@ export function asFailure(error: unknown): Failure {
   return error instanceof Failure ? error : unreachable();
 }
 
-type Options = { method?: "GET" | "POST" | "PATCH"; body?: unknown; token?: string };
+type Options = { method?: "GET" | "POST" | "PATCH" | "PUT"; body?: unknown; token?: string };
 
 export async function request<T>(path: string, options: Options = {}): Promise<T> {
   const response = await send(path, options, AbortSignal.timeout(LONGEST_WAIT));

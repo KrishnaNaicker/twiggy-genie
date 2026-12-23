@@ -78,24 +78,33 @@ test("the demo button always gives the profile written on it, in a new chat", as
     .not.toBe(chat);
 });
 
-test("the demo always starts with an empty cart", async ({ page }) => {
+async function leaveDishInDemo(page: Page): Promise<string> {
   await page.goto("/");
   await demo(page).click();
   await say(page, "a pav bhaji please");
   await expect(page.getByRole("heading", { name: "Your ticket is ready" })).toBeVisible();
-
+  const token = (await storedToken(page))!;
+  expect((await call(page.request, token, "/api/cart")).lines).toHaveLength(1);
   await page.goto("/");
+  return token;
+}
+
+test("the demo empties its cart and keeps its account", async ({ page }) => {
+  const token = await leaveDishInDemo(page);
   await demo(page).click();
+
   await expect(page.getByText("Delivering to Delhi. Veg, no peanuts or sesame.")).toBeVisible();
   await expect(page.getByText("Dishes show up here as Genie adds them.")).toBeVisible();
-  const token = (await storedToken(page))!;
-  expect((await call(page.request, token, "/api/cart")).lines).toEqual([]);
-
-  // With nothing left in the cart, the same account is used again.
-  await page.goto("/");
-  await demo(page).click();
-  await expect(page).toHaveURL("/chat");
   expect(await storedToken(page)).toBe(token);
+  expect((await call(page.request, token, "/api/cart")).lines).toEqual([]);
+});
+
+test("if the cart can't be emptied, the demo still starts with an empty one", async ({ page }) => {
+  const token = await leaveDishInDemo(page);
+  await page.route(`${API}/api/cart/items/*`, (route) => route.abort());
+  await demo(page).click();
+  await expect(page.getByText("Dishes show up here as Genie adds them.")).toBeVisible();
+  expect(await storedToken(page)).not.toBe(token);
 });
 
 test("a demo account that stopped working is replaced", async ({ page }) => {

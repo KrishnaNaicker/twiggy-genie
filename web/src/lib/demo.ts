@@ -7,10 +7,7 @@ import type { Profile } from "./types";
 const DEMO_FOOD = { diet: "veg", allergens: ["peanut", "sesame"], city: "Delhi", budget: 500 };
 const DEMO_ADDRESS = "Delhi centre (test address)";
 
-/**
- * Open this browser's demo account as new. Another one is made if it has stopped working, or if
- * dishes were left in its cart: the API doesn't let a website take them out.
- */
+/** Open this browser's demo account as new. Only make another one if it has stopped working. */
 export async function openDemo(): Promise<void> {
   const token = (await resetDemoAccount()) ?? (await createDemoAccount());
   // This also leaves the old chat behind.
@@ -23,15 +20,26 @@ async function resetDemoAccount(): Promise<string | null> {
   try {
     const body = { ...DEMO_FOOD, address: DEMO_ADDRESS };
     await request<Profile>("/api/me", { method: "PATCH", body, token });
-    const { lines } = await request<{ lines: unknown[] }>("/api/cart", { token });
-    if (lines.length === 0) return token;
-    forgetDemoToken();
-    return null;
+    return (await emptyCart(token)) ? token : null;
   } catch (error) {
     // If the server is only slow or down, the account is still good.
     if (!(error instanceof Failure) || error.code !== "UNAUTHORIZED") throw error;
     forgetDemoToken();
     return null;
+  }
+}
+
+/** Take everything out of the cart, or say that the API didn't let us. */
+async function emptyCart(token: string): Promise<boolean> {
+  const { lines } = await request<{ lines: { dish_id: string }[] }>("/api/cart", { token });
+  try {
+    for (const { dish_id } of lines) {
+      const path = `/api/cart/items/${dish_id}`;
+      await request(path, { method: "PUT", body: { quantity: 0 }, token });
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
