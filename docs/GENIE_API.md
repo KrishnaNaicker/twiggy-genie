@@ -8,8 +8,9 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 
 | Route | Body | Answer |
 |---|---|---|
+| `POST /api/auth/logout` | none | `204`. The token stops working. |
 | `POST /api/genie/conversations` | none | `201 {id}` |
-| `GET /api/genie/conversations/{id}` | none | `{id, messages: [{role, text}], limits, preview}` |
+| `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy}` |
 | `POST /api/genie/conversations/{id}/messages` | `{text}` | stream |
 | `POST /api/genie/conversations/{id}/order` | `{confirmation_id, ticked: []}` | stream |
 | `GET /api/orders/{id}/events` | none | stream of `order_status` |
@@ -66,6 +67,21 @@ data: {"text":"Here's a crisp dosa."}
   named in this chat without ruling it out, such as peanut after "peanut chikki please". Show it on
   the ticket, for example "Contains peanut". It has no tick box: the order button or the first yes
   covers it. Usually empty.
+
+### A saved chat
+
+Everything the website needs to draw a chat again after a reload.
+
+- `messages[]`: `{role, text, by_button, steps}`. All of Genie's work for one message is one reply.
+  `by_button` marks the line a button press left in the chat.
+- `steps[]`: `{id, tool, label, ok, summary, code, at}`, the same words as `tool_call` and
+  `tool_result`. Chats from before 23 Dec 2026 have none.
+- A user message with no reply after it, or a reply with an empty `text`, was cut off.
+- `cart` is the user's cart now, with lines like the `cart` event's.
+- `preview` is null unless the ticket can still be ordered: it hasn't expired, and the cart and
+  profile are the same.
+- `placed`: `{order, ticket}`, this chat's latest order and the `preview` it came from, or null.
+- `busy`: Genie is still replying. Ask again in a moment.
 
 ## Placing an order
 

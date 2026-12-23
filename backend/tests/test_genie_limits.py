@@ -229,9 +229,12 @@ async def test_a_question_ends_the_turn(diner: Diner) -> None:
 
     assert answer.names == ["text", "done"]
     assert (answer.text, answer.ending) == ("What are you in the mood for?", "question")
-    assert (await diner.saved_chat())["messages"] == [
-        {"role": "user", "text": "something nice"},
-        {"role": "assistant", "text": "What are you in the mood for?"},
+    said = [
+        (message["role"], message["text"]) for message in (await diner.saved_chat())["messages"]
+    ]
+    assert said == [
+        ("user", "something nice"),
+        ("assistant", "What are you in the mood for?"),
     ]
 
 

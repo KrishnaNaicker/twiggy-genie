@@ -1,35 +1,21 @@
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.agent import history
-from app.agent.chats import read_order
-from app.agent.events import NeedId, PreviewEvent
-from app.api.dependencies import AppGenie, AppSettings, StreamCaller
+from app.agent.events import NeedId
+from app.agent.saved_chat import SavedChat, read_chat
+from app.api.dependencies import AppGenie, AppSettings, CurrentContext, StreamCaller
 from app.api.errors import ApiError
 from app.api.streams import follow_turn, stream_response
-from app.domain.chat_limits import ChatLimits
 
 router = APIRouter(prefix="/api/genie/conversations")
 
 
 class NewConversation(BaseModel):
     id: UUID
-
-
-class SavedMessage(BaseModel):
-    role: str
-    text: str
-
-
-class SavedConversation(BaseModel):
-    id: UUID
-    messages: list[SavedMessage]
-    limits: ChatLimits
-    preview: PreviewEvent | None
 
 
 class MessageRequest(BaseModel):
@@ -50,18 +36,8 @@ async def create_conversation(caller: StreamCaller, genie: AppGenie) -> NewConve
 
 
 @router.get("/{conversation_id}")
-async def read_conversation(
-    conversation_id: UUID, caller: StreamCaller, genie: AppGenie
-) -> SavedConversation:
-    saved = await genie.chats.read(caller.user_id, conversation_id)
-    order = read_order(saved.pending)
-    messages: list[dict[str, Any]] = saved.messages
-    return SavedConversation(
-        id=saved.id,
-        messages=[SavedMessage(**message) for message in history.readable(messages)],
-        limits=ChatLimits.model_validate(saved.session_constraints),
-        preview=order.preview if order else None,
-    )
+async def read_conversation(conversation_id: UUID, ctx: CurrentContext) -> SavedChat:
+    return await read_chat(ctx, conversation_id)
 
 
 @router.post("/{conversation_id}/messages")

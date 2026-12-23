@@ -4,11 +4,28 @@ Claude refuses a chat whose earlier messages were edited, so messages are only e
 """
 
 import json
-from typing import Any
+from itertools import pairwise
+from typing import Any, Literal
+
+from pydantic import BaseModel
+
+from app.agent.events import Step
 
 type Message = dict[str, Any]
 
+# What the chat keeps when the user presses a button instead of writing.
+BUTTON_PRESSED = "Pressed Place order on the ticket."
+TICKET_RENEWED = "Asked for a fresh ticket."
+BUTTON_TEXTS = {BUTTON_PRESSED, TICKET_RENEWED}
+
 STATE_OPENS, STATE_CLOSES = "<twiggy_state>", "</twiggy_state>"
+
+
+class ReadableMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+    by_button: bool = False
+    steps: list[Step] = []
 
 
 def user_message(text: str, state: dict[str, Any] | None = None) -> Message:
@@ -89,15 +106,26 @@ def is_from_user(message: Message) -> bool:
     return message["role"] == "user" and kind == "text"
 
 
-def readable(messages: list[Message]) -> list[dict[str, str]]:
-    """List what each side said, for showing a saved chat again."""
+def readable(messages: list[Message], steps: list[Step]) -> list[ReadableMessage]:
+    """List what each side said and what Genie did, for showing a saved chat again.
+
+    Everything Genie did for one message is one reply here, as it was on the screen.
+    """
+    starts = [index for index, message in enumerate(messages) if is_from_user(message)]
     shown = []
-    for index, message in enumerate(messages):
-        if message["role"] == "user":
-            text = "".join(user_texts([message]))
-        else:
-            asked = last_question(messages[index : index + 2])
-            text = "\n\n".join(part for part in (text_of(message["content"]), asked) if part)
-        if text:
-            shown.append({"role": message["role"], "text": text})
+    for start, end in pairwise([*starts, len(messages)]):
+        said = "".join(user_texts([messages[start]]))
+        text = "\n\n".join(genie_texts(messages[start + 1 : end]))
+        done = [step for step in steps if start < step.at <= end]
+        shown.append(ReadableMessage(role="user", text=said, by_button=said in BUTTON_TEXTS))
+        if text or done:
+            shown.append(ReadableMessage(role="assistant", text=text, steps=done))
     return shown
+
+
+def genie_texts(messages: list[Message]) -> list[str]:
+    said = []
+    for index, message in enumerate(messages):
+        if message["role"] == "assistant":
+            said += [text_of(message["content"]), last_question(messages[index : index + 2])]
+    return [text for text in said if text]

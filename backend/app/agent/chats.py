@@ -1,7 +1,7 @@
 """Saved conversations. Every query names the user, so nobody can reach another person's chat."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -10,6 +10,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agent.confirmation import PendingOrder
+from app.agent.events import PlacedTicket, Step
 from app.agent.limited_shop import Offer
 from app.db.models import Conversation
 from app.domain.chat_limits import ChatLimits
@@ -33,6 +34,8 @@ class Chat:
     limits: ChatLimits
     order: PendingOrder | None = None
     offer: Offer | None = None
+    placed: PlacedTicket | None = None
+    steps: list[Step] = field(default_factory=list)
 
 
 class Chats:
@@ -50,17 +53,6 @@ class Chats:
             await session.commit()
             return conversation.id
 
-    async def read(self, user_id: UUID, chat_id: UUID) -> Conversation:
-        async with self.sessions() as session:
-            conversation = await session.scalar(
-                select(Conversation).where(
-                    Conversation.id == chat_id, Conversation.user_id == user_id
-                )
-            )
-        if conversation is None:
-            raise RuleError("CONVERSATION_NOT_FOUND", "You have no chat with that id.")
-        return conversation
-
     async def claim(self, user_id: UUID, chat_id: UUID) -> Chat:
         """Reserve the chat for one reply. A reservation nobody renews runs out by itself."""
         now, turn_id = self.clock(), uuid4()
@@ -76,8 +68,9 @@ class Chats:
                 .returning(Conversation)
             )
             await session.commit()
+            if claimed is None:
+                await find_chat(session, user_id, chat_id)
         if claimed is None:
-            await self.read(user_id, chat_id)
             raise RuleError("CHAT_BUSY", "Genie is still replying in this chat. Give it a moment.")
         return open_chat(claimed, turn_id)
 
@@ -111,6 +104,15 @@ class Chats:
             raise LostTurn
 
 
+async def find_chat(session: AsyncSession, user_id: UUID, chat_id: UUID) -> Conversation:
+    conversation = await session.scalar(
+        select(Conversation).where(Conversation.id == chat_id, Conversation.user_id == user_id)
+    )
+    if conversation is None:
+        raise RuleError("CONVERSATION_NOT_FOUND", "You have no chat with that id.")
+    return conversation
+
+
 def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
     pending = saved.pending
     return Chat(
@@ -122,6 +124,8 @@ def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
         limits=ChatLimits.model_validate(saved.session_constraints),
         order=read_order(pending),
         offer=Offer(*pending["offer"]) if pending.get("offer") else None,
+        placed=read_placed(pending),
+        steps=read_steps(pending),
     )
 
 
@@ -129,8 +133,18 @@ def read_order(pending: Mapping[str, Any]) -> PendingOrder | None:
     return PendingOrder.model_validate(pending["order"]) if pending.get("order") else None
 
 
+def read_placed(pending: Mapping[str, Any]) -> PlacedTicket | None:
+    return PlacedTicket.model_validate(pending["placed"]) if pending.get("placed") else None
+
+
+def read_steps(pending: Mapping[str, Any]) -> list[Step]:
+    return [Step.model_validate(step) for step in pending.get("steps", [])]
+
+
 def describe_pending(chat: Chat) -> dict[str, Any]:
     return {
         "order": chat.order.model_dump(mode="json") if chat.order else None,
         "offer": list(chat.offer) if chat.offer else None,
+        "placed": chat.placed.model_dump(mode="json") if chat.placed else None,
+        "steps": [step.model_dump(mode="json") for step in chat.steps],
     }

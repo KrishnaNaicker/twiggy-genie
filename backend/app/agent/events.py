@@ -95,6 +95,26 @@ class OrderStatusEvent(OrderStatus, Event):
     name = "order_status"
 
 
+class Step(BaseModel):
+    """A finished tool call, kept so that a saved chat can show it again."""
+
+    id: str
+    tool: str
+    label: str
+    ok: bool
+    summary: str
+    code: str | None = None
+    # How many messages the chat had at the time, which tells the reply it belongs to.
+    at: int
+
+
+class PlacedTicket(BaseModel):
+    """The latest order from a chat, with the ticket the user said yes to."""
+
+    order: OrderEvent
+    ticket: PreviewEvent
+
+
 class DoneEvent(Event):
     name = "done"
     reason: Literal["answered", "question", "awaiting_yes", "ordered", "delivery_finished"]

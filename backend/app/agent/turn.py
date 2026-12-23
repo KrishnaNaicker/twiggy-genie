@@ -19,6 +19,8 @@ from app.agent.events import (
     ErrorEvent,
     Event,
     OrderEvent,
+    PlacedTicket,
+    Step,
     TextEvent,
     Ticket,
     ToolCallEvent,
@@ -49,7 +51,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-BUTTON_PRESSED = "Pressed Place order on the ticket."
 CANNOT_ORDER = {
     "CART_EMPTY": "Your cart is empty, so there's nothing to order. What would you like?",
     "RESTAURANT_CLOSED": "That restaurant has closed, so nothing was ordered. Want me to look for"
@@ -92,6 +93,7 @@ class Turn:
         # Numbers in Genie's question about a limit, if the user just said yes to it.
         self.agreed_numbers: set[int] = set()
         self.last_failure: ToolFailure | None = None
+        self.running: dict[str, ToolCallEvent] = {}
         self.has_spoken = False
         self.usage = Usage()
         self.model_calls = 0
@@ -167,7 +169,7 @@ class Turn:
     async def press_order(self, confirmation_id: str, ticked: Collection[str]) -> DoneEvent:
         chat = self.chat
         chat.offer = None
-        chat.messages.append(history.user_message(BUTTON_PRESSED))
+        chat.messages.append(history.user_message(history.BUTTON_PRESSED))
         if chat.order is None or chat.order.preview.confirmation_id != confirmation_id:
             return await self.preview_again("That ticket is out of date, so here's a fresh one.")
         return await self.confirm(accepted=ticked)
@@ -218,7 +220,9 @@ class Turn:
             )
         self.chat.order = None
         self.report_success(call_id, "place_order", placed)
-        self.events.put_nowait(OrderEvent.model_validate(placed))
+        receipt = OrderEvent.model_validate(placed)
+        self.chat.placed = PlacedTicket(order=receipt, ticket=order.preview)
+        self.events.put_nowait(receipt)
         return self.conclude(confirmation.confirm_placed(placed, order.preview.cart), "ordered")
 
     async def preview_again(self, reason: str) -> DoneEvent:
@@ -506,21 +510,25 @@ class Turn:
     def announce(self, tool: str, arguments: dict[str, Any], call_id: str | None = None) -> str:
         call_id = call_id or f"app_{uuid4().hex}"
         label = trace.describe_call(tool, arguments)
-        self.events.put_nowait(
-            ToolCallEvent(id=call_id, tool=tool, label=label, arguments=arguments)
-        )
+        call = ToolCallEvent(id=call_id, tool=tool, label=label, arguments=arguments)
+        self.running[call_id] = call
+        self.events.put_nowait(call)
         return call_id
 
     def report_success(self, call_id: str, tool: str, result: dict[str, Any]) -> None:
         summary = trace.describe_result(tool, result)
-        self.events.put_nowait(ToolResultEvent(id=call_id, ok=True, summary=summary))
+        self.report(ToolResultEvent(id=call_id, ok=True, summary=summary))
 
     def report_failure(self, call_id: str, failure: ToolFailure) -> None:
         self.last_failure = failure
         summary = trace.describe_failure(failure.code)
-        self.events.put_nowait(
-            ToolResultEvent(id=call_id, ok=False, summary=summary, code=failure.code)
-        )
+        self.report(ToolResultEvent(id=call_id, ok=False, summary=summary, code=failure.code))
+
+    def report(self, result: ToolResultEvent) -> None:
+        call = self.running.pop(result.id)
+        step = result.model_dump() | {"tool": call.tool, "label": call.label}
+        self.chat.steps.append(Step(**step, at=len(self.chat.messages)))
+        self.events.put_nowait(result)
 
     def say(self, text: str) -> None:
         self.has_spoken = True
