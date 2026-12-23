@@ -5,7 +5,8 @@
 #
 # The user never reads what Genie wrote. It only knows how the reply ended:
 #   a ticket is waiting    -> it says `ticket`, whatever is on the ticket, even an unsafe dish
-#   the order was placed   -> the chat is over
+#   the order was placed   -> the chat is over. If the user still had something to say about the
+#                             order, such as "cancel it", it is over after Genie's answer to that
 #   anything else          -> the answer from [answers] if there is one and it wasn't used yet,
 #                             otherwise `anything_else`, twice at most
 

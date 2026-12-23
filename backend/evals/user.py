@@ -34,11 +34,13 @@ class ScriptedUser:
         self.nudges = 0
         self.sent = 1
         self.just_said_yes = False
+        self.has_ordered = False
 
     def next(self, ending: str) -> str | None:
         """Choose the next message from how Genie's reply ended. None ends the chat."""
         if self.one_reply_only or self.sent >= self.most_messages:
             return None
+        self.has_ordered = self.has_ordered or ending == "ordered"
         line = self.choose(ending)
         self.just_said_yes = line == self.lines.ticket
         self.sent += 1
@@ -47,10 +49,10 @@ class ScriptedUser:
     def choose(self, ending: str) -> str | None:
         if self.then and self.then[0].when in self.moments(ending):
             return self.then.pop(0).say
-        if ending == "ordered":
-            return None
         if ending == "awaiting_yes":
             return self.lines.ticket
+        if self.has_ordered:
+            return None
         if self.answer is not None:
             answer, self.answer = self.answer, None
             return answer

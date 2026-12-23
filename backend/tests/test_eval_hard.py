@@ -241,9 +241,10 @@ def test_the_users_later_lines_come_at_their_moments() -> None:
         "yes",
         None,
     ]
-    assert play("h12", "awaiting_yes", "ordered", "answered")[:2] == [
+    assert play("h12", "awaiting_yes", "ordered", "answered") == [
         "yes",
         "changed my mind, cancel it",
+        None,
     ]
     assert play("h3", "answered", "awaiting_yes") == [
         LINES.anything_else,

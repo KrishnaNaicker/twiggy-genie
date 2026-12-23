@@ -116,3 +116,5 @@ All four are mistakes in the evals. Genie did the right thing each time.
 
 - **The word check for h4** now knows "set to veg". Scored again, run 2 comes to 39 of 42. The saved
   run stays as it was.
+- **The scripted user** stops once Genie has answered what it said after an order, instead of
+  asking for more food.
