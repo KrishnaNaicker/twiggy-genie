@@ -62,11 +62,15 @@ CANCEL = re.compile(
     r"\bcanc(?:el|le)\w*\b|\bcall (?:it|the order|my order) off\b|\bcall off\b"
     r"|\bstop (?:the|my|this) order\b|\border (?:rok|radd)\b|\brok do\b"
 )
+DENIAL = r"(?:\w+n't|dont|didnt|shouldnt|do not|never(?! ?mind)|not|no need|without|mat)"
+# A denial only reaches to the end of its clause, so "I don't want it, cancel my order" still asks.
+# One without a comma doesn't count, since asking again is better than cancelling by mistake.
 NOT_CANCEL = re.compile(
-    r"\b(?:don'?t|do not|dont|never|not|no need to|without|mat|didn'?t)\b[^.!?]*\bcanc"
-    r"|\bcanc(?:el|le)\w*\s+(?:mat|nahi|nahin|na)\b"
+    rf"\b{DENIAL}\b[^,.;!?]*\bcanc"
+    r"|\b(?:don't|dont|do not|never|mat) ?,"
+    r"|\bcanc(?:el|le)\w*(?: order)? (?:mat|nahi|nahin|nhi|na)\b(?! chahiye)"
     r"|\b(?:cancellation|cancell?ed)\b"
-    r"|\b(?:how|what|when|if|why|until)\b[^.!?]*\bcanc"
+    r"|\b(?:how|what|when|if|why|until)\b[^,.;!?]*\bcanc"
 )
 
 # Offers that need an answer, though they often come without a question mark.
@@ -122,7 +126,7 @@ def has_other_symbols(message: str) -> bool:
 
 
 def asks_to_cancel(message: str) -> bool:
-    text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    text = " ".join(message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split())
     return CANCEL.search(text) is not None and NOT_CANCEL.search(text) is None
 
 
