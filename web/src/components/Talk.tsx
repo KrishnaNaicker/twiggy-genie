@@ -32,6 +32,17 @@ export function Talk({ chat, onSend, onRetry, onNewChat }: Props) {
     if (box && following.current) box.scrollTop = box.scrollHeight;
   }, [exchanges]);
 
+  // A phone's keyboard makes the chat shorter, which would hide its end.
+  useEffect(() => {
+    const box = talk.current;
+    if (!box) return;
+    const resized = new ResizeObserver(() => {
+      if (following.current) box.scrollTop = box.scrollHeight;
+    });
+    resized.observe(box);
+    return () => resized.disconnect();
+  }, []);
+
   function noteScroll() {
     const box = talk.current;
     if (box) following.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;

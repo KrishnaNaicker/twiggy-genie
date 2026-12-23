@@ -106,6 +106,28 @@ test("the message box stays in view when the keyboard takes half the screen", as
   await expect(talk(page).getByText("I can help you").first()).toBeInViewport();
 });
 
+test("the newest message stays in view when the keyboard opens, unless the user scrolled up", async ({
+  page,
+}) => {
+  await openChat(page);
+  for (const words of ["hello", "and lunch", "or dinner"]) await say(page, words);
+  await say(page, "a pav bhaji please");
+  const newest = talk(page).getByText("Shall I place the order?").first();
+  await expect(newest).toBeInViewport();
+  const openKeyboard = () => page.setViewportSize({ width: 390, height: 430 });
+
+  await openKeyboard();
+  await expect(newest).toBeInViewport({ ratio: 0.9 });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await talk(page).evaluate((box) => (box.scrollTop = 0));
+  await page.waitForTimeout(100);
+  await openKeyboard();
+  await page.waitForTimeout(200);
+  expect(await talk(page).evaluate((box) => box.scrollTop)).toBe(0);
+  await expect(talk(page).getByText("You: hello")).toBeInViewport();
+});
+
 test("turning the phone sideways never locks the chat", async ({ page }) => {
   await getTicket(page);
   await show(page).tap();
