@@ -1,0 +1,48 @@
+.top {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  gap: 24px;
+  width: 100%;
+  max-width: 500px;
+  margin-top: auto;
+  padding-top: 96px;
+}
+
+.tiffin {
+  margin-left: 22px;
+}
+
+.head {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 22px;
+}
+
+.head h2 {
+  font: 600 28px/1.12 var(--head);
+  letter-spacing: -0.02em;
+}
+
+.head p {
+  margin-top: 6px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--on-leaf);
+}
+
+/* laptop heights */
+@media (max-height: 840px) and (min-width: 901px) {
+  .top {
+    padding-top: 14px;
+  }
+
+  .tiffin {
+    width: 92px;
+    height: 108px;
+  }
+
+  .head {
+    padding-bottom: 14px;
+  }
+}

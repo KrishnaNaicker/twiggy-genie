@@ -47,6 +47,8 @@ export type Chat = {
   /** The ticket on screen ran out of time. */
   expired: boolean;
   placed: PlacedTicket | null;
+  /** The stamps have only just come in, so they may land. After a reload they are simply there. */
+  justChecked: boolean;
 };
 
 export type Change =
@@ -111,6 +113,7 @@ export function openChat(saved: SavedChat): Chat {
     preview: saved.preview,
     expired: false,
     placed: saved.placed,
+    justChecked: false,
   };
 }
 
@@ -217,6 +220,7 @@ function hear(chat: Chat, { name, data }: StreamEvent): Chat {
       return {
         ...chat,
         preview: data,
+        justChecked: true,
         cart: keepRating(chat.cart, data.cart),
         expired: false,
       };

@@ -5,7 +5,8 @@ import styles from "./ChatPage.module.css";
 import { Header } from "./Header";
 import { Notice } from "./Notice";
 import { Talk } from "./Talk";
-import { Tiffin } from "./Tiffin";
+import { Ticket } from "./Ticket";
+import { TicketHead } from "./TicketHead";
 import { Waiting } from "./Waiting";
 import { Write } from "./Write";
 
@@ -51,7 +52,14 @@ export function ChatPage() {
         </main>
       </div>
       <aside className={styles.leaf} aria-label="Your ticket">
-        <Tiffin steam={chat?.working ? "rising" : "none"} />
+        <TicketHead chat={chat} />
+        {chat && (
+          <Ticket
+            chat={chat}
+            onOrder={(confirmationId, ticked) => send({ kind: "order", confirmationId, ticked })}
+            onRenew={() => send({ kind: "ticket" })}
+          />
+        )}
       </aside>
     </div>
   );

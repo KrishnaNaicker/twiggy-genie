@@ -44,6 +44,17 @@
   color: var(--rice);
 }
 
+.leaf :focus-visible {
+  outline-color: var(--turmeric);
+}
+
+/* laptop heights */
+@media (max-height: 840px) and (min-width: 901px) {
+  .leaf {
+    padding-bottom: 10px;
+  }
+}
+
 @media (max-width: 900px) {
   .app {
     display: block;

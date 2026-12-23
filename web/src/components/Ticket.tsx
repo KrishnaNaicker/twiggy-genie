@@ -1,0 +1,261 @@
+"use client";
+
+import { useState } from "react";
+
+import type { Chat } from "@/lib/chat";
+import { limitMarks } from "@/lib/marks";
+import type { Cart, Limits, MentionedAllergens, Preview, Stamp } from "@/lib/types";
+import buttons from "./Button.module.css";
+import styles from "./Ticket.module.css";
+import { VegMark } from "./VegMark";
+
+type Props = {
+  chat: Chat;
+  onOrder: (confirmationId: string, ticked: string[]) => void;
+  onRenew: () => void;
+};
+
+/** The kitchen ticket. Only a preview that is still good shows stamps and an order button. */
+export function Ticket({ chat, onOrder, onRenew }: Props) {
+  const { cart, limits, preview, expired, placed, working } = chat;
+  if (cart.lines.length === 0 && placed) {
+    const { order, ticket } = placed;
+    return (
+      <Paper cart={ticket.cart}>
+        <Sum total={order.total} minutes={order.eta_minutes} />
+        <Checks preview={ticket} />
+        <DeliverTo address={order.delivery_address} />
+        <p className={styles.foot}>Order {order.order_id}</p>
+      </Paper>
+    );
+  }
+  if (preview && !expired) {
+    return (
+      <Paper cart={cart}>
+        <Sum total={preview.total} minutes={cart.eta_minutes} />
+        <Checks preview={preview} landing={chat.justChecked} />
+        <DeliverTo address={preview.delivery_address} />
+        <OrderForm key={preview.confirmation_id} chat={chat} preview={preview} onOrder={onOrder} />
+      </Paper>
+    );
+  }
+  const checking = chat.exchanges.at(-1)?.steps.some(isAdding) ?? false;
+  if (cart.lines.length === 0) {
+    return (
+      <section className={styles.ticket} aria-label="Order ticket">
+        {checking ? <NextLine /> : <p>Dishes show up here as Genie adds them.</p>}
+        <Marks limits={limits} />
+      </section>
+    );
+  }
+  return (
+    <Paper cart={cart} checking={checking}>
+      <Sum total={cart.total} />
+      <Marks limits={limits} />
+      <p className={styles.to}>You can order once every check has run.</p>
+      <button type="button" className={`${buttons.main} ${styles.go}`} disabled={working} onClick={onRenew}>
+        {expired ? "Get a fresh ticket" : "Check this order"}
+      </button>
+    </Paper>
+  );
+}
+
+const isAdding = (step: { tool: string; state: string }) =>
+  step.tool === "add_to_cart" && step.state === "running";
+
+type PaperProps = { cart: Cart; checking?: boolean; children: React.ReactNode };
+
+function Paper({ cart, checking = false, children }: PaperProps) {
+  return (
+    <section className={styles.ticket} aria-label="Order ticket">
+      <div className={styles.place}>
+        <h3>{cart.restaurant_name}</h3>
+        {cart.restaurant_rating !== null && <span>Rated {cart.restaurant_rating.toFixed(1)}</span>}
+      </div>
+      <ul>
+        {cart.lines.map((line) => (
+          <li key={line.dish_id} className={styles.line}>
+            <VegMark type={line.veg_type} />
+            <span className={styles.name}>
+              {line.quantity} {line.name}
+            </span>
+            <span>₹{line.line_total}</span>
+            <small>{describeDish(line.spice_level, line.allergens)}</small>
+            {!line.safe_for_you && (
+              <small className={styles.warning}>{line.blocked_reasons.join(" ")}</small>
+            )}
+          </li>
+        ))}
+      </ul>
+      {checking && <NextLine />}
+      {cart.delivery_problem && <p className={styles.warning}>{cart.delivery_problem}</p>}
+      {children}
+    </section>
+  );
+}
+
+function describeDish(spice: number, allergens: string[]): string {
+  const heat = spice === 0 ? "Not spicy." : `Spice ${spice} of 5.`;
+  const has = allergens.map((allergen) => allergen.replace("_", " ")).join(", ");
+  return has ? `${heat} Has ${has}.` : heat;
+}
+
+function NextLine() {
+  return (
+    <div className={`${styles.line} ${styles.next}`}>
+      <span className={styles.box} aria-hidden="true" />
+      <span className={styles.name}>Next dish</span>
+      <span>checking</span>
+    </div>
+  );
+}
+
+function Sum({ total, minutes }: { total: number; minutes?: number | null }) {
+  const checked = minutes !== undefined;
+  return (
+    <dl className={styles.sum}>
+      <div>
+        <dt>{checked ? "Total, no added fees" : "So far"}</dt>
+        <dd>{checked ? <span className={styles.mark}>₹{total}</span> : `₹${total}`}</dd>
+      </div>
+      {checked && minutes !== null && (
+        <div>
+          <dt>Arrives in about</dt>
+          <dd>{minutes} min</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** Limits that nothing has checked. These never look like a stamp. */
+function Marks({ limits }: { limits: Limits }) {
+  const marks = limitMarks(limits);
+  if (marks.length === 0) return null;
+  return (
+    <ul className={listClass(marks.length)} aria-label="Not checked yet">
+      {marks.map((mark) => (
+        <li key={mark}>
+          <span className={styles.unchecked}>{mark}</span>
+          <small>Not checked yet</small>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Checks({ preview, landing = false }: { preview: Preview; landing?: boolean }) {
+  const confirmed = preview.stamps.filter((stamp) => stamp.confirmed);
+  const unsure = preview.stamps.filter((stamp) => !stamp.confirmed);
+  return (
+    <>
+      {confirmed.length > 0 && (
+        <ul
+          className={`${listClass(confirmed.length)} ${landing ? styles.landing : ""}`}
+          aria-label="Checked"
+        >
+          {confirmed.map((stamp) => (
+            <li key={stamp.id}>
+              <span className={styles.stamp}>{stamp.label}</span>
+              <small>{stamp.detail}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {unsure.map((stamp) => (
+        <NotConfirmed key={stamp.id} stamp={stamp} />
+      ))}
+      {preview.mentioned_allergens.map((dish) => (
+        <Mentioned key={dish.dish_id} dish={dish} />
+      ))}
+    </>
+  );
+}
+
+// Up to four sit across the whole ticket. More than that wrap from the left.
+const listClass = (count: number) => `${styles.stamps} ${count <= 4 ? styles.spread : ""}`;
+
+function NotConfirmed({ stamp }: { stamp: Stamp }) {
+  return (
+    <div className={styles.unsure}>
+      <span className={styles.warn}>Not confirmed</span>
+      <p>
+        <b>{stamp.label}.</b> {stamp.detail}
+      </p>
+    </div>
+  );
+}
+
+function Mentioned({ dish }: { dish: MentionedAllergens }) {
+  const allergens = dish.allergens.join(" and ");
+  return (
+    <div className={styles.unsure}>
+      <span className={styles.warn}>Has {allergens}</span>
+      <p>
+        <b>You mentioned {allergens}.</b> {dish.name} contains it.
+      </p>
+    </div>
+  );
+}
+
+function DeliverTo({ address }: { address: string }) {
+  return (
+    <p className={styles.to}>
+      Deliver to <b>{address}</b>
+    </p>
+  );
+}
+
+type OrderFormProps = { chat: Chat; preview: Preview; onOrder: Props["onOrder"] };
+
+/** The tick boxes and the button. A new ticket gets a new form, so its boxes start empty. */
+function OrderForm({ chat, preview, onOrder }: OrderFormProps) {
+  const [ticked, setTicked] = useState<string[]>([]);
+  const open = preview.needs.length - ticked.length;
+  const placing = chat.working && chat.exchanges.at(-1)?.byButton;
+
+  function tick(id: string, on: boolean) {
+    setTicked(on ? [...ticked, id] : ticked.filter((other) => other !== id));
+  }
+
+  return (
+    <form
+      className={styles.order}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (open === 0 && !chat.working) onOrder(preview.confirmation_id, ticked);
+      }}
+    >
+      {preview.needs.map((need) => (
+        <label key={need.id} className={styles.accept}>
+          <input
+            type="checkbox"
+            checked={ticked.includes(need.id)}
+            onChange={(event) => tick(need.id, event.target.checked)}
+          />
+          {need.text}
+        </label>
+      ))}
+      <button
+        type="submit"
+        className={`${buttons.main} ${styles.go}`}
+        disabled={open > 0 || chat.working}
+        aria-describedby="ticket-foot"
+      >
+        {placing ? "Placing your order" : `Place order for ₹${preview.total}`}
+      </button>
+      <p id="ticket-foot" className={styles.foot}>
+        {open > 0 && `${askToTick(preview.needs.length)} `}
+        This ticket is good until {showTime(preview.expires_at)}.
+      </p>
+    </form>
+  );
+}
+
+function askToTick(boxes: number): string {
+  if (boxes === 1) return "Tick the box to order.";
+  return boxes === 2 ? "Tick both boxes to order." : "Tick every box to order.";
+}
+
+const showTime = (moment: string) =>
+  new Date(moment).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });

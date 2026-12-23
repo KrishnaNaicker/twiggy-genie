@@ -1,16 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { API } from "../playwright.config";
+import { box, say, talk } from "./kitchen";
 import { alert, call, signIn } from "./people";
-
-const talk = (page: Page) => page.getByRole("region", { name: "Conversation with Genie" });
-const box = (page: Page) => page.getByRole("textbox", { name: "Message Genie" });
-
-async function say(page: Page, text: string) {
-  await box(page).fill(text);
-  await box(page).press("Enter");
-}
 
 test("a reply streams in under the kitchen steps", async ({ page }) => {
   await signIn(page);
