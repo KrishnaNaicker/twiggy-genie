@@ -132,8 +132,11 @@ EATS_EGG = re.compile(r"\beggs?\b[^.,;]*\b(?:ok|okay|fine|allowed)\b|\beat eggs?
 ALLERGEN_WORDS = {
     *("dairy", "milk", "lactose", "gluten", "wheat", "soy", "soya", "egg", "shellfish"),
     *("peanut", "groundnut", "nut", "treenut", "cashew", "almond"),
+    *("walnut", "pistachio", "hazelnut", "pecan", "macadamia"),
     *("prawn", "shrimp", "crab", "seafood"),
-    *("doodh", "anda", "moongphali", "singdana", "kaju", "badam", "jhinga"),
+    *("lobster", "squid", "oyster", "mussel", "clam", "scallop"),
+    *("doodh", "anda", "ande", "anday", "moongphali", "singdana"),
+    *("kaju", "badam", "akhrot", "pista", "jhinga"),
 }
 ENDS_THE_LIST = {
     *("under", "below", "within", "less", "up", "upto", "max", "at", "around"),

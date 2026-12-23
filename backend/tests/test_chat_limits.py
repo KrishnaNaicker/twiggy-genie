@@ -75,6 +75,9 @@ from app.domain.chat_limits import (
         ("can i have a dosa with no dairy?", {"avoid": ["dairy"]}),
         ("is there a dosa with no nuts?", {"avoid": ["nuts"]}),
         ("i want a biryani, no nuts?", {"avoid": ["nuts"]}),
+        ("ande nahi chahiye", {"avoid": ["ande"]}),
+        ("no walnuts", {"avoid": ["walnuts"]}),
+        ("pista nahi", {"avoid": ["pista"]}),
         ("kaju mat daalna", {"avoid": ["kaju"]}),
         ("doodh aur anda nahi", {"avoid": ["doodh", "anda"]}),
         ("kya bina peanut kuch milega?", {"avoid": ["peanut"]}),
@@ -165,6 +168,30 @@ def test_food_rules_only_get_stricter() -> None:
 )
 def test_hinglish_words_reach_the_menus_own_allergens(message: str, allergen: str) -> None:
     assert ChatLimits().merge(find_limits(message)).food_rules.allergens == [allergen]
+
+
+NEWER_WORDS = {
+    "egg": ["ande", "anday"],
+    "tree_nut": [
+        *("walnut", "akhrot", "pista", "pistachio", "hazelnut", "pecan", "macadamia"),
+        *("walnuts", "pistachios", "hazelnuts", "pecans"),
+    ],
+    "shellfish": [
+        *("lobster", "squid", "oyster", "mussel", "clam", "scallop"),
+        *("oysters", "mussels", "clams", "scallops"),
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("allergen", "word"),
+    [(allergen, word) for allergen, words in NEWER_WORDS.items() for word in words],
+)
+def test_every_allergen_word_sets_a_limit_and_is_noticed(allergen: str, word: str) -> None:
+    for message in (f"no {word}", f"{word} nahi", f"{word} se allergy hai"):
+        assert ChatLimits().merge(find_limits(message)).food_rules.allergens == [allergen]
+    assert named_allergens([f"does it have {word}?"]) == {allergen}
+    assert find_limits(f"does it have {word}?") == ChatLimits()
 
 
 def test_the_latest_number_replaces_the_old_one() -> None:

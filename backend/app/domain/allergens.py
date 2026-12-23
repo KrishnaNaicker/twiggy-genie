@@ -9,12 +9,12 @@ SYNONYMS: dict[str, frozenset[str]] = {
         " casein buttermilk dahi doodh malai khoya",
         ("gluten",): "gluten wheat maida atta semolina suji sooji rava barley",
         ("soy",): "soy soya soja soybean soyabean soyabin tofu",
-        ("egg",): "egg anda",
+        ("egg",): "egg anda ande anday",
         ("peanut",): "peanut groundnut moongphali singdana",
         (
             "tree_nut",
-        ): "treenut dryfruit cashew cashewnut kaju almond badam pista pistachio walnut hazelnut"
-        " pecan macadamia",
+        ): "treenut dryfruit cashew cashewnut kaju almond badam pista pistachio walnut akhrot"
+        " hazelnut pecan macadamia",
         ("shellfish",): "shellfish crustacean prawn shrimp crab lobster jhinga seafood mollusc"
         " mollusk oyster mussel squid clam scallop calamari octopus crayfish",
         ("peanut", "tree_nut"): "nut",
