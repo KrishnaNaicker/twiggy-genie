@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const api = process.env.NEXT_PUBLIC_API_URL ?? "";
+const api = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 if (process.env.VERCEL && !api.startsWith("https://")) {
   throw new Error("Set NEXT_PUBLIC_API_URL to the API's https address.");
 }

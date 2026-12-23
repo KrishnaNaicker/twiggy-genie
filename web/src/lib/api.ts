@@ -3,7 +3,7 @@ import { expireSession, readSession } from "./session";
 import { readEvents } from "./stream";
 import type { StreamEvent } from "./types";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 // A sleeping server takes up to a minute to wake.
 const LONGEST_WAIT = 75_000;
