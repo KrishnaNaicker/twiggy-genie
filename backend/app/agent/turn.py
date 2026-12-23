@@ -180,6 +180,10 @@ class Turn:
         assert order is not None  # noqa: S101 - both callers have just checked
         if order.expired(self.genie.clock()):
             return await self.preview_again("That ticket ran out of time, so I checked it again.")
+        if order.profile != self.profile:
+            return await self.preview_again(
+                "Your profile changed since that ticket, so I checked it again."
+            )
         if confirmation.lacks_a_warning(order, self.named_allergens()):
             return await self.preview_again("Please check this before I order.")
         needs = order.open_needs(accepted)
@@ -419,6 +423,8 @@ class Turn:
     async def preview(self) -> tuple[dict[str, Any], Event]:
         chat = self.chat
         chat.order = None
+        # Read before the preview, so a change in between shows up as a difference later.
+        self.profile = await self.shop.shop.call("get_profile")
         preview = await self.shop.preview_order()
         cart = await self.shop.describe_cart(preview["cart"])
         chat.order = confirmation.build_pending_order(

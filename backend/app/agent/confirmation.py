@@ -24,6 +24,8 @@ class PendingOrder(BaseModel):
     preview: PreviewEvent
     budget: int
     unverified: list[str]
+    # The profile it was checked against. Tickets saved before this was kept have none.
+    profile: dict[str, Any] = {}
     # The first yes was given and the question about the open needs was asked.
     asked_needs: bool = False
     # Genie's question was the last thing said, so a plain "ok" can only be about the order.
@@ -69,7 +71,9 @@ def build_pending_order(
         needs=build_needs(preview, profile["budget"], unverified),
         mentioned_allergens=find_mentioned(ticket, named),
     )
-    return PendingOrder(preview=event, budget=profile["budget"], unverified=unverified)
+    return PendingOrder(
+        preview=event, budget=profile["budget"], unverified=unverified, profile=profile
+    )
 
 
 def find_mentioned(ticket: Ticket, named: Collection[str]) -> list[MentionedAllergens]:

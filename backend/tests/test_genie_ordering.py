@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from sqlalchemy import Engine, text
 
 from app.agent.shop import Shop
 from tests.genie_chat import (
@@ -513,3 +514,109 @@ async def test_the_user_can_cancel(diner: Diner) -> None:
 
     order = await diner.latest_order()
     assert order is not None and order["status"] == "CANCELLED"
+
+
+# The profile page is open to the user while a ticket waits.
+SESAME = {"allergens": ["sesame"]}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"diet": "veg"},
+        {"allergens": ["peanut"]},
+        SESAME,
+        {"budget": 200},
+        {"budget": 5000},
+        {"address": "12 Church Street"},
+    ],
+    ids=["diet", "tagged allergen", "sesame", "lower budget", "higher budget", "address"],
+)
+@pytest.mark.parametrize("by_button", [True, False], ids=["button", "yes"])
+async def test_a_profile_change_makes_a_waiting_ticket_ask_again(
+    diner: Diner, change: dict[str, Any], by_button: bool
+) -> None:
+    ticket = (await order_dosa(diner)).one("preview")["confirmation_id"]
+    await diner.change_profile(**change)
+
+    answer = await (diner.press_order(ticket) if by_button else diner.say("yes"))
+
+    assert (answer.tools, answer.ending) == (["preview_order"], "awaiting_yes")
+    assert answer.text.startswith("Your profile changed since that ticket")
+    assert answer.one("preview")["confirmation_id"] != ticket
+    assert await diner.latest_order() is None
+
+
+async def test_sesame_added_after_the_ticket_has_to_be_accepted(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.change_profile(**SESAME)
+
+    renewed = (await diner.say("yes")).one("preview")
+
+    assert [need["id"] for need in renewed["needs"]] == ["UNVERIFIED_ALLERGENS"]
+    [stamp] = renewed["stamps"]
+    assert (stamp["label"], stamp["confirmed"]) == ("No sesame", False)
+
+    unticked = await diner.press_order(renewed["confirmation_id"])
+    assert "sesame" in unticked.text
+    assert await diner.latest_order() is None
+
+    ticked = await diner.press_order(renewed["confirmation_id"], "UNVERIFIED_ALLERGENS")
+    assert ticked.ending == "ordered"
+
+
+async def test_a_budget_lowered_after_the_ticket_has_to_be_accepted(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.change_profile(budget=200)
+
+    renewed = (await diner.say("yes")).one("preview")
+
+    [need] = renewed["needs"]
+    assert need == {"id": "OVER_BUDGET", "text": "I'm fine with ₹343, which is over my ₹200 budget"}
+    assert (await diner.press_order(renewed["confirmation_id"])).ending == "awaiting_yes"
+    assert await diner.latest_order() is None
+    placed = await diner.press_order(renewed["confirmation_id"], "OVER_BUDGET")
+    assert placed.ending == "ordered"
+
+
+async def test_moving_city_with_a_waiting_ticket_orders_nothing(diner: Diner) -> None:
+    ticket = (await order_dosa(diner)).one("preview")["confirmation_id"]
+    await diner.change_profile(city="Delhi", address="Barakhamba Road")
+
+    answer = await diner.press_order(ticket)
+
+    assert answer.failures == ["OUT_OF_DELIVERY_AREA"]
+    assert await diner.latest_order() is None
+
+
+async def test_a_profile_changed_while_genie_works_is_on_the_ticket(diner: Diner) -> None:
+    thinking = asyncio.Event()
+    asking = asyncio.create_task(
+        diner.say("a dosa please", calls(add()), calls(preview(), wait_for=thinking))
+    )
+    while len(diner.model.requests) < 2:  # noqa: ASYNC110 - the script has no event for this
+        await asyncio.sleep(0.01)
+    await diner.change_profile(budget=200)
+    thinking.set()
+
+    [need] = (await asking).one("preview")["needs"]
+
+    assert need["text"].endswith("which is over my ₹200 budget")
+
+
+async def test_a_new_name_leaves_the_ticket_alone(diner: Diner) -> None:
+    ticket = (await order_dosa(diner)).one("preview")["confirmation_id"]
+    await diner.change_profile(name="Asha")
+    assert (await diner.press_order(ticket)).ending == "ordered"
+
+
+async def test_a_ticket_saved_before_profiles_were_kept_asks_again(
+    diner: Diner, engine: Engine
+) -> None:
+    await order_dosa(diner)
+    with engine.begin() as database:
+        database.execute(
+            text("UPDATE conversations SET pending = pending #- '{order,profile}' WHERE id = :id"),
+            {"id": diner.chat_id},
+        )
+    assert (await diner.say("yes")).tools == ["preview_order"]

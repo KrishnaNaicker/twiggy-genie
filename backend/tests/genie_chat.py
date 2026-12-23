@@ -182,6 +182,10 @@ class Diner:
         saved: dict[str, Any] = (await self.http.get(self.chat_url)).json()
         return saved
 
+    async def change_profile(self, **changes: Any) -> None:
+        response = await self.http.patch("/api/me", json=changes)
+        assert response.status_code == 200, response.text
+
     async def cart_total(self) -> int:
         total: int = (await self.http.get("/api/cart")).json()["total"]
         return total
