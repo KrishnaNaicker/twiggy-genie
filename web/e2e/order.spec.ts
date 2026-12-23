@@ -251,6 +251,8 @@ test("the keyboard lands on the news after ordering", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(title(page, "Order placed")).toBeFocused();
   await expect(title(page, "Order placed")).toHaveCSS("outline-style", "solid");
+  // The button comes with the first news from the kitchen.
+  await expect(cancelButton(page)).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(cancelButton(page)).toBeFocused();
 });
