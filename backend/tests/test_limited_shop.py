@@ -8,7 +8,8 @@ import pytest
 
 from app.agent.limited_shop import LimitedShop, Offer, OverLimit
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
-from app.domain.chat_limits import ChatLimits, Diet
+from app.domain.chat_limits import ChatLimits, Diet, find_limits
+from app.services.availability import HIDDEN_BY_FILTERS
 from tests.live_server import LiveServer
 
 SOUTH_INDIAN = "R001"
@@ -75,12 +76,25 @@ async def test_a_dish_nobody_sells_is_still_final_with_a_diet_in_the_chat(
     assert "That is final" in found["empty_reason"]
 
 
-async def test_similar_dishes_come_without_the_hint_too(live: LiveServer) -> None:
-    async with shopping(live, ChatLimits(diet="jain"), city="Delhi") as shop:
+async def test_similar_dishes_still_come_with_the_news_that_nobody_sells_the_right_one(
+    live: LiveServer,
+) -> None:
+    said = find_limits("i'm jain")
+    assert said.diet == "jain"
+    async with shopping(live, said, city="Delhi") as shop:
         found = await shop.search_restaurants(query="paneer biryani")
 
     assert found["results"] and not found["exact_match"]
-    assert found["availability"] is None
+    assert (
+        "No open restaurant in Delhi sells 'paneer biryani' at any price" in found["availability"]
+    )
+
+
+async def test_similar_dishes_come_without_a_promise_of_a_higher_price(live: LiveServer) -> None:
+    async with shopping(live, ChatLimits(diet="jain"), city="Mumbai") as shop:
+        found = await shop.search_restaurants(query="chicken biryani", max_price=250)
+
+    assert HIDDEN_BY_FILTERS not in f"{found['availability']} {found['empty_reason']}"
 
 
 async def test_a_stricter_search_than_the_limits_is_kept(live: LiveServer) -> None:

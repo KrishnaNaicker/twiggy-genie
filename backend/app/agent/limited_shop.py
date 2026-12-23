@@ -76,8 +76,10 @@ class LimitedShop:
 
     def keep_matches(self, found: dict[str, Any]) -> dict[str, Any]:
         # The server worked its hint out without this chat's diet, so the dish it says can be had
-        # for a higher price may be one that this diet rules out.
-        found = found | {"availability": None}
+        # for a higher price may be one that this diet rules out. "Nobody sells it" holds for all.
+        found = dict(found)
+        if HIDDEN_BY_FILTERS in (found["availability"] or ""):
+            found["availability"] = None
         if HIDDEN_BY_FILTERS in (found["empty_reason"] or ""):
             found["empty_reason"] = (
                 f"Nothing fits these filters and the {self.limits.diet} diet set in this chat."
