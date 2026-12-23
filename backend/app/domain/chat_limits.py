@@ -90,6 +90,21 @@ DIET = re.compile(
     r"(?P<diet>eggetarian|veg|vegetarian|jain)\b"
     r"|\b(?P<only>eggetarian|veg|vegetarian|jain)\s+only\b"
 )
+DENIED_BEFORE = re.compile(r"\b(?:non|not|never|no longer|(?:is|are|do|does)n'?t)\s+(?:\w+\s+)?$")
+DENIED_AFTER = re.compile(r"\s+(?:\w+\s+)?(?:nahi|nahin|nhi|mat)\b")
+
+CLAUSE = re.compile(r"[^,.;!?\n]+[,.;!?\n]*")
+# "Do" alone is no sign of a question, because it is also Hindi for two.
+STARTS_A_QUESTION = re.compile(
+    r"\s*(?:and |but |so |ok |oh )?(?:(?:is|are|does|has)(?:n'?t)?|was|were|have|kya"
+    r"|do (?:you|they|these|those|the))\b"
+)
+ENDS_A_QUESTION = re.compile(r"\bkya\W*$|\?\W*$")
+# "Do you have anything without nuts?" asks for food, so what it leaves out still counts.
+ASKS_FOR_FOOD = re.compile(
+    r"\b(?:anything|something|any|some|get|show|find|suggest|order|what|which|kuch|koi)\b"
+)
+ABOUT_ONE_DISH = re.compile(r"\b(?:in|inside) (?:it|this|that|them|there)\b|\b(?:is|us)mei?n?\b")
 EATS_EGG = re.compile(r"\beggs?\b[^.,;]*\b(?:ok|okay|fine|allowed)\b|\beat eggs?\b")
 
 # Words for the allergen itself. "No paneer" is about a dish, and mustn't rule out all dairy.
@@ -159,9 +174,20 @@ def find_minutes(text: str) -> int | None:
     return next((minutes for pattern, minutes in HOURS if pattern.search(text)), None)
 
 
+def is_question(clause: str) -> bool:
+    return bool(STARTS_A_QUESTION.match(clause) or ENDS_A_QUESTION.search(clause))
+
+
 def find_diet(text: str) -> Diet | None:
-    match = DIET.search(text)
-    if match is None:
+    """Read a diet the user states. "Is this veg only?" and "non-veg only" don't state one."""
+    clauses = CLAUSE.findall(text.replace("-", " "))
+    stated = "".join(clause for clause in clauses if not is_question(clause))
+    match = DIET.search(stated)
+    if (
+        match is None
+        or DENIED_BEFORE.search(stated[: match.start()])
+        or DENIED_AFTER.match(stated[match.end() :])
+    ):
         return None
     said = match["diet"] or match["only"]
     if said == "jain":
@@ -172,10 +198,18 @@ def find_diet(text: str) -> Diet | None:
 def find_allergens(text: str) -> list[str]:
     if NOT_ALLERGIC.search(text):
         return []
-    text = NO_AS_AN_ANSWER.sub(" ", text)
+    clauses = CLAUSE.findall(NO_AS_AN_ANSWER.sub(" ", text))
+    text = "".join(clause for clause in clauses if not asks_about_a_dish(clause))
     things = find_avoided(" ".join(re.sub(r"[-_/]", " ", text).split()))
     things += [word for pattern in HINGLISH_AVOIDED for word in pattern.findall(text)]
     return list(dict.fromkeys(word for thing in things for word in leading_allergens(thing)))
+
+
+def asks_about_a_dish(clause: str) -> bool:
+    """Tell "is there no milk in it?" from "do you have anything with no milk?"."""
+    return is_question(clause) and (
+        ABOUT_ONE_DISH.search(clause) is not None or ASKS_FOR_FOOD.search(clause) is None
+    )
 
 
 def leading_allergens(thing: str) -> list[str]:
