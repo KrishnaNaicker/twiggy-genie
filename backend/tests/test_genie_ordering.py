@@ -228,6 +228,51 @@ async def test_an_allergen_the_user_named_is_pointed_out(diner: Diner) -> None:
     assert (await diner.say("yes")).ending == "ordered"
 
 
+NAMED_LATE = ["i react badly to peanuts", "does it have peanut?"]
+
+
+@pytest.mark.parametrize("message", NAMED_LATE)
+@pytest.mark.parametrize("button", [False, True], ids=["chat", "button"])
+async def test_an_allergen_named_after_the_ticket_needs_a_new_one(
+    diner: Diner, message: str, button: bool
+) -> None:
+    old = await diner.say("lemon rice", *RICE)
+    assert old.one("preview")["mentioned_allergens"] == []
+    ticket = old.one("preview")["confirmation_id"]
+    await diner.say(message, says("Okay."))
+
+    late = await (diner.press_order(ticket) if button else diner.say("place the order"))
+
+    assert (late.tools, late.ending) == (["preview_order"], "awaiting_yes")
+    assert "Lemon Rice (Regular) contains peanut, which you mentioned." in late.text
+    assert late.one("preview")["mentioned_allergens"][0]["allergens"] == ["peanut"]
+    assert late.one("preview")["confirmation_id"] != ticket
+    assert await diner.latest_order() is None
+
+    # The old ticket stays dead, and one yes to the new one is enough.
+    fresh = late.one("preview")["confirmation_id"]
+    placed = await (diner.press_order(fresh) if button else diner.say("yes"))
+    assert placed.ending == "ordered"
+
+
+@pytest.mark.parametrize("button", [False, True], ids=["chat", "button"])
+async def test_a_ticket_that_already_warned_is_not_shown_again(diner: Diner, button: bool) -> None:
+    shown = await diner.say("peanut rice please", *RICE)
+    await diner.say("does it have peanut?", says("It does."))
+
+    ticket = shown.one("preview")["confirmation_id"]
+    placed = await (diner.press_order(ticket) if button else diner.say("place the order"))
+
+    assert (placed.tools, placed.ending) == (["place_order"], "ordered")
+
+
+async def test_an_allergen_the_ticket_lacks_changes_nothing(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.say("does it have peanut?", says("Peanut isn't listed for it."))
+
+    assert (await diner.say("place the order")).tools == ["place_order"]
+
+
 async def test_asking_for_an_allergen_locks_nothing(diner: Diner) -> None:
     shown = await diner.say("peanut rice please", *RICE)
 

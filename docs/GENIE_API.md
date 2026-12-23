@@ -76,6 +76,8 @@ same gate as a "yes" in chat, uses no model, and works after a daily limit is re
 - **A box is missing:** Genie asks about it, and nothing is ordered (`done: awaiting_yes`).
 - **The ticket expired or the cart changed:** a new `preview` arrives and Genie asks again. Nothing is
   ordered, so clear the boxes.
+- **The user named an allergen after the ticket was shown, and a dish contains it:** the same happens,
+  and the new `preview` lists it in `mentioned_allergens`.
 
 ## Errors
 

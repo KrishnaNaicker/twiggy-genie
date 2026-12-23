@@ -85,6 +85,11 @@ def find_mentioned(ticket: Ticket, named: Collection[str]) -> list[MentionedAlle
     ]
 
 
+def lacks_a_warning(order: PendingOrder, named: Collection[str]) -> bool:
+    """Say whether the user named an allergen in it after the ticket was shown."""
+    return find_mentioned(order.preview.cart, named) != order.preview.mentioned_allergens
+
+
 def build_stamps(
     ticket: Ticket, profile: dict[str, Any], limits: ChatLimits, unverified: list[str]
 ) -> list[Stamp]:
