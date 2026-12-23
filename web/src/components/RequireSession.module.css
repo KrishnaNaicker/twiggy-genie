@@ -1,0 +1,8 @@
+.waiting {
+  display: grid;
+  place-content: center;
+  min-height: 100vh;
+  padding: 20px;
+  text-align: center;
+  color: var(--quiet);
+}

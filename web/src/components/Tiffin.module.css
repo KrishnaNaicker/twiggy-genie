@@ -1,0 +1,63 @@
+.tiffin {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 122px;
+}
+
+.tiffin svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.steam {
+  fill: none;
+  stroke: #dce6de;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.still .steam {
+  opacity: 1;
+}
+
+.rising .steam {
+  opacity: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: rise 3.2s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+
+@keyframes rise {
+  0% {
+    stroke-dashoffset: 0.98;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  45%,
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  92% {
+    opacity: 0.6;
+  }
+  100% {
+    stroke-dashoffset: -0.98;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rising .steam {
+    stroke-dasharray: none;
+  }
+}

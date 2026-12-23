@@ -1,0 +1,39 @@
+.main {
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--leaf);
+  color: var(--rice);
+  font: 600 17px/1 var(--text);
+}
+
+.main:hover {
+  background: var(--leaf-deep);
+}
+
+.main:active {
+  transform: translateY(1px);
+}
+
+.main:disabled {
+  background: #e1e6e3;
+  color: var(--quiet);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.plain {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  color: var(--leaf);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.plain:hover {
+  color: var(--ink);
+}

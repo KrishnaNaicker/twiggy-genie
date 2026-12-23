@@ -40,6 +40,7 @@ export function readSession(): Session | null {
 }
 
 export function startSession({ token, demo }: Session): void {
+  expired = false;
   if (demo) write(DEMO_TOKEN, token);
   write(CHAT, null);
   write(TOKEN, token);
@@ -52,6 +53,15 @@ export function endSession(): void {
   write(TOKEN, null);
   announce();
 }
+
+/** The server no longer accepts the token, so the user has to log in again. */
+export function expireSession(): void {
+  expired = readSession()?.demo === false;
+  endSession();
+}
+
+let expired = false;
+export const loginExpired = () => expired;
 
 export const readDemoToken = () => read(DEMO_TOKEN);
 export const forgetDemoToken = () => write(DEMO_TOKEN, null);

@@ -1,5 +1,5 @@
 import { noteServerTime } from "./clock";
-import { endSession, readSession } from "./session";
+import { expireSession, readSession } from "./session";
 import { readEvents } from "./stream";
 import type { StreamEvent } from "./types";
 
@@ -28,7 +28,7 @@ export class Failure extends Error {
 export function unreachable(): Failure {
   return new Failure(
     "UNREACHABLE",
-    "I can't reach the kitchen right now. Check your connection, or try again in a moment.",
+    "I can’t reach the kitchen right now. Check your connection, or try again in a moment.",
   );
 }
 
@@ -46,6 +46,11 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   } catch {
     throw unreachable();
   }
+}
+
+/** Start a sleeping server early, while the user is still reading. */
+export function wakeServer(): void {
+  fetch(`${API}/health`).catch(() => {});
 }
 
 /**
@@ -90,7 +95,7 @@ async function send(path: string, options: Options, signal: AbortSignal): Promis
   if (response.ok) return response;
   const failure = await readFailure(response);
   // Only the current login may end the session. A stale demo token is checked on its own.
-  if (failure.code === "UNAUTHORIZED" && token === readSession()?.token) endSession();
+  if (failure.code === "UNAUTHORIZED" && token === readSession()?.token) expireSession();
   throw failure;
 }
 

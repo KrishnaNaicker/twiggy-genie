@@ -1,0 +1,87 @@
+.field > label,
+.group legend {
+  display: block;
+  padding: 0;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1.5px solid var(--edge);
+}
+
+.line:focus-within {
+  border-color: var(--leaf);
+  box-shadow: 0 1.5px 0 var(--leaf);
+}
+
+.line:has([aria-invalid]) {
+  border-color: var(--chilli);
+}
+
+.line input,
+.line select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+}
+
+.line select {
+  cursor: pointer;
+}
+
+.hint {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+
+.problem {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--chilli);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin-top: 4px;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.choices input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--leaf);
+  cursor: pointer;
+}
+
+.other {
+  margin-top: 10px;
+}
+
+.stack {
+  display: grid;
+  gap: 28px;
+}
