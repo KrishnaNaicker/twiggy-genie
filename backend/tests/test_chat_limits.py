@@ -249,11 +249,22 @@ def test_naming_an_allergen_counts_however_it_is_said(message: str, named: set[s
         ("Egg Fried Rice", ["Two Egg  Fried Rices please", "make it three"], set()),
         ("Peanut Chikki", ["kuch meetha", "peanut chikki chahiye"], set()),
         ("Prawn Curry", ["get me a prawn curry"], set()),
+        ("Egg Fried Rice", ["two egg fried rices please"], set()),
+        ("Egg Fried Rice", ["Hi, I'd like 2 large egg fried rice."], set()),
+        ("Egg Fried Rice", ["mujhe ek egg fried rice chahiye"], set()),
         # The name gives it away, but the user also spoke about the allergen itself.
         ("Egg Fried Rice", ["egg fried rice", "does it have egg?"], {"egg"}),
         ("Peanut Chikki", ["peanuts make my kid ill", "peanut chikki please"], {"peanut"}),
         ("Peanut Chikki", ["my son can't have peanut chikki"], {"peanut"}),
         ("Peanut Chikki", ["anything but peanut chikki"], {"peanut"}),
+        ("Peanut Chikki", ["peanut chikki gives my daughter a rash"], {"peanut"}),
+        ("Egg Fried Rice", ["egg fried rice gives me hives"], {"egg"}),
+        ("Egg Fried Rice", ["skip the egg fried rice"], {"egg"}),
+        ("Egg Fried Rice", ["anything other than egg fried rice"], {"egg"}),
+        ("Egg Fried Rice", ["egg fried rice se khujli hoti hai"], {"egg"}),
+        ("Egg Fried Rice", ["egg fried rice 🤢"], {"egg"}),
+        # A plain order doesn't undo what was said before it.
+        ("Egg Fried Rice", ["egg fried rice gives me hives", "egg fried rice please"], {"egg"}),
         ("Peanut Chikki", ["is peanut chikki safe for my son"], {"peanut"}),
         # Another dish than the one asked for, or a name that doesn't say it.
         ("Egg Biryani", ["egg fried rice"], {"egg"}),

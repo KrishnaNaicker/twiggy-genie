@@ -173,11 +173,19 @@ NO_LIMIT = re.compile(
 )
 
 
-# With one of these in the message, a dish's name may be there as something to stay away from.
-NOT_AN_ORDER = re.compile(
-    r"n't\b|\b(?:no|not|never|without|except|but|instead|avoid\w*|allerg\w*|react\w*|ill|sick"
-    r"|safe|hate\w*|remove|cancel|cant|dont|nahi|nahin|nhi|mat|bina|problem)\b"
-)
+# All that a plain order says besides the dish. Any other word may be about what the dish does to
+# someone, as in "egg fried rice gives me hives", and no list could hold all of those.
+ORDER_WORDS = {
+    *("a", "an", "the", "some", "one", "two", "three", "four", "five", "six", "seven", "eight"),
+    *("nine", "ten", "eleven", "twelve", "dozen", "couple", "of", "more", "x"),
+    *("small", "medium", "large", "big", "regular", "special", "combo", "half", "full"),
+    *("plate", "plates", "portion", "portions", "bowl", "bowls", "serving", "servings"),
+    *("i", "i'd", "i'll", "we", "we'd", "me", "us", "can", "could", "would", "want", "need"),
+    *("like", "have", "take", "get", "give", "bring", "send", "order", "add", "for"),
+    *("please", "pls", "plz", "thanks", "thank", "you", "hi", "hello", "hey", "genie", "now", "ok"),
+    *("ek", "do", "teen", "char", "paanch", "mujhe", "hume", "humein", "chahiye", "dena", "dedo"),
+    *("de", "lao", "mangwa", "mangao", "bhej", "kar", "karo", "kardo", "bhai", "zara"),
+}
 
 
 def find_limits(message: str) -> ChatLimits:
@@ -305,8 +313,8 @@ def named_allergens(messages: Iterable[str]) -> set[str]:
 def allergens_to_point_out(dish_name: str, messages: Iterable[str]) -> set[str]:
     """List the allergens the user named, apart from asking for this very dish by its name.
 
-    "Egg fried rice please" already knows about the egg. Every other mention still counts, such as
-    "is there egg in it?", or "my son can't have egg fried rice".
+    "Two egg fried rices please" already knows about the egg. Every other mention still counts, such
+    as "is there egg in it?", or "egg fried rice gives me hives".
     """
     name = dish_name.split(" (")[0].lower()
     in_name = {allergen for word in meaningful_words(name) for allergen in lookup(word)}
@@ -315,12 +323,19 @@ def allergens_to_point_out(dish_name: str, messages: Iterable[str]) -> set[str]:
     if not named & in_name:
         return named
     asked_for = re.compile(rf"\b{re.escape(name)}s?\b")
-    others = []
-    for message in messages:
-        text = " ".join(message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split())
-        rest = asked_for.sub(" ", text)
-        others.append(text if NOT_AN_ORDER.search(rest) else rest)
+    others = [message for message in messages if not is_plain_order(message, asked_for)]
     return (named - in_name) | named_allergens(others)
+
+
+def is_plain_order(message: str, dish: re.Pattern[str]) -> bool:
+    """Say whether a message asks for a dish and says nothing else at all."""
+    text = " ".join(message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split())
+    rest, times = dish.subn(" ", text)
+    word = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
+    # An emoji can say it too, so only punctuation may be left over.
+    says_more = word.sub("", rest).strip(" .,!?-") != ""
+    known = all(found in ORDER_WORDS or found.isdecimal() for found in word.findall(rest))
+    return times > 0 and known and not says_more
 
 
 def leaves_something_out(clause: str, question: str | None) -> bool:
