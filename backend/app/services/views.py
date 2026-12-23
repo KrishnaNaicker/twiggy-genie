@@ -154,6 +154,24 @@ class OrderStatus(BaseModel):
     cancellable: bool
 
 
+class PastOrderLine(BaseModel):
+    name: str
+    quantity: int
+    line_total: int
+
+
+class PastOrder(BaseModel):
+    order_id: str
+    restaurant_name: str
+    lines: list[PastOrderLine]
+    total: int
+    delivery_address: str
+    placed_at: datetime
+    status: str
+    minutes_remaining: int | None
+    cancellable: bool
+
+
 class CancelledOrder(BaseModel):
     order_id: str
     status: Literal["CANCELLED"] = "CANCELLED"

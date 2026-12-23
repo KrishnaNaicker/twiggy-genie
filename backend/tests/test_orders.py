@@ -46,11 +46,23 @@ def insert_order(engine: Engine, headers: dict[str, str], *, seconds_ago: float 
                 user_id=owner,
                 restaurant_id="R001",
                 items=[
-                    {"dish_id": "D0001", "quantity": 1, "prep_minutes": 5},
-                    {"dish_id": "D0004", "quantity": 1, "prep_minutes": PREP_MINUTES},
+                    {
+                        "dish_id": "D0001",
+                        "name": "Dosa",
+                        "quantity": 1,
+                        "line_total": 243,
+                        "prep_minutes": 5,
+                    },
+                    {
+                        "dish_id": "D0004",
+                        "name": "Upma",
+                        "quantity": 2,
+                        "line_total": 100,
+                        "prep_minutes": PREP_MINUTES,
+                    },
                 ],
                 total=343,
-                address={"line": "Bengaluru centre"},
+                address={"line": "12 MG Road", "city": "Bengaluru"},
                 eta_minutes=ETA_MINUTES,
                 placed_at=now - timedelta(seconds=seconds_ago),
                 confirmation_id=confirmation_id,
@@ -213,3 +225,40 @@ async def test_no_shop_route_creates_an_order(
         "PUT /api/cart/items/{dish_id}",
         "POST /api/orders/{order_id}/cancel",
     }
+
+
+async def test_past_orders_are_listed_newest_first(client: AsyncClient, engine: Engine) -> None:
+    headers, stranger = await new_shopper(client), await new_shopper(client)
+    assert (await client.get("/api/orders", headers=headers)).json() == []
+    old = insert_order(engine, headers, seconds_ago=3600)
+    new = insert_order(engine, headers)
+    insert_order(engine, stranger)
+
+    latest, earlier = (await client.get("/api/orders", headers=headers)).json()
+
+    assert (earlier["order_id"], earlier["status"], earlier["cancellable"]) == (
+        old,
+        "DELIVERED",
+        False,
+    )
+    assert datetime.fromisoformat(latest.pop("placed_at")) <= datetime.now(UTC)
+    assert latest == {
+        "order_id": new,
+        "restaurant_name": "Chaat Hub 1",
+        "lines": [
+            {"name": "Dosa", "quantity": 1, "line_total": 243},
+            {"name": "Upma", "quantity": 2, "line_total": 100},
+        ],
+        "total": 343,
+        "delivery_address": "12 MG Road, Bengaluru",
+        "status": "PLACED",
+        "minutes_remaining": ETA_MINUTES,
+        "cancellable": True,
+    }
+
+
+async def test_only_the_latest_orders_are_listed(client: AsyncClient, engine: Engine) -> None:
+    headers = await new_shopper(client)
+    for age in range(22):
+        insert_order(engine, headers, seconds_ago=age)
+    assert len((await client.get("/api/orders", headers=headers)).json()) == 20

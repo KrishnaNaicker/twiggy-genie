@@ -16,6 +16,10 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 | `POST /api/genie/conversations/{id}/ticket` | none | stream. Checks the cart and sends a new `preview`. It never orders. |
 | `GET /api/orders/{id}/events` | none | stream of `order_status` |
 
+`GET /api/orders` lists the user's 20 latest orders, newest first: `{order_id, restaurant_name, lines,
+total, delivery_address, placed_at, status, minutes_remaining, cancellable}`, with `lines[]` as
+`{name, quantity, line_total}`.
+
 ## Streams
 
 Each event has a name and one line of JSON:

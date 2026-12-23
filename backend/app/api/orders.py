@@ -7,9 +7,14 @@ from app.api.streams import follow_order, stream_response
 from app.db.models import User
 from app.services import orders
 from app.services.context import Context
-from app.services.views import CancelledOrder, OrderStatus
+from app.services.views import CancelledOrder, OrderStatus, PastOrder
 
 router = APIRouter(prefix="/api/orders")
+
+
+@router.get("")
+async def list_orders(ctx: CurrentContext) -> list[PastOrder]:
+    return await orders.list_orders(ctx)
 
 
 @router.get("/latest")
