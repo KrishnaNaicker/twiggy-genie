@@ -27,6 +27,7 @@ from evals.server import EFFORT, MODELS, open_server
 from evals.user import load_lines
 
 RESULTS = Path(__file__).with_name("results")
+NOISY_LOGGERS = ("uvicorn.access", "httpx", "httpx2", "mcp", "app")
 NOT_STARTED = "The cost limit was reached before this chat."
 
 
@@ -68,7 +69,8 @@ async def play(
     lines = load_lines()
     spent = 0.0
     async with open_server(model=model, max_usd=run.max_usd, stand_in=stand_in) as server:
-        logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
+        for name in NOISY_LOGGERS:
+            logging.getLogger(name).setLevel(logging.WARNING)
         for number in range(1, run.rounds + 1):
             for intent_id in run.intents:
                 if spent + server.most_a_call_costs > run.max_usd:
