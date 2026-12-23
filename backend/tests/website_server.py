@@ -12,28 +12,20 @@ from typing import Any
 from uuid import uuid4
 
 import uvicorn
-from alembic import command
-from alembic.config import Config
 from fastapi import FastAPI
 from pydantic import SecretStr
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import Session
 
 from app.__main__ import server_config
 from app.agent import history
 from app.agent.model import ModelUnavailable, Reply, Usage
-from app.db.engine import psycopg_url
 from app.db.models import Order
 from app.main import create_app
-from app.settings import REPO_ROOT, Settings
-from seed.load import load_catalogue
+from app.settings import Settings
 from tests.genie_chat import USAGE, Step, calls, says
-from tests.local_database import require_local_test_database
+from tests.local_database import rebuild_database
 
 PORT = 8217
 SITE = "http://localhost:3217"
-MAIN_DATABASE = "postgresql://postgres:postgres@127.0.0.1:54329/twiggy_test"
-DATABASE = "postgresql://postgres:postgres@127.0.0.1:54329/website_test"
 
 CHAAT_CORNER = "R045"  # Delhi, rated 4.4
 PAV_BHAJI = "D1121"  # ₹136, gluten and dairy
@@ -154,23 +146,6 @@ class SceneModel:
         return Reply(content, "tool_use" if step.calls else "end_turn", USAGE)
 
 
-def prepare_database() -> None:
-    """Rebuild a database that only this server uses."""
-    require_local_test_database(DATABASE)
-    main = create_engine(psycopg_url(SecretStr(MAIN_DATABASE)), isolation_level="AUTOCOMMIT")
-    with main.connect() as connection:
-        connection.execute(text("DROP DATABASE IF EXISTS website_test WITH (FORCE)"))
-        connection.execute(text("CREATE DATABASE website_test"))
-    main.dispose()
-    config = Config(REPO_ROOT / "backend" / "alembic.ini")
-    config.attributes["database_url"] = SecretStr(DATABASE)
-    command.upgrade(config, "head")
-    engine = create_engine(psycopg_url(SecretStr(DATABASE)))
-    with Session(engine) as session, session.begin():
-        load_catalogue(session)
-    engine.dispose()
-
-
 def add_time_machine(app: FastAPI) -> None:
     """Let a test make an order older, since a real delivery takes minutes."""
 
@@ -186,10 +161,10 @@ def add_time_machine(app: FastAPI) -> None:
 
 
 def main() -> None:
-    prepare_database()
+    database_url = rebuild_database("website_test")
     settings = Settings(
         _env_file=None,
-        database_url=SecretStr(DATABASE),
+        database_url=SecretStr(database_url),
         port=PORT,
         web_origins=SITE,
         eval_tokens_per_minute=100_000,
