@@ -1,0 +1,119 @@
+"""Decide whether a message is a clear yes, or asks to cancel. No model is involved.
+
+A yes places an order, so a message only counts when every word in it is a known yes or a polite
+filler. "Yes but make it two" and "yes 2 plates" both contain something else, so neither does.
+"""
+
+import re
+import unicodedata
+
+MAX_LENGTH = 100
+YES_SYMBOLS = "\N{THUMBS UP SIGN}\N{WHITE HEAVY CHECK MARK}"
+WORD = re.compile(rf"[^\W_]+(?:'[^\W_]+)?|[{YES_SYMBOLS}]")
+# \w leaves out Devanagari vowel signs, so those words are matched before splitting.
+DEVANAGARI = {
+    "हाँ": "haan",
+    "हां": "haan",
+    "जी": "ji",
+    "ठीक है": "theek hai",
+    "ठीक": "theek",
+    "कर दो": "kar do",
+    "ऑर्डर": "order",
+}
+
+PLACE_THE_ORDER = (
+    r"place (?:it|order|the order|my order|this order|that order)",
+    r"confirm (?:order|the order|my order|this order)",
+    r"order (?:kar do|kardo|karo|kar de|kar dijiye|kar dena)",
+    r"order (?:place|confirm) (?:kar do|kardo|karo)",
+)
+YES = (
+    *PLACE_THE_ORDER,
+    r"y(?:es+|eah|ea|ep|up)",
+    r"ok(?:ay|ey)?",
+    r"sure",
+    r"absolutely",
+    r"definitely",
+    r"of course",
+    r"confirm(?:ed)?",
+    r"go ahead",
+    r"go for it",
+    r"do it",
+    r"done",
+    r"order (?:it|now|this)",
+    r"ha+n?(?: ?ji)?",
+    r"ji(?: ha+n?)?",
+    r"th(?:ee|i)k(?: hai| h)?",
+    r"(?:kar|bhej|manga|mangwa) ?(?:do|de|dijiye)",
+    r"karo",
+    r"chalega",
+    r"bilkul",
+    r"pakka",
+    "\N{THUMBS UP SIGN}",
+    "\N{WHITE HEAVY CHECK MARK}",
+)
+FILLER = (
+    r"please|pls|plz|thanks|thank you|bhai|yaar|genie|now|abhi|and|then|just|anyway",
+    r"perfect|great|good|fine|(?:looks|sounds|all) good",
+    r"that's (?:ok|okay|fine|good)|thats (?:ok|okay|fine|good)|no problem|i understand|i know",
+)
+
+CANCEL = re.compile(
+    r"\bcanc(?:el|le)\w*\b|\bcall (?:it|the order|my order) off\b|\bcall off\b"
+    r"|\bstop (?:the|my|this) order\b|\border (?:rok|radd)\b|\brok do\b"
+)
+NOT_CANCEL = re.compile(
+    r"\b(?:don'?t|do not|dont|never|not|no need to|without|mat|didn'?t)\b[^.!?]*\bcanc"
+    r"|\bcanc(?:el|le)\w*\s+(?:mat|nahi|nahin|na)\b"
+    r"|\b(?:cancellation|cancell?ed)\b"
+    r"|\b(?:how|what|when|if|why|until)\b[^.!?]*\bcanc"
+)
+
+
+def phrases(patterns: tuple[str, ...]) -> str:
+    return "|".join(f"(?:{pattern})" for pattern in patterns)
+
+
+CLEAR_YES = re.compile(rf"(?:(?:{phrases((*YES, *FILLER))})(?: |$))+")
+HAS_YES = re.compile(rf"(?:^| )(?:{phrases(YES)})(?= |$)")
+HAS_ORDER = re.compile(rf"(?:^| )(?:{phrases(PLACE_THE_ORDER)})(?= |$)")
+LAUGH = re.compile(r"(?:ha ?){2,}")
+
+
+def is_clear_yes(message: str) -> bool:
+    """Accept a yes given straight after a question. "ok" and "kar do" are enough here."""
+    words = plain_words(message)
+    return says_nothing_else(words) and HAS_YES.search(words) is not None
+
+
+def is_order_command(message: str) -> bool:
+    """Accept only a yes that names the order itself, for when the talk has moved on since."""
+    words = plain_words(message)
+    return says_nothing_else(words) and HAS_ORDER.search(words) is not None
+
+
+def says_nothing_else(words: str) -> bool:
+    return CLEAR_YES.fullmatch(words) is not None and LAUGH.fullmatch(words) is None
+
+
+def plain_words(message: str) -> str:
+    """Return the words in lower case, or nothing for a question or a long message."""
+    if "?" in message or len(message) > MAX_LENGTH or has_other_symbols(message):
+        return ""
+    text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    for hindi, latin in DEVANAGARI.items():
+        text = text.replace(hindi, f" {latin} ")
+    return " ".join(WORD.findall(text))
+
+
+def has_other_symbols(message: str) -> bool:
+    """Spot emoji and currency signs, since "yes" with a thumbs down isn't a yes."""
+    return any(
+        unicodedata.category(character) in {"So", "Sc"} and character not in YES_SYMBOLS
+        for character in message
+    )
+
+
+def asks_to_cancel(message: str) -> bool:
+    text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    return CANCEL.search(text) is not None and NOT_CANCEL.search(text) is None
