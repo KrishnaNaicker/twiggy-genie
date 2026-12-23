@@ -1,7 +1,8 @@
+import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -47,9 +48,24 @@ class Settings(BaseSettings):
     genie_mcp_url: str = ""
     stream_keep_alive_seconds: float = 15
     order_poll_seconds: float = 2
+    # The website's exact addresses, such as https://genie.example.com, separated by commas.
+    web_origins: str = ""
     # One or more names, separated by commas. Render sets the second variable by itself.
     public_host: str = ""
     render_external_hostname: str = ""
+
+    @field_validator("web_origins")
+    @classmethod
+    def refuse_wildcards(cls, value: str) -> str:
+        """Only our own website may read answers in a browser, so a * is always a mistake."""
+        for origin in split_names(value):
+            if not re.fullmatch(r"https?://[A-Za-z0-9.:-]+", origin):
+                raise ValueError("Give exact addresses, such as https://genie.example.com.")
+        return value
+
+    @property
+    def allowed_web_origins(self) -> list[str]:
+        return split_names(self.web_origins)
 
     @property
     def mcp_url(self) -> str:
@@ -57,6 +73,9 @@ class Settings(BaseSettings):
 
     @property
     def public_hosts(self) -> list[str]:
-        names = f"{self.public_host},{self.render_external_hostname}".split(",")
-        bare = [name.strip().removeprefix("https://").rstrip("/") for name in names]
-        return list(dict.fromkeys(name for name in bare if name))
+        names = split_names(f"{self.public_host},{self.render_external_hostname}")
+        return list(dict.fromkeys(name.removeprefix("https://") for name in names))
+
+
+def split_names(names: str) -> list[str]:
+    return [tidy for name in names.split(",") if (tidy := name.strip().rstrip("/"))]

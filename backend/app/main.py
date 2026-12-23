@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.agent.genie import build_genie
@@ -46,6 +47,15 @@ def create_app(
         logins_per_email=RateLimiter(settings.logins_per_email_per_minute),
     )
     install_error_handlers(app)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allowed_web_origins,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        # Date lets the website count a ticket's time down without trusting the user's clock.
+        expose_headers=["Date", "Retry-After"],
+        max_age=7200,
+    )
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(eval_token.router)
