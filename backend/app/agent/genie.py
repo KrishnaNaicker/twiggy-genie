@@ -60,7 +60,7 @@ class Genie:
     ) -> tuple[Turn, asyncio.Task[None]]:
         """Take the chat and reply in the background, so the caller only has to pass on events."""
         chat = await self.chats.claim(caller.user_id, chat_id)
-        if history.count_user_messages(chat.messages) >= self.settings.genie_messages_per_chat:
+        if len(history.user_texts(chat.messages)) >= self.settings.genie_messages_per_chat:
             await self.chats.finish(chat)
             raise RuleError(
                 "CHAT_FULL", "This chat has got long. Start a new one, and your cart comes along."

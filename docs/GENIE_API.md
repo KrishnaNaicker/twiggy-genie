@@ -33,7 +33,7 @@ data: {"text":"Here's a crisp dosa."}
 | `tool_call` | `{id, tool, label, arguments}`. `label` is ready to show. |
 | `tool_result` | `{id, ok, summary, code}`. Same `id` as its call. `code` is null when `ok` is true. |
 | `cart` | `{cart, limits}`. The cart or a limit changed, so any ticket on screen is void. |
-| `preview` | `{confirmation_id, expires_at, cart, delivery_address, total, stamps, needs}` |
+| `preview` | `{confirmation_id, expires_at, cart, delivery_address, total, stamps, needs, mentioned_allergens}` |
 | `order` | `{order_id, status, total, eta_minutes, delivery_address, placed_at}`. The cart is now empty. |
 | `order_status` | `{order_id, status, timeline, eta_minutes, minutes_remaining, cancellable}` |
 | `done` | `{reason}` |
@@ -61,6 +61,11 @@ data: {"text":"Here's a crisp dosa."}
   `confirmed: false` as "Not confirmed", never as a tick.
 - `needs[]`: `{id, text}`. One tick box each. `id` is `HIGH_VALUE`, `OVER_BUDGET` or
   `UNVERIFIED_ALLERGENS`.
+
+- `mentioned_allergens[]`: `{dish_id, name, allergens}`. Dishes that contain an allergen the user
+  named in this chat without ruling it out, such as peanut after "peanut chikki please". Show it on
+  the ticket, for example "Contains peanut". It has no tick box: the order button or the first yes
+  covers it. Usually empty.
 
 ## Placing an order
 

@@ -79,8 +79,9 @@ def without_thinking(messages: list[Message]) -> list[Message]:
     ]
 
 
-def count_user_messages(messages: list[Message]) -> int:
-    return sum(is_from_user(message) for message in messages)
+def user_texts(messages: list[Message]) -> list[str]:
+    """Return the user's own words, without the state that the app puts before them."""
+    return [message["content"][-1]["text"] for message in messages if is_from_user(message)]
 
 
 def is_from_user(message: Message) -> bool:
@@ -93,7 +94,7 @@ def readable(messages: list[Message]) -> list[dict[str, str]]:
     shown = []
     for index, message in enumerate(messages):
         if message["role"] == "user":
-            text = message["content"][-1]["text"] if is_from_user(message) else ""
+            text = "".join(user_texts([message]))
         else:
             asked = last_question(messages[index : index + 2])
             text = "\n\n".join(part for part in (text_of(message["content"]), asked) if part)

@@ -67,6 +67,14 @@ class Need(BaseModel):
     text: str
 
 
+class MentionedAllergens(BaseModel):
+    """Allergens in a dish that the user named in this chat without ruling them out."""
+
+    dish_id: str
+    name: str
+    allergens: list[str]
+
+
 class PreviewEvent(Event):
     name = "preview"
     confirmation_id: str
@@ -76,6 +84,7 @@ class PreviewEvent(Event):
     total: int
     stamps: list[Stamp]
     needs: list[Need]
+    mentioned_allergens: list[MentionedAllergens] = []
 
 
 class OrderEvent(PlacedOrder, Event):

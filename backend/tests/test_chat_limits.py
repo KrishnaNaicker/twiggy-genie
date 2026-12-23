@@ -2,7 +2,13 @@ from typing import Any
 
 import pytest
 
-from app.domain.chat_limits import ChatLimits, drops_the_limit, find_limits, numbers_in
+from app.domain.chat_limits import (
+    ChatLimits,
+    drops_the_limit,
+    find_limits,
+    named_allergens,
+    numbers_in,
+)
 
 
 @pytest.mark.parametrize(
@@ -189,3 +195,20 @@ def test_dropping_a_limit_takes_plain_words() -> None:
     assert drops_the_limit("price doesn't matter")
     assert drops_the_limit("I'm not in a hurry")
     assert not drops_the_limit("show me more")
+
+
+@pytest.mark.parametrize(
+    ("message", "named"),
+    [
+        ("peanut chikki please", {"peanut"}),
+        ("is there no milk in it?", {"dairy"}),
+        ("my kid can't have nuts", {"peanut", "tree_nut"}),
+        ("moongfali se problem hoti hai", {"peanut"}),
+        ("is it eggless", {"egg"}),
+        ("no paneer this time", set()),
+        ("paneer butter masala please", set()),
+        ("make it two", set()),
+    ],
+)
+def test_naming_an_allergen_counts_however_it_is_said(message: str, named: set[str]) -> None:
+    assert named_allergens(["hello", message]) == named

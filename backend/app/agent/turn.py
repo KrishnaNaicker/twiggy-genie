@@ -34,6 +34,7 @@ from app.domain.chat_limits import (
     asks_about_a_limit,
     drops_the_limit,
     find_limits,
+    named_allergens,
     numbers_in,
 )
 from app.domain.consent import (
@@ -418,7 +419,10 @@ class Turn:
         chat.order = None
         preview = await self.shop.preview_order()
         cart = await self.shop.describe_cart(preview["cart"])
-        chat.order = confirmation.build_pending_order(preview, cart, self.profile, chat.limits)
+        named = named_allergens(history.user_texts(chat.messages))
+        chat.order = confirmation.build_pending_order(
+            preview, cart, self.profile, chat.limits, named
+        )
         seen = {key: value for key, value in preview.items() if key != "confirmation_id"}
         return seen, chat.order.preview
 

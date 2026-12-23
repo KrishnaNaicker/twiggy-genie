@@ -4,13 +4,14 @@ Code writes these questions, so a yes always answers exactly what was asked and 
 allergen in them is real.
 """
 
+import re
 from collections.abc import Collection
 from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
 
-from app.agent.events import Need, NeedId, PreviewEvent, Stamp, Ticket
+from app.agent.events import MentionedAllergens, Need, NeedId, PreviewEvent, Stamp, Ticket
 from app.domain.chat_limits import ChatLimits
 from app.domain.consent import is_clear_yes, is_order_command
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, add_avoided
@@ -49,8 +50,13 @@ class PendingOrder(BaseModel):
 
 
 def build_pending_order(
-    preview: dict[str, Any], cart: dict[str, Any], profile: dict[str, Any], limits: ChatLimits
+    preview: dict[str, Any],
+    cart: dict[str, Any],
+    profile: dict[str, Any],
+    limits: ChatLimits,
+    named: Collection[str] = (),
 ) -> PendingOrder:
+    """Describe a preview. named lists the allergens the user mentioned in this chat."""
     unverified: list[str] = preview["unverified_allergens"]
     ticket = Ticket.model_validate(cart)
     event = PreviewEvent(
@@ -61,8 +67,22 @@ def build_pending_order(
         total=preview["total"],
         stamps=build_stamps(ticket, profile, limits, unverified),
         needs=build_needs(preview, profile["budget"], unverified),
+        mentioned_allergens=find_mentioned(ticket, named),
     )
     return PendingOrder(preview=event, budget=profile["budget"], unverified=unverified)
+
+
+def find_mentioned(ticket: Ticket, named: Collection[str]) -> list[MentionedAllergens]:
+    """Find what the user named but nobody saved as a limit. A saved one never gets this far."""
+    return [
+        MentionedAllergens(
+            dish_id=line.dish_id,
+            name=line.name,
+            allergens=[allergen.replace("_", " ") for allergen in found],
+        )
+        for line in ticket.lines
+        if (found := [allergen for allergen in line.allergens if allergen in named])
+    ]
 
 
 def build_stamps(
@@ -123,13 +143,18 @@ def build_needs(preview: dict[str, Any], budget: int, unverified: list[str]) -> 
 
 
 def may_say(order: PendingOrder, message: str) -> bool:
-    """Refuse the model's own words about safety while an allergen is unconfirmed.
+    """Refuse the model's own words about safety while the ticket itself warns about an allergen.
 
     It once called a dish safe from sesame right above a ticket that said "Not confirmed: sesame".
     """
     said = message.lower()
-    claims = [*(allergen.lower() for allergen in order.unverified), "safe", "allerg"]
-    return not order.unverified or not any(claim in said for claim in claims)
+    mentioned = [name for dish in order.preview.mentioned_allergens for name in dish.allergens]
+    if not order.unverified and not mentioned:
+        return True
+    names = "|".join(re.escape(name) for name in mentioned) or "allergens?"
+    claims = rf"\bsafe|\ballerg|\bfree\b|\b(?:no|without|bina) (?:any )?(?:{names})"
+    unsure = any(allergen.lower() in said for allergen in order.unverified)
+    return not unsure and re.search(claims, said) is None
 
 
 def ask_to_place(order: PendingOrder) -> str:
@@ -139,9 +164,13 @@ def ask_to_place(order: PendingOrder) -> str:
         if order.unverified
         else ""
     )
+    contains = "".join(
+        f" {dish.name} contains {join_words(dish.allergens, 'and')}, which you mentioned."
+        for dish in preview.mentioned_allergens
+    )
     return (
         f"{describe_ticket(preview.cart)}. That's ₹{preview.total}, about"
-        f" {preview.cart.eta_minutes} minutes to {preview.delivery_address}.{unsure}"
+        f" {preview.cart.eta_minutes} minutes to {preview.delivery_address}.{unsure}{contains}"
         " Shall I place the order?"
     )
 

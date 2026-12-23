@@ -277,6 +277,21 @@ def find_allergens(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def named_allergens(messages: Iterable[str]) -> set[str]:
+    """List every allergen the user named, whatever they said about it.
+
+    This is only for telling them that a dish contains it. "Peanut chikki please" and "is there no
+    peanut in it?" both name one, and neither may rule it out.
+    """
+    named: set[str] = set()
+    for message in messages:
+        # "Eggless" and "dairyfree" name one too.
+        text = re.sub(r"(?:less|free)\b", " ", message.lower())
+        words = meaningful_words(text)
+        named |= {word for word in words if ALLERGEN_WORDS & word_forms(word)}
+    return {allergen for word in named for allergen in lookup(word)}
+
+
 def leaves_something_out(clause: str, question: str | None) -> bool:
     """Tell a request like "a dosa with no nuts?" from a question like "no milk in it?"."""
     if NO_ALLERGY.search(clause):

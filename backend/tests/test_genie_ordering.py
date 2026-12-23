@@ -10,6 +10,7 @@ from app.agent.shop import Shop
 from tests.genie_chat import (
     DOSA,
     IDLI,
+    LEMON_RICE,
     Diner,
     ScriptedModel,
     Step,
@@ -206,6 +207,69 @@ async def test_genie_never_vouches_for_an_unconfirmed_allergen(
 
         plain = await diner.say("show me again", calls(preview("Crisp and spicy.")))
         assert plain.text.startswith("Crisp and spicy.")
+
+
+RICE = (calls(add(LEMON_RICE)), calls(preview("Here you go.")))
+
+
+async def test_an_allergen_the_user_named_is_pointed_out(diner: Diner) -> None:
+    """Nothing here is a limit that code could read, and the scripted model saves none either."""
+    await diner.say("peanuts make my kid ill", says("Sorry to hear that. What would you like?"))
+
+    shown = await diner.say("lemon rice", *RICE)
+
+    assert shown.one("preview")["mentioned_allergens"] == [
+        {"dish_id": LEMON_RICE, "name": "Lemon Rice (Regular)", "allergens": ["peanut"]}
+    ]
+    assert shown.one("preview")["needs"] == []
+    assert shown.text.endswith(
+        "Lemon Rice (Regular) contains peanut, which you mentioned. Shall I place the order?"
+    )
+    assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_asking_for_an_allergen_locks_nothing(diner: Diner) -> None:
+    shown = await diner.say("peanut rice please", *RICE)
+
+    assert shown.failures == []
+    assert (await diner.saved_chat())["limits"]["avoid"] == []
+    assert "contains peanut" in shown.text
+    assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_pointing_out_an_allergen_never_adds_a_third_yes(diner: Diner) -> None:
+    shown = await diner.say(
+        "peanut rice for three", calls(add(LEMON_RICE, 3)), calls(preview("Three."))
+    )
+    assert "contains peanut" in shown.text
+
+    assert "over your ₹500 budget" in (await diner.say("yes")).text
+    assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_the_button_needs_no_box_for_a_named_allergen(diner: Diner) -> None:
+    shown = await diner.say("peanut rice please", *RICE)
+
+    placed = await diner.press_order(shown.one("preview")["confirmation_id"])
+
+    assert placed.ending == "ordered"
+
+
+async def test_a_dish_without_the_named_allergen_says_nothing(diner: Diner) -> None:
+    await diner.say("peanuts make my kid ill", says("Noted."))
+
+    shown = await order_dosa(diner)
+
+    assert shown.one("preview")["mentioned_allergens"] == []
+    assert "you mentioned" not in shown.text
+
+
+@pytest.mark.parametrize("claim", ["Peanut-free rice.", "It has no peanut.", "Safe to eat."])
+async def test_genie_cannot_deny_an_allergen_on_the_ticket(diner: Diner, claim: str) -> None:
+    shown = await diner.say("peanut?", calls(add(LEMON_RICE)), calls(preview(claim)))
+
+    assert claim not in shown.text
+    assert "contains peanut" in shown.text
 
 
 async def test_exactly_two_thousand_is_not_above_it(
