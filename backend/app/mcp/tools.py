@@ -86,7 +86,8 @@ class Tools:
 
         query is only for the name of a dish, cuisine or restaurant. For spicy food use min_spice.
         The profile's diet and allergens apply automatically.
-        If exact_match is false, tell the user these are only similar.
+        If exact_match is false, tell the user these are only similar. availability then says
+        whether the city has what was asked for at all, at any price. Take it as final.
         If there are no results, read empty_reason. If blocked_matches says why everything was
         held back, tell the user and search again for a safe option.
         """

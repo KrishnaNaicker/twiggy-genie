@@ -10,6 +10,7 @@ from app.domain.cuisines import drop_filler, find_cuisine, find_named_cuisine
 from app.domain.eta import distance_km
 from app.domain.guardrails import add_avoided
 from app.domain.negative_search import explain_negative
+from app.services.availability import explain_availability
 from app.services.catalogue import describe_dish, listing_notice, travel_to_user
 from app.services.context import Context
 from app.services.views import (
@@ -75,18 +76,25 @@ async def search_menus(ctx: Context, filters: SearchFilters) -> SearchResults:
     relevant = exact or matches
     if closed is not None and not relevant:
         return no_results(ctx, filters, closed.explanation)
-    return present_matches(ctx, filters, relevant, is_exact=bool(exact))
+    availability = None if exact else await explain_availability(ctx, filters)
+    return present_matches(ctx, filters, relevant, availability, is_exact=bool(exact))
 
 
 def present_matches(
-    ctx: Context, filters: SearchFilters, relevant: list[Match], *, is_exact: bool
+    ctx: Context,
+    filters: SearchFilters,
+    relevant: list[Match],
+    availability: str | None,
+    *,
+    is_exact: bool,
 ) -> SearchResults:
     safe = [match for match in relevant if match.dish.safe_for_you]
     return SearchResults(
         results=summarise_restaurants(ctx, safe)[: filters.limit],
         exact_match=is_exact,
         applied_filters=describe_filters(ctx, filters),
-        empty_reason=None if safe else explain_empty(ctx, filters, relevant),
+        empty_reason=None if safe else availability or explain_empty(ctx, filters, relevant),
+        availability=availability,
         blocked_matches=[] if safe else describe_blocked(relevant),
     )
 
@@ -120,7 +128,11 @@ async def resolve_cuisine(
     choices = f"Cuisines in {city}: {', '.join(sorted(in_city))}."
     if cuisine is None:
         return None, f"Twiggy has no cuisine called {wanted!r}. {choices}"
-    return None, f"No {cuisine} restaurants are available in {city}. {choices}"
+    nowhere = await explain_availability(
+        ctx, SearchFilters(cuisine=cuisine, include_closed=include_closed)
+    )
+    reason = " ".join(part for part in (nowhere, choices) if part)
+    return None, f"No {cuisine} restaurants are available in {city}. {reason}"
 
 
 async def list_cuisines(ctx: Context) -> Sequence[str]:

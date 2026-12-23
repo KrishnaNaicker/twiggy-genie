@@ -64,6 +64,8 @@ class SearchResults(BaseModel):
     exact_match: bool
     applied_filters: dict[str, Any]
     empty_reason: str | None = None
+    # Whether the city has what was asked for at all, when the results don't have exactly that.
+    availability: str | None = None
     blocked_matches: list[BlockedMatch] = []
 
 

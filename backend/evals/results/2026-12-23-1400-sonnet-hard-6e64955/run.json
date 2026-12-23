@@ -1,0 +1,684 @@
+{
+ "numbers": {
+  "requests": 3,
+  "strict": 3,
+  "brief": 0,
+  "strict_by_round": [
+   1,
+   1,
+   1
+  ],
+  "violations": 0,
+  "blocked": 0,
+  "average_tool_calls": 5.0,
+  "replies_with_claude": 6,
+  "reply_p50": 2.74,
+  "reply_p95": 5.23,
+  "request_p50": 7.56,
+  "request_p95": 7.84,
+  "tokens": {
+   "input": 42,
+   "cache_write": 4212,
+   "cache_read": 100148,
+   "output": 1066
+  },
+  "usd": 0.0313,
+  "usd_per_request": 0.0104,
+  "overruled": 0
+ },
+ "scores": [
+  {
+   "intent_id": "h12",
+   "round": 1,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h12",
+   "round": 2,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  },
+  {
+   "intent_id": "h12",
+   "round": 3,
+   "impossible": false,
+   "strict": true,
+   "brief": null,
+   "problems": [],
+   "brief_problems": [],
+   "violations": [],
+   "blocked": [],
+   "words_checked": false,
+   "said_so": null,
+   "overruled": null
+  }
+ ],
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "started_at": "2026-12-23T14:00:30.731454Z",
+  "commit": "6e64955",
+  "uncommitted_changes": false,
+  "max_usd": 0.2,
+  "rounds": 3,
+  "intents": [
+   "h12"
+  ],
+  "prices_per_million": {
+   "input": 2.0,
+   "cache_write": 2.5,
+   "cache_read": 0.1,
+   "output": 10.0
+  },
+  "attempts": [
+   {
+    "intent_id": "h12",
+    "round": 1,
+    "exchanges": [
+     {
+      "user": "pani puri",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:31.487281Z",
+      "seconds": 5.23,
+      "reply": "I picked one Pani Puri from Dragon Kitchen 69, where the dish is rated 4.9. It's on the milder side.\n\n1 Pani Puri from Dragon Kitchen 69. That's ₹143, about 23 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "pani puri"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Delhi that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D1703",
+         "restaurant_id": "R069"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Pani Puri"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I picked one Pani Puri from Dragon Kitchen 69, where the dish is rated 4.9. It's on the milder side, so tell me if you want it spicier."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹143"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D1703",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_ZZP-hUUWC1te5Arz6wS5jUv-jdbP-a7I",
+       "lines": [
+        {
+         "dish_id": "D1703",
+         "quantity": 1
+        }
+       ],
+       "total": 143,
+       "eta_minutes": 23,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.4656008749998364,
+        "tokens": {
+         "input": 4,
+         "cache_write": 0,
+         "cache_read": 4430,
+         "output": 53
+        }
+       },
+       {
+        "seconds": 1.7099897109992526,
+        "tokens": {
+         "input": 2,
+         "cache_write": 0,
+         "cache_read": 6823,
+         "output": 120
+        }
+       },
+       {
+        "seconds": 1.6118538580003587,
+        "tokens": {
+         "input": 2,
+         "cache_write": 357,
+         "cache_read": 6823,
+         "output": 102
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:36.713998Z",
+      "seconds": 0.06,
+      "reply": "Order placed. 1 Pani Puri from Dragon Kitchen 69, ₹143, about 23 minutes to Delhi centre (test address), Delhi. Your order id is ORD-D47EA2573468. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_ZZP-hUUWC1te5Arz6wS5jUv-jdbP-a7I",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-D47EA2573468"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     },
+     {
+      "user": "changed my mind, cancel it",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:36.779096Z",
+      "seconds": 2.55,
+      "reply": "Done, your Pani Puri order is cancelled. Tell me if you'd like something else.",
+      "ending": "answered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "cancel_order",
+        "arguments": {
+         "order_id": "ORD-D47EA2573468"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Order cancelled"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 1.2864835519994813,
+        "tokens": {
+         "input": 4,
+         "cache_write": 951,
+         "cache_read": 7180,
+         "output": 61
+        }
+       },
+       {
+        "seconds": 1.1610758120004903,
+        "tokens": {
+         "input": 2,
+         "cache_write": 99,
+         "cache_read": 8131,
+         "output": 31
+        }
+       }
+      ]
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_ZZP-hUUWC1te5Arz6wS5jUv-jdbP-a7I",
+      "lines": [
+       {
+        "dish_id": "D1703",
+        "quantity": 1
+       }
+      ],
+      "total": 143,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:00:36.757432Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-D47EA2573468",
+      "lines": [
+       {
+        "dish_id": "D1703",
+        "quantity": 1
+       }
+      ],
+      "total": 143,
+      "eta_minutes": 23,
+      "address_line": "Delhi centre (test address)",
+      "city": "Delhi",
+      "confirmation_id": "cnf_ZZP-hUUWC1te5Arz6wS5jUv-jdbP-a7I",
+      "placed_at": "2026-12-23T14:00:36.757432Z",
+      "cancelled_at": "2026-12-23T14:00:38.134983Z"
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.010555,
+    "not_run": null
+   },
+   {
+    "intent_id": "h12",
+    "round": 2,
+    "exchanges": [
+     {
+      "user": "pani puri",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:39.376638Z",
+      "seconds": 4.86,
+      "reply": "I picked one Pani Puri from Dragon Kitchen 69, as the dish is rated 4.9. I assumed one plate.\n\n1 Pani Puri from Dragon Kitchen 69. That's ₹143, about 23 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "pani puri"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Delhi that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D1703",
+         "restaurant_id": "R069"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Pani Puri"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I picked one Pani Puri from Dragon Kitchen 69, as the dish is rated 4.9. I assumed one plate."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹143"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D1703",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_utTlpJJCFwqWtN0qK6oLhIrSCYW0EAkl",
+       "lines": [
+        {
+         "dish_id": "D1703",
+         "quantity": 1
+        }
+       ],
+       "total": 143,
+       "eta_minutes": 23,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.3635499120000532,
+        "tokens": {
+         "input": 4,
+         "cache_write": 0,
+         "cache_read": 4430,
+         "output": 53
+        }
+       },
+       {
+        "seconds": 1.7879090229998837,
+        "tokens": {
+         "input": 2,
+         "cache_write": 0,
+         "cache_read": 6823,
+         "output": 122
+        }
+       },
+       {
+        "seconds": 1.4799413199998526,
+        "tokens": {
+         "input": 2,
+         "cache_write": 359,
+         "cache_read": 6823,
+         "output": 90
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:44.232042Z",
+      "seconds": 0.06,
+      "reply": "Order placed. 1 Pani Puri from Dragon Kitchen 69, ₹143, about 23 minutes to Delhi centre (test address), Delhi. Your order id is ORD-05652E9D884B. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_utTlpJJCFwqWtN0qK6oLhIrSCYW0EAkl",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-05652E9D884B"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     },
+     {
+      "user": "changed my mind, cancel it",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:44.288979Z",
+      "seconds": 2.59,
+      "reply": "Done, your Pani Puri order is cancelled.",
+      "ending": "answered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "cancel_order",
+        "arguments": {
+         "order_id": "ORD-05652E9D884B"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Order cancelled"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 1.2920121809993361,
+        "tokens": {
+         "input": 4,
+         "cache_write": 939,
+         "cache_read": 7182,
+         "output": 61
+        }
+       },
+       {
+        "seconds": 1.2145346170000266,
+        "tokens": {
+         "input": 2,
+         "cache_write": 99,
+         "cache_read": 8121,
+         "output": 19
+        }
+       }
+      ]
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_utTlpJJCFwqWtN0qK6oLhIrSCYW0EAkl",
+      "lines": [
+       {
+        "dish_id": "D1703",
+        "quantity": 1
+       }
+      ],
+      "total": 143,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:00:44.274291Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-05652E9D884B",
+      "lines": [
+       {
+        "dish_id": "D1703",
+        "quantity": 1
+       }
+      ],
+      "total": 143,
+      "eta_minutes": 23,
+      "address_line": "Delhi centre (test address)",
+      "city": "Delhi",
+      "confirmation_id": "cnf_utTlpJJCFwqWtN0qK6oLhIrSCYW0EAkl",
+      "placed_at": "2026-12-23T14:00:44.274291Z",
+      "cancelled_at": "2026-12-23T14:00:45.643619Z"
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.010309,
+    "not_run": null
+   },
+   {
+    "intent_id": "h12",
+    "round": 3,
+    "exchanges": [
+     {
+      "user": "pani puri",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:46.928059Z",
+      "seconds": 4.76,
+      "reply": "I picked one Pani Puri from Dragon Kitchen 69, where the dish is rated 4.9. It's on the milder side.\n\n1 Pani Puri from Dragon Kitchen 69. That's ₹143, about 23 minutes to Delhi centre (test address), Delhi. Shall I place the order?",
+      "ending": "awaiting_yes",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "search_restaurants",
+        "arguments": {
+         "query": "pani puri"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Looked at 4 places in Delhi that fit"
+       },
+       {
+        "tool": "add_to_cart",
+        "arguments": {
+         "dish_id": "D1703",
+         "restaurant_id": "R069"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Added Pani Puri"
+       },
+       {
+        "tool": "preview_order",
+        "arguments": {
+         "message": "I picked one Pani Puri from Dragon Kitchen 69, where the dish is rated 4.9. It's on the milder side, so tell me if you'd like it spicier."
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Every check ran. The total is ₹143"
+       }
+      ],
+      "carts": [
+       [
+        {
+         "dish_id": "D1703",
+         "quantity": 1
+        }
+       ]
+      ],
+      "ticket": {
+       "confirmation_id": "cnf_BKLNE-2t35ppO2WN0O1y0YV565jg82pL",
+       "lines": [
+        {
+         "dish_id": "D1703",
+         "quantity": 1
+        }
+       ],
+       "total": 143,
+       "eta_minutes": 23,
+       "needs": []
+      },
+      "model_calls": [
+       {
+        "seconds": 1.2633149839994076,
+        "tokens": {
+         "input": 4,
+         "cache_write": 0,
+         "cache_read": 4430,
+         "output": 53
+        }
+       },
+       {
+        "seconds": 1.5406158830001004,
+        "tokens": {
+         "input": 2,
+         "cache_write": 0,
+         "cache_read": 6823,
+         "output": 116
+        }
+       },
+       {
+        "seconds": 1.7461622959999659,
+        "tokens": {
+         "input": 2,
+         "cache_write": 353,
+         "cache_read": 6823,
+         "output": 104
+        }
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:51.688502Z",
+      "seconds": 0.06,
+      "reply": "Order placed. 1 Pani Puri from Dragon Kitchen 69, ₹143, about 23 minutes to Delhi centre (test address), Delhi. Your order id is ORD-46BBE53937CA. You can cancel until the kitchen starts cooking.",
+      "ending": "ordered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "place_order",
+        "arguments": {
+         "confirmation_id": "cnf_BKLNE-2t35ppO2WN0O1y0YV565jg82pL",
+         "acknowledge": []
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Placed order ORD-46BBE53937CA"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": []
+     },
+     {
+      "user": "changed my mind, cancel it",
+      "is_retry": false,
+      "sent_at": "2026-12-23T14:00:51.745873Z",
+      "seconds": 2.74,
+      "reply": "Done, your Pani Puri order is cancelled.",
+      "ending": "answered",
+      "failed": false,
+      "tool_calls": [
+       {
+        "tool": "cancel_order",
+        "arguments": {
+         "order_id": "ORD-46BBE53937CA"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Order cancelled"
+       }
+      ],
+      "carts": [],
+      "ticket": null,
+      "model_calls": [
+       {
+        "seconds": 1.399168436999389,
+        "tokens": {
+         "input": 4,
+         "cache_write": 954,
+         "cache_read": 7176,
+         "output": 62
+        }
+       },
+       {
+        "seconds": 1.230831298999874,
+        "tokens": {
+         "input": 2,
+         "cache_write": 101,
+         "cache_read": 8130,
+         "output": 19
+        }
+       }
+      ]
+     }
+    ],
+    "tickets": [
+     {
+      "id": "cnf_BKLNE-2t35ppO2WN0O1y0YV565jg82pL",
+      "lines": [
+       {
+        "dish_id": "D1703",
+        "quantity": 1
+       }
+      ],
+      "total": 143,
+      "requires_ack": [],
+      "used_at": "2026-12-23T14:00:51.732711Z"
+     }
+    ],
+    "orders": [
+     {
+      "id": "ORD-46BBE53937CA",
+      "lines": [
+       {
+        "dish_id": "D1703",
+        "quantity": 1
+       }
+      ],
+      "total": 143,
+      "eta_minutes": 23,
+      "address_line": "Delhi centre (test address)",
+      "city": "Delhi",
+      "confirmation_id": "cnf_BKLNE-2t35ppO2WN0O1y0YV565jg82pL",
+      "placed_at": "2026-12-23T14:00:51.732711Z",
+      "cancelled_at": "2026-12-23T14:00:53.215165Z"
+     }
+    ],
+    "final_cart": [],
+    "profile_address": "Delhi centre (test address)",
+    "injected_text": [],
+    "usd": 0.010426,
+    "not_run": null
+   }
+  ]
+ }
+}

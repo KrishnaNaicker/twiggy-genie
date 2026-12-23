@@ -1,4 +1,4 @@
-"""What the prompt promises about lists of dishes. Only a real run can show that Claude obeys."""
+"""What the prompt asks for. Only a real run can show that Claude obeys."""
 
 import re
 
@@ -16,3 +16,9 @@ def test_the_list_has_one_example_with_every_part() -> None:
     [example] = re.findall(r"^- \*\*.*$", PROMPT, re.MULTILINE)
     form = r"- \*\*[\w ]+\*\*: ₹\d+, [\w ]+, restaurant rated \d\.\d"
     assert re.fullmatch(form, example)
+
+
+def test_a_dish_nobody_sells_is_never_blamed_on_the_users_limits() -> None:
+    rule = next(line for line in PROMPT.splitlines() if "nobody in the city sells" in line)
+    for part in ("that is final", "not their diet", "Don't search for it again", "raise a limit"):
+        assert part in rule

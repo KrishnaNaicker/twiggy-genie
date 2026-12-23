@@ -172,7 +172,60 @@ async def test_a_dish_the_city_lacks_gives_a_reason(client: AsyncClient) -> None
     found = await search(client, query="prawn curry")
 
     assert found["results"] == found["blocked_matches"] == []
-    assert found["empty_reason"].startswith("Nothing in Bengaluru matches 'prawn curry'")
+    assert found["empty_reason"].startswith(
+        "No open restaurant in Bengaluru sells 'prawn curry' at any price."
+    )
+
+
+async def test_a_missing_dish_is_told_apart_from_one_the_filters_hid(client: AsyncClient) -> None:
+    mumbai = {"city": "Mumbai", "diet": "veg", "allergens": ["tree_nut"]}
+
+    missing = await search(client, mumbai, query="gulab jamun", max_price=150)
+    hidden = await search(client, mumbai, query="veg hakka noodles", max_price=100)
+    unsafe = await search(client, mumbai, query="paneer biryani", max_price=100)
+
+    assert "sells 'gulab jamun' at any price" in missing["availability"]
+    noodles = [
+        dish
+        for dish in DISHES
+        if "Veg Hakka Noodles" in dish["name"]
+        and RESTAURANTS[dish["restaurant_id"]]["city"] == "Mumbai"
+        and RESTAURANTS[dish["restaurant_id"]]["is_open"]
+    ]
+    cheapest = min(dish["price"] for dish in noodles)
+    assert "but not with these filters" in hidden["availability"]
+    assert f"starts at ₹{cheapest}" in hidden["availability"]
+    assert "at any price all of it conflicts" in unsafe["availability"]
+    for found in (missing, hidden, unsafe):
+        assert found["results"] == []
+        assert found["empty_reason"] == found["availability"]
+
+
+async def test_similar_dishes_come_with_the_news_that_the_right_one_is_missing(
+    client: AsyncClient,
+) -> None:
+    missing = await search(client, {"city": "Delhi"}, query="chicken biryani")
+    too_dear = await search(client, {"city": "Mumbai"}, query="chicken biryani", max_price=150)
+    here = await search(client, {"city": "Mumbai"}, query="chicken biryani")
+
+    assert missing["results"] and not missing["exact_match"]
+    assert "in Delhi sells 'chicken biryani' at any price" in missing["availability"]
+    assert "Mumbai has 'chicken biryani'" in too_dear["availability"]
+    assert here["exact_match"] and here["availability"] is None
+
+
+async def test_words_that_no_menu_knows_make_no_claim_about_the_city(client: AsyncClient) -> None:
+    found = await search(client, query="sushi platter")
+
+    assert found["availability"] is None
+
+
+async def test_a_dish_that_only_a_closed_restaurant_has_is_not_available(
+    client: AsyncClient,
+) -> None:
+    found = await search(client, {"city": "Chennai"}, query="butter chicken")
+
+    assert "No open restaurant in Chennai sells 'butter chicken'" in found["availability"]
 
 
 @pytest.mark.parametrize("city", ["Bengaluru", "Mumbai", "Delhi"])
@@ -261,10 +314,12 @@ async def test_a_missing_cuisine_lists_what_the_city_has(
     found = await search(client, cuisine=typed)
 
     assert found["results"] == []
-    assert found["empty_reason"] == (
-        f"{problem} Cuisines in Bengaluru: Chinese, Desserts, North Indian, South Indian,"
-        " Street Food."
+    assert found["empty_reason"].startswith(problem)
+    assert found["empty_reason"].endswith(
+        " Cuisines in Bengaluru: Chinese, Desserts, North Indian, South Indian, Street Food."
     )
+    # A made-up cuisine says nothing about the food in this city.
+    assert ("at any price" in found["empty_reason"]) == problem.startswith("No ")
 
 
 @pytest.mark.parametrize("query", ["streetfood", "street food", "dessert", "southindian"])
