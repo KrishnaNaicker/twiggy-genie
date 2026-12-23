@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { findPlacing, type Chat, type Exchange } from "@/lib/chat";
+import { pickExamples } from "@/lib/examples";
 import { plainText, readMarkdown } from "@/lib/markdown";
-import type { OrderStatus } from "@/lib/types";
+import type { OrderStatus, Profile } from "@/lib/types";
 import buttons from "./Button.module.css";
 import { Notice } from "./Notice";
 import { ProfileLine } from "./ProfileLine";
@@ -13,10 +14,9 @@ import { Reply } from "./Reply";
 import { Steps } from "./Steps";
 import styles from "./Talk.module.css";
 
-const EXAMPLES = ["A light lunch in 30 minutes", "Paneer biryani, but no nuts"];
-
 type Props = {
   chat: Chat;
+  profile: Profile | undefined;
   /** How this chat's latest order is doing. */
   orderStatus: OrderStatus | null;
   onSend: (text: string) => void;
@@ -24,7 +24,7 @@ type Props = {
   onNewChat: () => void;
 };
 
-export function Talk({ chat, orderStatus, onSend, onRetry, onNewChat }: Props) {
+export function Talk({ chat, profile, orderStatus, onSend, onRetry, onNewChat }: Props) {
   const { exchanges, working } = chat;
   const last = exchanges.at(-1);
   const placing = findPlacing(chat);
@@ -76,10 +76,10 @@ export function Talk({ chat, orderStatus, onSend, onRetry, onNewChat }: Props) {
       <div className={styles.inner}>
         {exchanges.length === 0 && (
           <div className={styles.start}>
-            <ProfileLine />
+            <ProfileLine profile={profile} />
             <p className={styles.ask}>What are you hungry for?</p>
             <ul>
-              {EXAMPLES.map((example) => (
+              {(profile ? pickExamples(profile).buttons : []).map((example) => (
                 <li key={example}>
                   <button type="button" className={buttons.plain} onClick={() => onSend(example)}>
                     {example}

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { readEntry, type DishRow } from "../src/lib/dishes";
@@ -38,6 +40,12 @@ test("bold, lists and line breaks are read", () => {
       "<b>Chaat Corner 45 ul(Pav Bhaji ₹136)) | " +
       "Which one sounds good? / Or something <><b>else<>?",
   );
+});
+
+test("the form that Genie's prompt asks for becomes a row with a price", () => {
+  const prompt = readFileSync(new URL("../../backend/app/agent/prompt.py", import.meta.url), "utf8");
+  const example = /^- \*\*.*$/m.exec(prompt)![0];
+  expect(entry(example.slice(2))).toBe("Chilli Paneer|₹184|Royal Point 3, restaurant rated 4.2");
 });
 
 test("no sign of formatting shows at any moment of a reply", () => {

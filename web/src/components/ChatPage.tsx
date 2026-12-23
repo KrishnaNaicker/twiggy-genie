@@ -3,8 +3,11 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import type { Ask } from "@/lib/chat";
+import { pickExamples } from "@/lib/examples";
+import type { Profile } from "@/lib/types";
 import { useChat } from "@/lib/useChat";
 import { useIsPhone } from "@/lib/useIsPhone";
+import { useLoad } from "@/lib/useLoad";
 import { useOrder } from "@/lib/useOrder";
 import styles from "./ChatPage.module.css";
 import { Header } from "./Header";
@@ -17,6 +20,7 @@ import { Write } from "./Write";
 
 export function ChatPage() {
   const { chat, failure, send, retry, reopen } = useChat();
+  const { data: profile, refresh: reloadProfile } = useLoad<Profile>("/api/me");
   const tracking = useOrder(chat?.placed?.order.order_id);
   // On a phone the ticket is a sheet. It stays shut until it is tapped, so it never covers a reply.
   const phone = useIsPhone();
@@ -27,6 +31,12 @@ export function ChatPage() {
   function shut() {
     setOpen(false);
     toggle.current?.focus();
+  }
+
+  function startNewChat() {
+    // It may have been changed in another tab.
+    reloadProfile();
+    reopen(true);
   }
 
   /** Press one of the ticket's buttons. If it leads elsewhere, the reason is in the chat. */
@@ -48,10 +58,11 @@ export function ChatPage() {
             <>
               <Talk
                 chat={chat}
+                profile={profile}
                 orderStatus={tracking.status}
                 onSend={(text) => send({ kind: "message", text })}
                 onRetry={retry}
-                onNewChat={() => reopen(true)}
+                onNewChat={startNewChat}
               />
               <Write
                 working={chat.working}
@@ -60,10 +71,12 @@ export function ChatPage() {
                     ? "Your answer"
                     : chat.exchanges.length
                       ? "Change a dish or ask a question"
-                      : "Something spicy under ₹300"
+                      : profile
+                        ? pickExamples(profile).hint
+                        : "Tell Genie what you’d like"
                 }
                 onSend={(text) => send({ kind: "message", text })}
-                onNewChat={chat.exchanges.length ? () => reopen(true) : undefined}
+                onNewChat={chat.exchanges.length ? startNewChat : undefined}
               />
             </>
           ) : (
