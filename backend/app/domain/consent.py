@@ -8,6 +8,8 @@ import re
 import unicodedata
 from collections.abc import Callable
 
+from app.domain.allergens import lookup, meaningful_words
+
 MAX_LENGTH = 100
 YES_SYMBOLS = "\N{THUMBS UP SIGN}\N{WHITE HEAVY CHECK MARK}"
 WORD = re.compile(rf"[^\W_]+(?:'[^\W_]+)?|[{YES_SYMBOLS}]")
@@ -113,6 +115,12 @@ NOT_FOUND = re.compile(
     r"|\b(?:nothing|none)\b|\bnah(?:i|in) mil",
     re.IGNORECASE,
 )
+# Diets, what isn't confirmed, what is closed, and what there is none of. Allergens are looked up.
+OTHER_NEWS = re.compile(
+    r"\b(?:diet\w*|veg|vegan|vegetarian|non-?veg|eggetarian|jain|contain\w*|allerg\w*"
+    r"|(?:un)?confirm\w*|closed|bandh?|no|nahi|nahin|nhi)\b",
+    re.IGNORECASE,
+)
 # Words that only lead up to what comes next, so they can't stand alone.
 LEAD_IN = re.compile(
     r"(?:just )?(?:(?:a )?(?:heads[ -]up|note)|so you know|fyi|also|and|but|so|however|though|still"
@@ -208,9 +216,18 @@ def statement_in(sentence: str) -> str:
 
 def said_before_the_budget(sentence: str) -> str:
     """Return "It's spicy." from "It's spicy, and it goes over your ₹500 budget."."""
+    if has_other_news(sentence):
+        return sentence
     clauses = find_clauses(sentence)
     first = find_first(sentence, clauses, is_about_the_budget)
     return sentence if first is None else cut_before(sentence, clauses, first)
+
+
+def has_other_news(sentence: str) -> bool:
+    """Spot what must never be lost with the budget. Hearing about the budget twice does no harm."""
+    return OTHER_NEWS.search(sentence) is not None or any(
+        lookup(word) for word in meaningful_words(sentence)
+    )
 
 
 def is_about_the_budget(clause: str) -> bool:

@@ -276,3 +276,21 @@ def test_dropping_a_question_keeps_what_was_said(text: str, kept: str) -> None:
 )
 def test_the_budget_is_left_for_code_to_mention(text: str, kept: str) -> None:
     assert without_budget(text) == kept
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "it's over your ₹500 budget, and it contains peanuts.",
+        "yeh budget se zyada hai aur isme kaju hai.",
+        "there's no paneer biryani in your budget, so i picked veg biryani.",
+        "It's over your budget, and I can't confirm it's free of sesame.",
+        "It's over your budget, since the cheaper place is closed.",
+        "Budget se zyada hai, kyunki sasta wala band hai.",
+        "Budget se zyada hai, par sasta kuch nahi mila.",
+        "It goes over your budget, but it's Jain.",
+        "It's over your budget, and it isn't vegetarian.",
+    ],
+)
+def test_other_news_is_never_lost_with_the_budget(text: str) -> None:
+    assert without_budget(f"Two plates. {text}") == f"Two plates. {text}"
