@@ -203,6 +203,18 @@ def ask_about_needs(order: PendingOrder, needs: Collection[Need]) -> str:
     return f"{' '.join(parts)} Place it for {total} anyway?"
 
 
+def ask_how_to_go_on(cart: dict[str, Any], misfits: Collection[str]) -> str:
+    """Pick a question from what is in the cart, for when the model had nothing to say."""
+    if misfits:
+        verb = "doesn't" if len(misfits) == 1 else "don't"
+        names = join_words(misfits, "and")
+        return f"{names} {verb} fit what you've told me. Shall I swap that for something that does?"
+    if cart["lines"]:
+        dishes = join_words([f"{line['quantity']} {line['name']}" for line in cart["lines"]], "and")
+        return f"Your cart has {dishes}. Shall I check it for you, or would you like a change?"
+    return "I haven't found the right dish yet. Which dish or cuisine would you like instead?"
+
+
 def confirm_placed(placed: dict[str, Any], cart: Ticket) -> str:
     return (
         f"Order placed. {describe_ticket(cart)}, ₹{placed['total']}, about"

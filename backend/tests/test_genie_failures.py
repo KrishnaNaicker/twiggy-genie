@@ -146,10 +146,6 @@ async def test_a_model_error_leaves_a_usable_chat(diner: Diner, half_said: str) 
     assert half_said == "" or half_said not in json.dumps(diner.model.requests[-1].messages)
 
 
-async def test_an_empty_reply_counts_as_a_model_error(diner: Diner) -> None:
-    assert (await diner.say("hello", says(""))).ending == "MODEL_UNAVAILABLE"
-
-
 async def test_an_unreachable_shop_is_a_clean_error(diner: Diner) -> None:
     works = genie_of(diner).settings.mcp_url
     change_settings(diner, genie_mcp_url="http://127.0.0.1:9/mcp")

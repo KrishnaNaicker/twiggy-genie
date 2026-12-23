@@ -48,6 +48,12 @@ def tool_result(call_id: str, body: dict[str, Any], *, is_error: bool = False) -
     return result | ({"is_error": True} if is_error else {})
 
 
+def with_note(result: dict[str, Any], note: str) -> dict[str, Any]:
+    """Tell the model something with a tool's result. A text block would look like the user's."""
+    body = json.loads(result["content"]) | {"app_note": note}
+    return result | {"content": json.dumps(body, ensure_ascii=False)}
+
+
 def text_block(text: str) -> dict[str, Any]:
     return {"type": "text", "text": text}
 

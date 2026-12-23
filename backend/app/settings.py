@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     genie_effort: Literal["low", "medium", "high"] = "medium"
     genie_max_tokens: int = 4096
     genie_model_timeout_seconds: float = 60
-    genie_tool_calls_per_reply: int = 8
+    genie_tool_calls_per_reply: int = 12
     genie_message_characters: int = 1000
     genie_messages_per_chat: int = 40
     # Longer than one model call can take, since every step of a reply renews it.

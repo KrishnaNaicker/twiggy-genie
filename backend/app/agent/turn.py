@@ -63,6 +63,8 @@ CANNOT_ORDER = {
     "DIET_CONFLICT": "Something in the cart doesn't fit your diet, so nothing was ordered. Shall I"
     " swap it?",
 }
+# With this few tool calls left, the model is told to come to an end.
+FEW_CALLS = 2
 CANNOT_ORDER_NOW = (
     "The cart no longer fits what you asked for, so nothing was ordered. What should I change?"
 )
@@ -263,10 +265,13 @@ class Turn:
                     "Sorry, I can't help with that. Hungry for anything?", "answered"
                 )
             if not calls:
-                return self.finish_answer(reply)
+                return await self.finish_answer(reply)
             if reply.stop_reason != "tool_use":
                 raise ModelUnavailable(f"stopped by {reply.stop_reason}", charged=True)
             results = [await self.handle(call, most_calls) for call in calls]
+            left = most_calls - self.tool_calls
+            if left <= FEW_CALLS:
+                results[-1] = history.with_note(results[-1], wrap_up(left))
             self.chat.messages += [
                 {"role": "assistant", "content": reply.content},
                 {"role": "user", "content": results},
@@ -328,16 +333,27 @@ class Turn:
         await charge(reply.usage)
         return reply
 
-    def finish_answer(self, reply: Reply) -> DoneEvent:
+    async def finish_answer(self, reply: Reply) -> DoneEvent:
         text = history.text_of(reply.content)
         if not text.strip():
-            raise ModelUnavailable("empty reply", charged=True)
+            return await self.ask_instead()
         self.chat.messages.append({"role": "assistant", "content": reply.content})
         self.keep_offer_only_if_made(text)
         if asks_about_a_limit(text):
             # Whatever the user answers is about the limit, so it mustn't order the old ticket.
             self.chat.order = None
         return DoneEvent(reason="answered")
+
+    async def ask_instead(self) -> DoneEvent:
+        """Ask something useful when the model ended without a word, which can follow many tools."""
+        logger.warning("genie got an empty reply after %d tool calls", self.tool_calls)
+        cart = await self.shop.view_cart()
+        misfits = await self.shop.misfits(cart)
+        question = confirmation.ask_how_to_go_on(cart, misfits)
+        self.chat.offer = None
+        if self.chat.order is not None:
+            self.chat.order.reset()
+        return self.conclude(question, "question")
 
     def finish_question(self, question: str) -> DoneEvent:
         if self.chat.order is not None:
@@ -580,6 +596,17 @@ class Turn:
             used.cost(self.genie.prices),
             seconds,
         )
+
+
+def wrap_up(calls_left: int) -> str:
+    """Leave the model room to finish, since a reply that runs out of tools may end in silence."""
+    if calls_left <= 0:
+        return "No tool calls are left. Answer the user in words now."
+    calls = "1 tool call is" if calls_left == 1 else f"{calls_left} tool calls are"
+    return (
+        f"Only {calls} left in this reply. Stop searching. If the cart holds what the user wants,"
+        " call preview_order. Otherwise tell them what you found and ask one short question."
+    )
 
 
 def explain(error: Exception) -> ErrorEvent:

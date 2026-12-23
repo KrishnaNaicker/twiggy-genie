@@ -265,14 +265,87 @@ async def test_the_model_hears_the_profile_limits_and_cart(
     assert told["cart"]["lines"][0]["dish_id"] == DOSA
 
 
-async def test_eight_tool_calls_and_then_an_answer(diner: Diner) -> None:
-    look: tuple[str, dict[str, Any]] = ("view_cart", {})
+LOOK: tuple[str, dict[str, Any]] = ("view_cart", {})
 
+
+async def test_twelve_tool_calls_and_then_an_answer(diner: Diner) -> None:
     answer = await diner.say(
-        "look around", *[calls(look, look, look) for _ in range(3)], says("Nothing in there yet.")
+        "look around",
+        *[calls(LOOK, LOOK, LOOK, LOOK, LOOK) for _ in range(3)],
+        says("Nothing yet."),
     )
 
-    assert len(answer.tools) == 8
+    assert len(answer.tools) == 12
     assert answer.ending == "answered"
     assert "TOO_MANY_CALLS" in diner.model.requests[-1].last_text
     assert [request.may_use_tools for request in diner.model.requests] == [True, True, True, False]
+
+
+async def test_the_model_is_told_when_two_calls_are_left(diner: Diner) -> None:
+    await diner.say("look around", *[calls(LOOK) for _ in range(12)], says("Nothing yet."))
+
+    told = [
+        json.loads(request.messages[-1]["content"][-1]["content"]).get("app_note")
+        for request in diner.model.requests[1:]
+    ]
+
+    assert told[:9] == [None] * 9
+    assert told[9].startswith("Only 2 tool calls are left in this reply. Stop searching.")
+    assert told[10].startswith("Only 1 tool call is left")
+    assert told[11] == "No tool calls are left. Answer the user in words now."
+    # The note isn't the user's, so the next reply mustn't take it for a message.
+    saved = (await diner.saved_chat())["messages"]
+    assert [message["text"] for message in saved] == ["look around", "Nothing yet."]
+
+
+async def test_running_out_of_calls_and_words_ends_in_a_question(
+    genie_server: LiveServer, model: ScriptedModel
+) -> None:
+    """What happened live: lemon rice in Hyderabad, then "i react badly to peanuts"."""
+    async with sit_down(genie_server, model, city="Hyderabad") as diner:
+        found = await diner.http.get("/api/restaurants", params={"query": "lemon rice"})
+        kitchen = next(match for match in found.json()["results"] if match["is_open"])
+        dish = kitchen["top_matches"][0]
+        assert "peanut" in dish["allergens"]
+        wanted = {"dish_id": dish["id"], "restaurant_id": kitchen["id"]}
+        await diner.say("get me lemon rice", calls(("add_to_cart", wanted)), calls(preview()))
+
+        answer = await diner.say(
+            "i react badly to peanuts",
+            calls(("save_limits", {"avoid": ["peanuts"]})),
+            *[calls(("search_restaurants", {"query": "rice"})) for _ in range(11)],
+            says(""),
+        )
+
+        assert (len(answer.tools), answer.ending) == (12, "question")
+        assert answer.text == (
+            f"{dish['name']} doesn't fit what you've told me. Shall I swap that for something that"
+            " does?"
+        )
+        # A yes is about the swap, so it goes to the model and never orders.
+        yes = await diner.say("yes", says("Swapping it."))
+        assert yes.ending == "answered"
+        assert await diner.latest_order() is None
+
+
+async def test_an_empty_reply_asks_about_the_cart(diner: Diner) -> None:
+    empty = await diner.say("hmm", says(""))
+    assert empty.ending == "question"
+    assert empty.text == (
+        "I haven't found the right dish yet. Which dish or cuisine would you like instead?"
+    )
+
+    full = await diner.say("a dosa", calls(add()), says(""))
+    assert full.text == (
+        "Your cart has 1 Mysore Masala Dosa. Shall I check it for you, or would you like a change?"
+    )
+    saved = (await diner.saved_chat())["messages"]
+    assert saved[-1]["text"] == full.text
+
+
+async def test_an_empty_reply_never_leaves_an_old_ticket_open_to_a_yes(diner: Diner) -> None:
+    await diner.say("a dosa", calls(add()), calls(preview()))
+    await diner.say("is it hot?", says(""))
+    answer = await diner.say("yes", says("Sure, what would you like?"))
+    assert answer.ending == "answered"
+    assert await diner.latest_order() is None

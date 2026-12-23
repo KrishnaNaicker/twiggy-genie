@@ -114,6 +114,18 @@ class LimitedShop:
             )
         return problems
 
+    async def misfits(self, cart: dict[str, Any]) -> list[str]:
+        """Name the dishes in the cart that break the profile or this chat's limits."""
+        if not cart["lines"]:
+            return []
+        menu = await self.load_menu(cart["restaurant_id"])
+        dishes = {view["id"]: Dish.read(view) for view in menu["dishes"]}
+        return [
+            line["name"]
+            for line in cart["lines"]
+            if not line["safe_for_you"] or self.problems(dishes[line["dish_id"]])
+        ]
+
     async def add_to_cart(
         self,
         dish_id: Any = None,
