@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx2
 
-from app.agent.model import ModelUnavailable, Reply, Usage
+from app.agent.model import Cause, ModelUnavailable, Reply, Usage
 from tests.live_server import LiveServer
 
 RESTAURANT = "R001"
@@ -31,6 +31,7 @@ class Step:
     wait_for: asyncio.Event | None = None
     starts: bool = True
     fails: bool = False
+    cause: Cause = "request"
 
 
 def says(text: str, **options: Any) -> Step:
@@ -90,7 +91,7 @@ class ScriptedModel:
             on_text(step.text)
             content.append({"type": "text", "text": step.text})
         if step.fails:
-            raise ModelUnavailable("scripted", charged=True)
+            raise ModelUnavailable("scripted", charged=True, cause=step.cause)
         for name, arguments in step.calls:
             self.calls_made += 1
             call_id = f"toolu_{self.calls_made}"

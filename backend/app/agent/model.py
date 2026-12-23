@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, NamedTuple, Protocol
+from typing import Any, Literal, NamedTuple, Protocol
 
 import anthropic
 from pydantic import SecretStr
@@ -58,12 +58,21 @@ class Reply(NamedTuple):
     usage: Usage
 
 
-class ModelUnavailable(Exception):
-    """The model didn't answer. charged says whether the call may still have cost something."""
+# billing: no credit left, or a spend limit was reached. key: the API key was refused. outage: the
+# model is down, too busy or out of reach. request: this one request or its reply was the problem.
+type Cause = Literal["billing", "key", "outage", "request"]
 
-    def __init__(self, reason: str, *, charged: bool) -> None:
+
+class ModelUnavailable(Exception):
+    """The model didn't answer. charged says whether the call may still have cost something.
+
+    reason goes into the log, so it never holds the provider's message or anything the user wrote.
+    """
+
+    def __init__(self, reason: str, *, charged: bool, cause: Cause = "request") -> None:
         super().__init__(reason)
         self.charged = charged
+        self.cause = cause
 
 
 class Model(Protocol):
@@ -136,17 +145,44 @@ class Claude:
         except anthropic.APIStatusError as error:
             # Refused before any work was done. An error in mid-stream has status 200 instead.
             reason = f"{type(error).__name__} {error.status_code} {error.request_id}"
-            raise ModelUnavailable(reason, charged=error.status_code < 400) from error
-        except (anthropic.APIError, ValueError, TimeoutError) as error:
+            raise ModelUnavailable(
+                reason, charged=error.status_code < 400, cause=find_cause(error)
+            ) from error
+        except (anthropic.APIError, TimeoutError) as error:
+            raise ModelUnavailable(type(error).__name__, charged=True, cause="outage") from error
+        except ValueError as error:
             raise ModelUnavailable(type(error).__name__, charged=True) from error
         if message.stop_reason is None:
             # The connection closed early, and the SDK hands over the half it has.
-            raise ModelUnavailable("cut off", charged=True)
+            raise ModelUnavailable("cut off", charged=True, cause="outage")
         return Reply(
             content=[block.to_dict() for block in message.content],
             stop_reason=message.stop_reason,
             usage=read_usage(message.usage),
         )
+
+
+# An unpaid bill comes back as a 402, a 429 or a 400, and the 400 can only be told by its words.
+# See https://platform.claude.com/docs/en/api/errors and /rate-limits.
+SPEND_LIMIT_CODE = "enforced_spend_limit_reached"
+BILLING_WORDS = ("credit balance is too low", "you have reached your specified")
+
+
+def find_cause(error: anthropic.APIStatusError) -> Cause:
+    said = str(error.body).lower()
+    status = error.status_code
+    if (
+        status == 402
+        or (status == 429 and SPEND_LIMIT_CODE in said)
+        or (status == 400 and any(words in said for words in BILLING_WORDS))
+    ):
+        return "billing"
+    if status in {401, 403}:
+        return "key"
+    # An error in mid-stream still has the stream's status, which is 200.
+    if status < 400 or status in {408, 409, 429} or status >= 500:
+        return "outage"
+    return "request"
 
 
 def read_usage(used: anthropic.types.Usage) -> Usage:

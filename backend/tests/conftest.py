@@ -143,6 +143,7 @@ def model(genie_server: LiveServer) -> Iterator[ScriptedModel]:
     genie = genie_server.app.state.genie
     genie.model = ScriptedModel()
     settings = genie.settings
+    genie.outage_calls = 0
     yield genie.model
     genie.settings = settings
     genie_server.clock.ahead = timedelta(0)

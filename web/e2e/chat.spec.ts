@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { API } from "../playwright.config";
-import { box, openChat, say, talk } from "./kitchen";
+import { box, countOrders, openChat, orderButton, say, talk, ticket } from "./kitchen";
 import { alert, call, signIn } from "./people";
 
 test("a reply streams in under the kitchen steps", async ({ page }) => {
@@ -78,6 +78,22 @@ test("a failed reply is taken off the screen and can be tried again", async ({ p
   await say(page, "hello");
   await expect(talk(page).getByText("I can help you find something to eat.").first()).toBeVisible();
   await expect(alert(page)).toBeHidden();
+});
+
+test("the ticket can still be ordered while Genie's chat is resting", async ({ page }) => {
+  const token = await openChat(page);
+  await say(page, "a pav bhaji please");
+  await expect(orderButton(page)).toBeVisible();
+
+  await say(page, "what else is good?");
+  await expect(alert(page)).toContainText("Genie's chat is resting right now. Your cart is safe");
+  await expect(alert(page)).toContainText("the order button on your ticket still works");
+  await expect(talk(page)).not.toContainText("train of thought");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
+
+  await orderButton(page).click();
+  await expect(ticket(page).getByText(/^Order ORD-/)).toBeVisible();
+  expect(await countOrders(page, token)).toBe(1);
 });
 
 test("a message that never arrived is kept, and sent once on request", async ({ page }) => {

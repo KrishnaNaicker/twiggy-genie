@@ -43,6 +43,8 @@ class Genie:
         self.prompt_version = ""
         self.tools: list[dict[str, Any]] = []
         self.running: set[asyncio.Task[None]] = set()
+        # Failed calls in a row, over all chats. One answer ends the outage.
+        self.outage_calls = 0
 
     @property
     def most_a_call_costs(self) -> float:

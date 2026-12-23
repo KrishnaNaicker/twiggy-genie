@@ -119,9 +119,14 @@ Problems found before a stream starts are ordinary JSON, `{code, message, detail
 | 422 | `MESSAGE_TOO_LONG`, `INVALID_REQUEST` |
 | 503 | `GENIE_UNAVAILABLE`: no API key is set. |
 
-Later ones arrive as an `error` event: `DAILY_LIMIT_REACHED`, `MODEL_UNAVAILABLE`,
+Later ones arrive as an `error` event: `DAILY_LIMIT_REACHED`, `MODEL_UNAVAILABLE`, `GENIE_RESTING`,
 `SHOP_UNAVAILABLE`, `TOOK_TOO_LONG` or `INTERNAL_ERROR`. The saved chat stays usable. A half-written
 reply isn't saved, so remove it from the screen.
+
+`GENIE_RESTING` means that the chat won't work until someone fixes it: the Anthropic account has no
+credit, the key was refused, or three calls in a row failed. Orders need no model, so a ticket that
+is showing can still be ordered with its button. The server's log says which of these it is, in a
+line starting with `genie is resting`.
 
 If the user leaves in the middle of a reply, Genie stops. An order already being placed is finished
 and saved first.

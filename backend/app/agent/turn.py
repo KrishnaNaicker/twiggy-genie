@@ -63,6 +63,14 @@ CANNOT_ORDER = {
     "DIET_CONFLICT": "Something in the cart doesn't fit your diet, so nothing was ordered. Shall I"
     " swap it?",
 }
+# One or two failed calls are a hiccup that trying again can fix. More in a row are an outage.
+LASTING_OUTAGE_CALLS = 3
+WHY_RESTING = {
+    "billing": "The Anthropic account is out of credit or reached a spend limit. Check Billing in"
+    " the Claude Console",
+    "key": "Anthropic refused the API key. Check ANTHROPIC_API_KEY",
+    "outage": f"At least {LASTING_OUTAGE_CALLS} calls in a row failed. Check status.claude.com",
+}
 # With this few tool calls left, the model is told to come to an end.
 FEW_CALLS = 2
 CANNOT_ORDER_NOW = (
@@ -128,6 +136,8 @@ class Turn:
                     await self.prepare(shop)
                     ending = await act(self)
                     self.chat.attempt = None
+                except ModelUnavailable as error:
+                    ending = self.explain_silence(error)
                 except Exception as error:
                     ending = explain(error)
         except Exception:
@@ -324,12 +334,15 @@ class Turn:
                 on_text=hear,
             )
         except ModelUnavailable as error:
+            if error.cause == "outage":
+                genie.outage_calls += 1
             await charge(estimate() if error.charged else Usage())
             raise
         except asyncio.CancelledError:
             # The user left. Claude bills what it had read and written by then.
             await charge(estimate())
             raise
+        genie.outage_calls = 0
         await charge(reply.usage)
         return reply
 
@@ -573,6 +586,23 @@ class Turn:
         self.say(f"\n\n{text}" if self.has_spoken else text)
         return DoneEvent(reason=reason)
 
+    def explain_silence(self, error: ModelUnavailable) -> ErrorEvent:
+        """Word a missing answer. Only a hiccup is worth trying again right away."""
+        lasts = error.cause in {"billing", "key"} or (
+            error.cause == "outage" and self.genie.outage_calls >= LASTING_OUTAGE_CALLS
+        )
+        if not lasts:
+            logger.warning("genie model call failed, cause=%s: %s", error.cause, error)
+            message = "I lost my train of thought. Your cart is safe, so please send that again."
+            return ErrorEvent(code="MODEL_UNAVAILABLE", message=message, retryable=True)
+        logger.error(
+            "genie is resting, cause=%s: %s (%s)", error.cause, WHY_RESTING[error.cause], error
+        )
+        # Orders never need the model, so a ticket that was ready still is.
+        ready = ", and the order button on your ticket still works" if self.chat.order else ""
+        message = f"Genie's chat is resting right now. Your cart is safe{ready}."
+        return ErrorEvent(code="GENIE_RESTING", message=message, retryable=False)
+
     def daily_limits(self) -> list[DailyLimit]:
         settings = self.genie.settings
         return [
@@ -621,10 +651,6 @@ def explain(error: Exception) -> ErrorEvent:
         case LostTurn():
             message = "That took too long, so I stopped. Please send it again."
             return ErrorEvent(code="TOOK_TOO_LONG", message=message, retryable=True)
-        case ModelUnavailable():
-            logger.warning("genie model call failed: %s", error)
-            message = "I lost my train of thought. Your cart is safe, so please send that again."
-            return ErrorEvent(code="MODEL_UNAVAILABLE", message=message, retryable=True)
         case ShopUnavailable():
             logger.warning("genie could not reach the shop: %s", error)
             message = "I can't reach the kitchen right now. Please try again in a moment."

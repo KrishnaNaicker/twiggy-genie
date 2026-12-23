@@ -142,6 +142,36 @@ async def test_a_refused_request_costs_nothing() -> None:
 
 
 @pytest.mark.parametrize(
+    ("status", "error", "cause"),
+    [
+        (400, {"message": "Your credit balance is too low to access the API."}, "billing"),
+        (400, {"message": "You have reached your specified API usage limits."}, "billing"),
+        (402, {"type": "billing_error"}, "billing"),
+        (429, {"details": {"error_code": "enforced_spend_limit_reached"}}, "billing"),
+        (401, {"type": "authentication_error", "message": "invalid x-api-key"}, "key"),
+        (403, {"type": "permission_error"}, "key"),
+        (429, {"type": "rate_limit_error"}, "outage"),
+        (500, {"type": "api_error"}, "outage"),
+        (529, {"type": "overloaded_error"}, "outage"),
+        (400, {"message": "messages.3: thinking blocks cannot be modified"}, "request"),
+        (404, {"type": "not_found_error"}, "request"),
+    ],
+)
+async def test_a_refusal_says_why_without_repeating_the_message(
+    status: int, error: dict[str, Any], cause: str
+) -> None:
+    body = json.dumps({"type": "error", "error": error}, ensure_ascii=False)
+
+    with pytest.raises(ModelUnavailable) as failure:
+        await ask(Api(status, body), [])
+
+    assert failure.value.cause == cause
+    assert str(status) in str(failure.value)
+    assert "message" not in error or error["message"] not in str(failure.value)
+    assert "test-key" not in str(failure.value)
+
+
+@pytest.mark.parametrize(
     "events",
     [
         [
@@ -160,6 +190,7 @@ async def test_a_reply_that_breaks_off_may_have_cost_something(
         await ask(stream(*events), [])
 
     assert failure.value.charged
+    assert failure.value.cause == "outage"
 
 
 async def test_the_prompts_cost_is_known_even_if_the_reply_breaks_off() -> None:

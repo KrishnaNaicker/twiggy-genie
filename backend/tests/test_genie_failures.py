@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.agent.chats import LostTurn
 from app.agent.events import Event
 from app.agent.genie import Genie
+from app.agent.model import Cause
 from app.db.models import Base, Conversation, Dish, ModelSpend, Restaurant
 from app.settings import REPO_ROOT
 from tests.genie_chat import (
@@ -24,6 +25,7 @@ from tests.genie_chat import (
     RESTAURANT,
     Diner,
     ScriptedModel,
+    Step,
     add,
     calls,
     order_dosa,
@@ -144,6 +146,58 @@ async def test_a_model_error_leaves_a_usable_chat(diner: Diner, half_said: str) 
     retried = await diner.say("try again", calls(preview()))
     assert retried.ending == "awaiting_yes"
     assert half_said == "" or half_said not in json.dumps(diner.model.requests[-1].messages)
+
+
+def down(cause: Cause) -> Step:
+    return says("", fails=True, cause=cause)
+
+
+@pytest.mark.parametrize("cause", ["billing", "key"])
+async def test_genie_rests_when_the_account_is_refused(
+    diner: Diner, caplog: pytest.LogCaptureFixture, cause: Cause
+) -> None:
+    resting = await diner.say("my-private-craving", down(cause))
+
+    assert resting.ending == "GENIE_RESTING"
+    trouble = resting.events[-1][1]
+    assert trouble["message"] == "Genie's chat is resting right now. Your cart is safe."
+    assert not trouble["retryable"]
+    [line] = [record for record in caplog.records if record.levelname == "ERROR"]
+    assert f"genie is resting, cause={cause}" in line.getMessage()
+    assert {"billing": "out of credit", "key": "ANTHROPIC_API_KEY"}[cause] in line.getMessage()
+    assert "my-private-craving" not in caplog.text
+
+
+@pytest.mark.parametrize("button", [False, True], ids=["chat", "button"])
+async def test_a_ready_ticket_can_be_ordered_while_genie_rests(diner: Diner, button: bool) -> None:
+    ticket = (await order_dosa(diner)).one("preview")["confirmation_id"]
+
+    resting = await diner.say("what else is there?", down("billing"))
+
+    assert resting.events[-1][1]["message"] == (
+        "Genie's chat is resting right now. Your cart is safe, and the order button on your ticket"
+        " still works."
+    )
+    assert (await diner.saved_chat())["preview"]["confirmation_id"] == ticket
+    if button:
+        assert (await diner.press_order(ticket)).ending == "ordered"
+    else:
+        assert (await diner.say("place the order")).ending == "awaiting_yes"
+        assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_only_an_outage_that_lasts_makes_genie_rest(diner: Diner) -> None:
+    endings = [(await diner.say("hello", down("outage"))).ending for _ in range(4)]
+    assert endings == ["MODEL_UNAVAILABLE"] * 2 + ["GENIE_RESTING"] * 2
+
+    # One answer ends it, so the next hiccup is only a hiccup again.
+    assert (await diner.say("hello", says("Hi!"))).ending == "answered"
+    assert (await diner.say("hello", down("outage"))).ending == "MODEL_UNAVAILABLE"
+
+
+async def test_a_reply_that_fails_by_itself_is_never_an_outage(diner: Diner) -> None:
+    for _ in range(4):
+        assert (await diner.say("hello", down("request"))).ending == "MODEL_UNAVAILABLE"
 
 
 async def test_an_unreachable_shop_is_a_clean_error(diner: Diner) -> None:

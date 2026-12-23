@@ -103,6 +103,8 @@ SCENES: dict[str, list[Step]] = {
         calls(add(PANI_PURI)),
         Step(text="Added the Pani Puri. Now I'm checking the whole order"),
     ],
+    # What happens when the Anthropic account has no credit left.
+    "what else is good?": [Step(fails=True, cause="billing")],
     "break down": [calls(add(PAV_BHAJI)), Step(text="I was about to", fails=True)],
 }
 
@@ -136,7 +138,7 @@ class SceneModel:
         if "take your time" in said.lower() and step.text:
             await asyncio.sleep(30)
         if step.fails:
-            raise ModelUnavailable("scripted", charged=True)
+            raise ModelUnavailable("scripted", charged=True, cause=step.cause)
         content: list[dict[str, Any]] = []
         if step.text:
             content.append({"type": "text", "text": step.text})
