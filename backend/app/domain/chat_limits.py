@@ -76,6 +76,13 @@ PRICES = (
     re.compile(rf"\b{AT_MOST}\s*{AMOUNT}{OTHER_UNITS}"),
     re.compile(rf"{AMOUNT}\s*(?:rupees|rs\.?)?\s*(?:ke andar|se kam|ke neeche|tak)\b"),
 )
+# "Not under 350" and "nothing under 200" ask for at least that much.
+NOT_A_MOST = re.compile(
+    r"\b(?:not|nothing|never|no"
+    r"|(?:don'?t|do not|not) (?:want|like|need|show|show me|give me|get me)"
+    r" (?:anything|something|dishes|food|stuff))\s+$"
+)
+NOT_A_MOST_AFTER = re.compile(r"\s*(?:rupees|rs\.?|\w*min\w*)?\s*(?:nahi|nahin|nhi|mat)\b")
 EACH_BEFORE = re.compile(r"\b(?:each|every|per)\b(?:(?!\band\b)[^.,;]){0,20}$")
 MINUTES = (
     re.compile(rf"\b(?:in|{AT_MOST})\s*(\d+)\s*-?min"),
@@ -152,6 +159,8 @@ def find_prices(text: str) -> tuple[int | None, int | None]:
         for match in pattern.finditer(text):
             amount = read_amount(match["number"], match["thousands"])
             rest = text[match.end() :]
+            if turned_around(text, match):
+                continue
             if re.match(PER_PERSON, rest) or (
                 match["symbol"] is None and amount < SMALLEST_BARE_PRICE
             ):
@@ -167,11 +176,22 @@ def read_amount(number: str, thousands: str | None) -> int:
     return int(float(number.replace(",", "")) * (1000 if thousands else 1))
 
 
+def turned_around(text: str, match: re.Match[str]) -> bool:
+    """Say whether a "not" makes this the opposite of a maximum."""
+    before, after = text[: match.start()], text[match.end() :]
+    return NOT_A_MOST.search(before) is not None or NOT_A_MOST_AFTER.match(after) is not None
+
+
 def find_minutes(text: str) -> int | None:
     for pattern in MINUTES:
-        if match := pattern.search(text):
+        match = pattern.search(text)
+        if match and not turned_around(text, match):
             return int(match[1]) or None
-    return next((minutes for pattern, minutes in HOURS if pattern.search(text)), None)
+    for pattern, minutes in HOURS:
+        match = pattern.search(text)
+        if match and not turned_around(text, match):
+            return minutes
+    return None
 
 
 def is_question(clause: str) -> bool:
