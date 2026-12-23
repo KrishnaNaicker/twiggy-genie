@@ -61,6 +61,22 @@ async def test_place_rechecks_profile(live: LiveServer) -> None:
         assert not line["safe_for_you"]
 
 
+async def test_an_unverified_allergen_added_after_the_preview_needs_a_new_one(
+    live: LiveServer,
+) -> None:
+    """No menu tags sesame, so the recheck finds no conflict. The user still has to be told."""
+    async with connect(live) as assistant:
+        shown = await preview_dish(assistant, DOSA)
+        await assistant.change_profile(allergens=["sesame"])
+
+        await assistant.refused(
+            "place_order", "CONFIRMATION_STALE", confirmation_id=shown["confirmation_id"]
+        )
+        renewed = await assistant.call("preview_order")
+        assert renewed["unverified_allergens"] == ["sesame"]
+        await assistant.call("place_order", confirmation_id=renewed["confirmation_id"])
+
+
 async def test_allergies_said_in_chat_reach_search_and_preview(live: LiveServer) -> None:
     async with connect(live) as assistant:
         found = await assistant.call(

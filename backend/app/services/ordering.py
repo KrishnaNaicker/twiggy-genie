@@ -61,6 +61,7 @@ async def confirm_cart(ctx: Context, max_total: int | None, avoid: Sequence[str]
             "cart": cart.model_dump(mode="json"),
             "address": address_of(ctx.user),
             "avoid": list(avoid),
+            "custom_allergens": list(ctx.user.custom_allergens),
         },
         total=cart.total,
         requires_ack=ack_required(cart.total, ctx.user.budget),
@@ -93,6 +94,9 @@ async def place_order(
     restaurant = await ctx.session.get_one(Restaurant, items[0][1].restaurant_id)
     rules = add_avoided(ctx.user, confirmation.snapshot["avoid"])
     check_can_order(ctx, restaurant, [dish for _, dish in items], rules)
+    if confirmation.snapshot.get("custom_allergens") != ctx.user.custom_allergens:
+        # The check above can't clear these, so the user has to see that they are unverified.
+        raise stale_confirmation()
     shown = describe_cart(ctx, restaurant, items)
     check_acknowledged(shown.total, ctx.user.budget, acknowledge)
     order = Order(

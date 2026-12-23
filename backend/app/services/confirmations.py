@@ -48,8 +48,8 @@ async def find_usable_confirmation(ctx: Context, confirmation_id: object) -> Con
 def stale_confirmation() -> RuleError:
     return RuleError(
         "CONFIRMATION_STALE",
-        "The cart, address or preview changed after this id was issued. Call preview_order again,"
-        " show the user the new preview, and ask them to confirm it.",
+        "The cart, address, allergens or preview changed after this id was issued. Call"
+        " preview_order again, show the user the new preview, and ask them to confirm it.",
     )
 
 
