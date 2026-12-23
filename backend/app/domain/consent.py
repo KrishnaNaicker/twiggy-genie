@@ -6,6 +6,7 @@ filler. "Yes but make it two" and "yes 2 plates" both contain something else, so
 
 import re
 import unicodedata
+from collections.abc import Callable
 
 MAX_LENGTH = 100
 YES_SYMBOLS = "\N{THUMBS UP SIGN}\N{WHITE HEAVY CHECK MARK}"
@@ -106,6 +107,18 @@ CLAUSE_START = re.compile(
 )
 # "Since the upma has nuts" is worth keeping without its first word. "If it's too hot" isn't.
 REASON = re.compile(r"^(?:since|because|as)\s+", re.IGNORECASE)
+NOT_FOUND = re.compile(
+    r"(?:n['\N{RIGHT SINGLE QUOTATION MARK}]t|\bnot|\bcannot|\bno)"
+    r" (?:\w+ ){0,2}(?:find|see|available)\b"
+    r"|\b(?:nothing|none)\b|\bnah(?:i|in) mil",
+    re.IGNORECASE,
+)
+# Words that only lead up to what comes next, so they can't stand alone.
+LEAD_IN = re.compile(
+    r"(?:just )?(?:(?:a )?(?:heads[ -]up|note)|so you know|fyi|also|and|but|so|however|though|still"
+    r"|by the way|waise)",
+    re.IGNORECASE,
+)
 CONDITION = re.compile(r"(?:if|when|unless|in case)\b", re.IGNORECASE)
 
 
@@ -166,34 +179,65 @@ def asks_something(text: str) -> bool:
 
 def without_questions(text: str) -> str:
     """Drop what asks something, but keep what is said before it and the lines of a list."""
-    lines = [keep_statements(line) for line in text.strip().split("\n")]
+    return keep_sentences(text, statement_in)
+
+
+def without_budget(text: str) -> str:
+    """Drop what is said about the budget, for a ticket on which code says it."""
+    return keep_sentences(text, said_before_the_budget)
+
+
+def keep_sentences(text: str, keep: Callable[[str], str]) -> str:
+    """Cut every sentence with keep, which returns nothing to leave it out."""
+    lines = []
+    for line in text.strip().split("\n"):
+        sentences = re.split(r"(?<=[.!?])\s+", line.rstrip())
+        lines.append(" ".join(kept for sentence in sentences if (kept := keep(sentence))))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-
-
-def keep_statements(line: str) -> str:
-    sentences = re.split(r"(?<=[.!?])\s+", line.rstrip())
-    return " ".join(kept for sentence in sentences if (kept := statement_in(sentence)))
 
 
 def statement_in(sentence: str) -> str:
     """Return "The upma has nuts." from "The upma has nuts, so shall I add an idli?"."""
     if not asks_something(sentence):
         return sentence
+    clauses = find_clauses(sentence)
+    # With no telling words, the question mark belongs to the last clause.
+    asking = find_first(sentence, clauses, asks_something)
+    return cut_before(sentence, clauses, len(clauses) - 1 if asking is None else asking)
+
+
+def said_before_the_budget(sentence: str) -> str:
+    """Return "It's spicy." from "It's spicy, and it goes over your ₹500 budget."."""
+    clauses = find_clauses(sentence)
+    first = find_first(sentence, clauses, is_about_the_budget)
+    return sentence if first is None else cut_before(sentence, clauses, first)
+
+
+def is_about_the_budget(clause: str) -> bool:
+    # "I couldn't find a biryani within your budget" is news about the biryani.
+    return re.search(r"\bbudget", clause, re.IGNORECASE) is not None and not NOT_FOUND.search(
+        clause
+    )
+
+
+def find_clauses(sentence: str) -> list[tuple[int, int]]:
     breaks = [(match.start(), match.end()) for match in CLAUSE_START.finditer(sentence)]
     ends, starts = [end for end, _ in breaks], [0, *(start for _, start in breaks)]
-    clauses = list(zip(starts, [*ends, len(sentence)], strict=True))
-    # With no telling words, the question mark belongs to the last clause.
-    asking = next(
-        (
-            index
-            for index, (start, end) in enumerate(clauses)
-            if asks_something(sentence[start:end])
-        ),
-        len(clauses) - 1,
-    )
-    if asking == 0:
+    return list(zip(starts, [*ends, len(sentence)], strict=True))
+
+
+def find_first(
+    sentence: str, clauses: list[tuple[int, int]], wanted: Callable[[str], bool]
+) -> int | None:
+    found = (index for index, (start, end) in enumerate(clauses) if wanted(sentence[start:end]))
+    return next(found, None)
+
+
+def cut_before(sentence: str, clauses: list[tuple[int, int]], index: int) -> str:
+    """Keep what stands before a clause, as a sentence of its own."""
+    if index == 0:
         return ""
-    said = REASON.sub("", sentence[: clauses[asking - 1][1]].strip(), count=1)
-    if CONDITION.match(said):
+    said = REASON.sub("", sentence[: clauses[index - 1][1]].strip(), count=1)
+    if CONDITION.match(said) or LEAD_IN.fullmatch(said):
         return ""
     return f"{said[0].upper()}{said[1:]}."

@@ -154,3 +154,20 @@ def test_the_receipt_names_the_order() -> None:
         "Order placed. 2 Pav Bhaji from Chaat Corner 45, ₹272, about 22 minutes to Barakhamba"
         " Road, Delhi. Your order id is ORD-1. You can cancel until the kitchen starts cooking."
     )
+
+
+@pytest.mark.parametrize(
+    ("total", "budget", "line"),
+    [
+        (620, 500, " This is ₹120 over your ₹500 budget."),
+        (502, 500, " This is ₹2 over your ₹500 budget."),
+        (2720, 1500, " This is ₹1,220 over your ₹1,500 budget."),
+        (500, 500, ""),
+        (272, 500, ""),
+    ],
+)
+def test_the_ticket_says_how_far_over_budget_it_is(total: int, budget: int, line: str) -> None:
+    asked = ask_to_place(make_order(total=total, budget=budget))
+
+    assert f"minutes to Barakhamba Road, Delhi.{line} Shall I place the order?" in asked
+    assert asked.count("budget") == (1 if line else 0)

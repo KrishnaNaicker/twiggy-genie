@@ -212,3 +212,14 @@ Genie used to say above the ticket when an order went over the user's budget: 11
 before, 0 of 4 after (h2 and h8). Nothing is ordered without a yes to "This order is over your ₹500
 budget. Place it anyway?", which code asks, so it is a lost courtesy and not a broken rule.
 *Cause:* the prompt now says what the budget isn't, and no longer gives a reason to mention it.
+
+### The over-budget line is back, now written by code
+
+The line had always depended on Claude thinking of it, so a change to the prompt could lose it. Code
+now adds it to every ticket that is over the saved budget: "This is ₹120 over your ₹500 budget." It
+is worked out again for each ticket and is saved with the chat. If Claude mentions the budget too,
+its words are left out, so the user reads it once. The "Place it anyway?" question is the same as
+before.
+
+Only the scripted model has tested this. The way Claude words it was taken from the 17 over-budget
+tickets in the saved runs, and no paid run was made.

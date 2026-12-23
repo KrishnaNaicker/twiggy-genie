@@ -173,8 +173,14 @@ def may_say(order: PendingOrder, message: str) -> bool:
     return not unsure and re.search(claims, said) is None
 
 
+def amount_over_budget(order: PendingOrder) -> int:
+    return max(0, order.preview.total - order.budget)
+
+
 def ask_to_place(order: PendingOrder) -> str:
     preview = order.preview
+    excess = amount_over_budget(order)
+    over = f" This is {rupees(excess)} over your {rupees(order.budget)} budget." if excess else ""
     unsure = (
         f" Not confirmed: {join_words(order.unverified, 'and')}. The menu doesn't say."
         if order.unverified
@@ -186,8 +192,8 @@ def ask_to_place(order: PendingOrder) -> str:
     )
     return (
         f"{describe_ticket(preview.cart)}. That's {rupees(preview.total)}, about"
-        f" {preview.cart.eta_minutes} minutes to {preview.delivery_address}.{unsure}{contains}"
-        " Shall I place the order?"
+        f" {preview.cart.eta_minutes} minutes to {preview.delivery_address}."
+        f"{over}{unsure}{contains} Shall I place the order?"
     )
 
 

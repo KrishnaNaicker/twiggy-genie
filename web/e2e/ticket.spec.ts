@@ -94,6 +94,16 @@ test("a finished ticket shows everything, and sesame needs its own tick", async 
   expect(await countOrders(page, token)).toBe(1);
 });
 
+test("the chat says how far over budget a ticket is, also after a reload", async ({ page }) => {
+  await openChat(page);
+  await say(page, "twenty pav bhajis");
+  const line = talk(page).getByText("This is ₹2,220 over your ₹500 budget.").first();
+  await expect(line).toBeVisible();
+
+  await page.reload();
+  await expect(line).toBeVisible();
+});
+
 test("each warning has its own tick box", async ({ page }) => {
   await openChat(page, { allergens: ["sesame"] });
   await say(page, "twenty pav bhajis");

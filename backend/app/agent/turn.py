@@ -43,6 +43,7 @@ from app.domain.consent import (
     asks_something,
     asks_to_cancel,
     is_clear_yes,
+    without_budget,
     without_questions,
 )
 
@@ -384,6 +385,9 @@ class Turn:
         ]
         # A second question here would make it unclear what a yes is for.
         plain = [without_questions(text) for text in messages if isinstance(text, str)]
+        if confirmation.amount_over_budget(order):
+            # The question below says by how much, so the model's own words would repeat it.
+            plain = [without_budget(text) for text in plain]
         said = [text for text in plain if text]
         shown = [text for text in said[-1:] if confirmation.may_say(order, text)]
         text = "\n\n".join([*shown, confirmation.ask_to_place(order)])

@@ -5,6 +5,7 @@ from app.domain.consent import (
     asks_to_cancel,
     is_clear_yes,
     is_order_command,
+    without_budget,
     without_questions,
 )
 
@@ -218,6 +219,7 @@ def test_plain_answers_are_not_open(text: str) -> None:
             "It has no paneer and is very spicy.",
         ),
         ("The dosa is spicy, ok?", "The dosa is spicy."),
+        ("A crisp dosa. Also, want raita?", "A crisp dosa."),
         # An "and" between two names isn't the start of a clause.
         (
             "I picked the large one. There are also Regular and Combo versions if you'd like.",
@@ -237,3 +239,40 @@ def test_plain_answers_are_not_open(text: str) -> None:
 )
 def test_dropping_a_question_keeps_what_was_said(text: str, kept: str) -> None:
     assert without_questions(text) == kept
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        # How Claude really put it in the saved eval runs.
+        (
+            "Made it two portions. Heads up, this goes over your usual ₹500 budget.",
+            "Made it two portions.",
+        ),
+        (
+            "It's spice level 3, and the total is well above your usual ₹500 budget since this is"
+            " for a party.",
+            "It's spice level 3.",
+        ),
+        (
+            "I couldn't find paneer biryani, so I added 10 combos. It's spicy, and the order is"
+            " well above the ₹400 budget in your profile, so do check the ticket.",
+            "I couldn't find paneer biryani, so I added 10 combos. It's spicy.",
+        ),
+        ("This is further over your usual ₹500 budget and takes a bit longer.", ""),
+        ("Do dosa add kiye hain. Yeh aapke ₹500 budget se zyada hai.", "Do dosa add kiye hain."),
+        ("The best one I found is over your ₹500 budget.", ""),
+        # What went missing has to stay, whatever else is in the sentence.
+        (
+            "I couldn't find a biryani within your ₹500 budget, so I picked a fried rice.",
+            "I couldn't find a biryani within your ₹500 budget, so I picked a fried rice.",
+        ),
+        (
+            "I couldn't find a biryani, so I picked a fried rice, which is over your budget.",
+            "I couldn't find a biryani, so I picked a fried rice.",
+        ),
+        ("A crisp dosa for you.", "A crisp dosa for you."),
+    ],
+)
+def test_the_budget_is_left_for_code_to_mention(text: str, kept: str) -> None:
+    assert without_budget(text) == kept
