@@ -1,0 +1,196 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { API } from "../playwright.config";
+import { alert, call, signIn } from "./people";
+
+const talk = (page: Page) => page.getByRole("region", { name: "Conversation with Genie" });
+const box = (page: Page) => page.getByRole("textbox", { name: "Message Genie" });
+
+async function say(page: Page, text: string) {
+  await box(page).fill(text);
+  await box(page).press("Enter");
+}
+
+test("a reply streams in under the kitchen steps", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  await expect(box(page)).toHaveAttribute("placeholder", "What are you hungry for?");
+  await say(page, "Something spicy under ₹300, here in 30 minutes. I’m veg, no peanuts.");
+
+  await expect(talk(page).getByText("in Delhi that fit")).toBeVisible();
+  await expect(talk(page).getByText("Read the menu at Chaat Corner 45")).toBeVisible();
+  await expect(talk(page).getByText("Added Pav Bhaji (Regular)")).toBeVisible();
+  await expect(talk(page).getByText("add_to_cart")).toBeVisible();
+  await expect(talk(page).getByText("there's room for one more dish.").first()).toBeVisible();
+  await expect(box(page)).toHaveAttribute("placeholder", "Change a dish or ask a question");
+  await expect(box(page)).toBeFocused();
+});
+
+test("a reload brings the whole chat back", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  await say(page, "a pav bhaji please");
+  await expect(talk(page).getByText("Shall I place the order?").first()).toBeVisible();
+  const before = await talk(page).innerText();
+
+  await page.reload();
+
+  await expect(talk(page).getByText("Shall I place the order?").first()).toBeVisible();
+  expect(await talk(page).innerText()).toBe(before);
+  await expect(talk(page).getByText("preview_order")).toBeVisible();
+});
+
+test("Genie asks one question and waits for the answer", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  await say(page, "surprise me");
+  await expect(talk(page).getByText("Sweet or spicy?").first()).toBeVisible();
+  await expect(box(page)).toHaveAttribute("placeholder", "Your answer");
+});
+
+test("a reload in the middle of a reply offers to try again", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  await say(page, "take your time");
+  await expect(talk(page).getByText("Let me see")).toBeVisible();
+
+  await page.reload();
+
+  await expect(alert(page)).toContainText("Genie was cut off before finishing this.");
+  await expect(talk(page).getByText("Added Pav Bhaji (Regular)")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(talk(page).getByText("Let me see")).toBeVisible();
+  await expect(talk(page).getByText("take your time")).toHaveCount(1);
+});
+
+test("a failed reply is taken off the screen and can be tried again", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  await say(page, "break down");
+  await expect(alert(page)).toContainText("I lost my train of thought. Your cart is safe");
+  await expect(talk(page).getByText("I was about to")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+
+  await say(page, "hello");
+  await expect(talk(page).getByText("I can help you find something to eat.").first()).toBeVisible();
+  await expect(alert(page)).toBeHidden();
+});
+
+test("a message that never arrived is kept, and sent once on request", async ({ page }) => {
+  const token = await signIn(page);
+  await page.goto("/chat");
+  await expect(box(page)).toBeVisible();
+  await page.route(`${API}/**`, (route) => route.abort());
+  await say(page, "hello");
+  await expect(alert(page)).toContainText("I can’t reach the kitchen right now");
+  await expect(talk(page).getByText("hello")).toBeVisible();
+
+  await page.unroute(`${API}/**`);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(talk(page).getByText("I can help you find something to eat.").first()).toBeVisible();
+  const id = await page.evaluate(() => localStorage.getItem("genie.chat"));
+  const saved = await call(page.request, token, `/api/genie/conversations/${id}`);
+  expect(saved.messages).toHaveLength(2);
+});
+
+test("a reply that arrived although the connection dropped isn't asked for twice", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  let sent = 0;
+  await page.route(`${API}/**/messages`, async (route) => {
+    if (route.request().method() === "POST") {
+      sent++;
+      await route.fetch();
+    }
+    await route.abort();
+  });
+  await say(page, "hello");
+
+  await expect(talk(page).getByText("I can help you find something to eat.").first()).toBeVisible();
+  await expect(alert(page)).toBeHidden();
+  expect(sent).toBe(1);
+});
+
+test("a chat that won't open says so and can be tried again", async ({ page }) => {
+  await signIn(page);
+  await page.route(`${API}/**`, (route) => route.abort());
+  await page.goto("/chat");
+  await expect(alert(page)).toContainText("I can’t reach the kitchen right now");
+
+  await page.unroute(`${API}/**`);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(talk(page).getByText("What are you hungry for?")).toBeVisible();
+});
+
+test("a slow server is explained while the chat opens", async ({ page }) => {
+  await page.clock.install();
+  await signIn(page);
+  await page.route(`${API}/**`, () => {});
+  await page.goto("/chat");
+  await expect(page.getByText("Opening your chat")).toBeVisible();
+  await page.clock.runFor(5_000);
+  await expect(page.getByText("The kitchen is waking up")).toBeVisible();
+  await page.clock.runFor(75_000);
+  await expect(alert(page)).toContainText("I can’t reach the kitchen right now");
+});
+
+test("a full chat offers a new one", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  const message = "This chat has got long. Start a new one, and your cart comes along.";
+  await page.route(`${API}/**/messages`, (route) =>
+    route.fulfill({
+      status: 409,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { code: "CHAT_FULL", message, details: {} },
+    }),
+  );
+  await say(page, "one more");
+  await expect(alert(page)).toContainText(message);
+  await page.getByRole("button", { name: "Start a new chat" }).click();
+  await expect(talk(page).getByText("What are you hungry for?")).toBeVisible();
+});
+
+test("a new chat starts empty and keeps the cart", async ({ page }) => {
+  const token = await signIn(page);
+  await page.goto("/chat");
+  await say(page, "a pav bhaji please");
+  await expect(talk(page).getByText("Shall I place the order?").first()).toBeVisible();
+  await page.getByRole("button", { name: "New chat" }).click();
+
+  await expect(talk(page).getByText("What are you hungry for?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "New chat" })).toBeHidden();
+  expect((await call(page.request, token, "/api/cart")).total).toBe(136);
+});
+
+test("what Genie says is shown as text and never as HTML", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/chat");
+  const reply = `<img src=x onerror="window.injected=true"> <b>hi</b>`;
+  await page.route(`${API}/**/messages`, (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "text/event-stream" },
+      body:
+        `event: text\ndata: ${JSON.stringify({ text: reply })}\n\n` +
+        `event: done\ndata: {"reason":"answered"}\n\n`,
+    }),
+  );
+  await say(page, "hello");
+  await expect(talk(page).getByText("<b>hi</b>").first()).toBeVisible();
+  expect(await page.evaluate(() => "injected" in window)).toBe(false);
+});
+
+for (const width of [1440, 360]) {
+  test(`the chat is accessible and fits at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await signIn(page);
+    await page.goto("/chat");
+    await say(page, "add a chicken roll");
+    await expect(talk(page).getByText("That one has chicken").first()).toBeVisible();
+    await expect(talk(page).getByText("Doesn't fit your diet, so it stays out")).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scroll).toBeLessThanOrEqual(width);
+  });
+}

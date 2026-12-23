@@ -1,0 +1,61 @@
+.talk {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 0 36px;
+  overflow-y: auto;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  width: 100%;
+  max-width: 580px;
+  margin: auto auto 0;
+}
+
+.exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ask {
+  font: 500 27px/1.24 var(--head);
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.pressed {
+  font-size: 15px;
+  color: var(--quiet);
+}
+
+.say {
+  max-width: 34em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.start {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .talk {
+    padding-bottom: 20px;
+  }
+
+  .inner {
+    gap: 36px;
+  }
+
+  .ask {
+    font-size: 22px;
+  }
+}

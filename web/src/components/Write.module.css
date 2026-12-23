@@ -1,0 +1,59 @@
+.write {
+  flex: none;
+  width: 100%;
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.write form {
+  display: flex;
+  align-items: center;
+  border-bottom: 1.5px solid var(--edge);
+}
+
+.write form:focus-within {
+  border-color: var(--leaf);
+  box-shadow: 0 1.5px 0 var(--leaf);
+}
+
+.write input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+}
+
+.write input::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+.write form button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -12px;
+  border: 0;
+  background: none;
+  color: var(--leaf);
+}
+
+.write form button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.below {
+  display: flex;
+  height: 48px;
+}
+
+@media (max-width: 900px) {
+  .below {
+    height: 44px;
+  }
+}

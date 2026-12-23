@@ -1,0 +1,61 @@
+.steps {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+
+.steps summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 28px;
+  padding: 4px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.steps summary::-webkit-details-marker {
+  display: none;
+}
+
+.steps summary svg {
+  flex: none;
+  transition: transform 0.15s ease-out;
+}
+
+.steps[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.steps ul {
+  display: grid;
+  gap: 7px;
+  margin: 4px 0 2px 4px;
+  padding-left: 15px;
+  border-left: 1px solid var(--steel);
+}
+
+.steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.steps code {
+  font: 400 13px/1.5 var(--mono);
+}
+
+.running {
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .steps li {
+    gap: 12px;
+  }
+
+  .steps code {
+    font-size: 12.5px;
+  }
+}

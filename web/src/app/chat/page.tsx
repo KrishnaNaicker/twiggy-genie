@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
-import { Header } from "@/components/Header";
+import { ChatPage } from "@/components/ChatPage";
 import { RequireSession } from "@/components/RequireSession";
 
 export const metadata: Metadata = { title: "Chat" };
 
-export default function ChatPage() {
+export default function Chat() {
   return (
     <RequireSession>
-      <Header />
+      <ChatPage />
     </RequireSession>
   );
 }

@@ -63,10 +63,7 @@ SCENES: dict[str, list[Step]] = {
     ],
     "Add their pani puri too.": [
         calls(add(PANI_PURI)),
-        ticket(
-            "Added. One thing I can't confirm: your profile says no sesame, and this menu doesn't"
-            " mention it either way."
-        ),
+        ticket("Added the smaller Pani Puri, so both dishes stay under ₹300."),
     ],
     "a pav bhaji please": [calls(add(PAV_BHAJI)), ticket("A buttery Pav Bhaji.")],
     "twenty pav bhajis": [calls(add(PAV_BHAJI, 20)), ticket("A feast.")],
@@ -99,6 +96,7 @@ class SceneModel:
             index for index, message in enumerate(messages) if history.is_from_user(message)
         )
         said = history.user_texts([messages[asked]])[0]
+        said = said.replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
         done = sum(message["role"] == "assistant" for message in messages[asked:])
         scene = SCENES.get(said, [says("I can help you find something to eat.")])
         step = scene[min(done, len(scene) - 1)]
