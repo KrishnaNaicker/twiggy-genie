@@ -181,6 +181,7 @@ def test_not_asking_to_cancel(message: str) -> None:
         "want a lassi with that",
         "raita lena hai kya",
         "I can add raita.",
+        "Teekha chahiye toh Schezwan Fried Rice bhi mil sakta hai.",
         "How about a lassi",
     ],
 )

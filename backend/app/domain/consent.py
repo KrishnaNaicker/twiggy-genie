@@ -89,7 +89,8 @@ OPEN = re.compile(
     rf"|(?:i can|i could|i'?ll|i will) (?:also |then )?(?:{CHANGES})"
     r"|(?:would|do) you (?:like|want|prefer)"
     r"|if (?:you|you'd|the \w+)(?: would)? (?:like|want|prefer|rather)"
-    r"|kya|bata(?:o|na|iye| do| dijiye|yein)|chahiye to|lo?ge|lenge|le ?lo|le ?lu(?:n)?"
+    r"|kya|bata(?:o|na|iye| do| dijiye|yein)|chahiye toh?"
+    r"|(?:mil|kar|daal|badal|la) sakt[aei]|lo?ge|lenge|le ?lo|le ?lu(?:n)?"
     r"|(?:kar|daal|badal|laga) d(?:oo|u)n?)\b"
 )
 CLAUSE_START = re.compile(r"[,;:]\s*|\s[\N{EN DASH}\N{EM DASH}-]\s|\s(?=(?:so|but|and|or)\s)")
