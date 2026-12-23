@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -190,4 +191,20 @@ class Conversation(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     messages: Mapped[list[dict[str, Any]]] = mapped_column(server_default=text("'[]'::jsonb"))
     session_constraints: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    # The preview waiting for a yes, or the higher limit Genie offered.
+    pending: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    prompt_version: Mapped[str] = mapped_column(server_default=text("''"))
+    # The reply being written now. It counts as abandoned once busy_until has passed.
+    turn_id: Mapped[UUID | None]
+    busy_until: Mapped[datetime | None]
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class ModelSpend(Base):
+    """What the model cost in a day, for one user, one IP address or the whole site."""
+
+    __tablename__ = "model_spend"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    scope: Mapped[str] = mapped_column(primary_key=True)
+    micro_usd: Mapped[int] = mapped_column(BigInteger)
