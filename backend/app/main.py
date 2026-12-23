@@ -50,7 +50,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_web_origins,
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=["GET", "POST", "PATCH", "PUT"],
         allow_headers=["Authorization", "Content-Type"],
         # Date lets the website count a ticket's time down without trusting the user's clock.
         expose_headers=["Date", "Retry-After"],

@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from app.main import create_app
 from app.settings import Settings
 from tests.live_server import run_lifespan, run_server
+from tests.shoppers import new_shopper
 
 SITE = "https://genie.example.com"
 
@@ -34,7 +35,7 @@ async def ask_first(browser: AsyncClient, origin: str, method: str = "POST") -> 
 
 
 @pytest.mark.parametrize("origin", [SITE, "http://localhost:3000"])
-@pytest.mark.parametrize("method", ["GET", "POST", "PATCH"])
+@pytest.mark.parametrize("method", ["GET", "POST", "PATCH", "PUT"])
 async def test_the_website_may_call_the_api(browser: AsyncClient, origin: str, method: str) -> None:
     allowed = await ask_first(browser, origin, method)
 
@@ -42,6 +43,21 @@ async def test_the_website_may_call_the_api(browser: AsyncClient, origin: str, m
     assert method in allowed["access-control-allow-methods"]
     # The token travels in a header, so cookies are never needed.
     assert "access-control-allow-credentials" not in allowed
+
+
+async def test_the_website_can_take_a_dish_out_of_the_cart(browser: AsyncClient) -> None:
+    headers = await new_shopper(browser) | {"Origin": SITE}
+    await browser.post("/api/cart/items", json={"dish_id": "D0001"}, headers=headers)
+
+    emptied = await browser.put("/api/cart/items/D0001", json={"quantity": 0}, headers=headers)
+
+    assert emptied.headers["access-control-allow-origin"] == SITE
+    assert emptied.json()["lines"] == []
+
+
+async def test_methods_the_website_never_uses_stay_closed(browser: AsyncClient) -> None:
+    allowed = await ask_first(browser, SITE, "DELETE")
+    assert "DELETE" not in allowed["access-control-allow-methods"]
 
 
 @pytest.mark.parametrize(
