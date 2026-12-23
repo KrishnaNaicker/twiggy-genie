@@ -114,6 +114,43 @@ async def test_no_wording_places_the_old_ticket_while_a_limit_is_open(
     assert await diner.latest_order() is None
 
 
+RAISE_TO_686 = "Two would come to ₹686, over your ₹400 limit. Raise the limit to ₹686?"
+
+
+async def test_a_yes_counts_when_the_model_did_the_sum_itself(diner: Diner) -> None:
+    """Claude sometimes asks without trying the change, so no refusal recorded an offer."""
+    await diner.say("a dosa under 400", calls(add()), calls(preview()))
+    await diner.say("make it two", says(RAISE_TO_686))
+
+    raised = await diner.say(
+        "haan",
+        calls(("save_limits", {"max_total": 686}), MAKE_IT_TWO),
+        calls(preview("Now two.")),
+    )
+
+    assert (raised.failures, raised.ending) == ([], "awaiting_yes")
+    assert await limits_of(diner) == {"max_total": 686}
+    assert await diner.latest_order() is None
+
+
+async def test_that_yes_covers_no_other_number(diner: Diner) -> None:
+    await diner.say("a dosa under 400", calls(add()), calls(preview()))
+    await diner.say("make it two", says(RAISE_TO_686))
+
+    await diner.say("haan", calls(("save_limits", {"max_total": 900})), says("Hmm."))
+
+    assert await limits_of(diner) == {"max_total": 400}
+
+
+async def test_ordering_words_after_a_limit_question_do_not_order(diner: Diner) -> None:
+    await diner.say("a dosa under 400", calls(add()), calls(preview()))
+    await diner.say("make it two", says(RAISE_TO_686))
+
+    await diner.say("order kar do", says("Raising it first."))
+
+    assert await diner.latest_order() is None
+
+
 async def test_a_yes_only_accepts_a_limit_genie_named(diner: Diner) -> None:
     await diner.say("a dosa under 400", calls(add()), calls(preview()))
     await diner.say("make it two", calls(MAKE_IT_TWO), says("Would you like a lassi instead?"))

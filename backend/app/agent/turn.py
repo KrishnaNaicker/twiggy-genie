@@ -28,7 +28,13 @@ from app.agent.model import ModelUnavailable, Reply, Usage
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
 from app.agent.spending import DailyLimit, DailyLimitReached
 from app.agent.tools import SaveLimits
-from app.domain.chat_limits import NUMBER_LIMITS, drops_the_limit, find_limits, numbers_in
+from app.domain.chat_limits import (
+    NUMBER_LIMITS,
+    asks_about_a_limit,
+    drops_the_limit,
+    find_limits,
+    numbers_in,
+)
 from app.domain.consent import asks_to_cancel, is_clear_yes
 
 if TYPE_CHECKING:
@@ -76,6 +82,8 @@ class Turn:
         self.shop: LimitedShop
         self.profile: dict[str, Any] = {}
         self.already_asked = False
+        # Numbers in Genie's question about a limit, if the user just said yes to it.
+        self.agreed_numbers: set[int] = set()
         self.last_failure: ToolFailure | None = None
         self.has_spoken = False
         self.usage = Usage()
@@ -126,6 +134,9 @@ class Turn:
     async def answer(self, message: str) -> DoneEvent:
         chat, self.message = self.chat, message
         self.already_asked = history.last_question(chat.messages) is not None
+        asked = history.last_words(chat.messages)
+        if is_clear_yes(message) and asks_about_a_limit(asked):
+            self.agreed_numbers = numbers_in(asked)
         offer, chat.offer = chat.offer, None
         if chat.order is not None and chat.order.accepts(message):
             chat.messages.append(history.user_message(message))
@@ -268,6 +279,9 @@ class Turn:
             raise ModelUnavailable("empty reply", charged=True)
         self.chat.messages.append({"role": "assistant", "content": reply.content})
         self.keep_offer_only_if_made(text)
+        if asks_about_a_limit(text):
+            # Whatever the user answers is about the limit, so it mustn't order the old ticket.
+            self.chat.order = None
         return DoneEvent(reason="answered")
 
     def finish_question(self, question: str) -> DoneEvent:
@@ -384,14 +398,14 @@ class Turn:
             raise ToolFailure("INVALID_REQUEST", "Nothing was saved.", problems) from error
         chat = self.chat
         limits = chat.limits.tighten(diet=said.diet, avoid=said.avoid)
-        in_message = numbers_in(self.message)
+        from_the_user = numbers_in(self.message) | self.agreed_numbers
         refused = []
         for name in NUMBER_LIMITS:
             current, wanted = getattr(limits, name), getattr(said, name)
             if name in said.remove and current is not None:
                 allowed = drops_the_limit(self.message)
             elif wanted is not None:
-                allowed = current is None or wanted <= current or wanted in in_message
+                allowed = current is None or wanted <= current or wanted in from_the_user
             else:
                 continue
             if allowed:

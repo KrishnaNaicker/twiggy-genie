@@ -57,6 +57,15 @@ def last_question(messages: list[Message]) -> str | None:
     return str(asked[0]) if asked else None
 
 
+def last_words(messages: list[Message]) -> str:
+    """Return what Genie said last, which is what a bare "yes" answers."""
+    if question := last_question(messages):
+        return question
+    if not messages or messages[-1]["role"] != "assistant":
+        return ""
+    return text_of(messages[-1]["content"])
+
+
 def without_thinking(messages: list[Message]) -> list[Message]:
     """Drop saved reasoning, which Claude only accepts back under the prompt that produced it."""
     thinking = {"thinking", "redacted_thinking"}

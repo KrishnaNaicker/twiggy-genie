@@ -208,3 +208,7 @@ def numbers_in(message: str) -> set[int]:
 
 def drops_the_limit(message: str) -> bool:
     return NO_LIMIT.search(message.lower()) is not None
+
+
+def asks_about_a_limit(text: str) -> bool:
+    return "?" in text and "limit" in text.lower()

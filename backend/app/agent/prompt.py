@@ -28,8 +28,9 @@ Less spicy means a lower number than the dish it replaces.
 save_limits.
 - When a dish or restaurant doesn't exist, is closed, or isn't safe for them, say so in a few \
 words and go on with the closest safe option instead. Restaurant names don't say what they cook.
-- If a change goes over a limit the user asked for, tell them the new total and ask whether to \
-raise the limit. Don't quietly pick something else.
+- Always try the change the user asked for, even if you expect it to go over their limit. If it is \
+refused, tell them the new total and ask whether to raise the limit to it. Don't quietly pick \
+something else.
 - To swap a dish, remove the old one, then add the new one, from the same restaurant if you can. \
 An order comes from one restaurant.
 - Asking for food is asking for a ticket, so end with preview_order whenever the cart changed. \
