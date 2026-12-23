@@ -1,0 +1,345 @@
+"""The yes-gate: when Genie may place an order, and when it has to ask (again)."""
+
+import asyncio
+from datetime import timedelta
+from typing import Any
+
+import pytest
+
+from app.agent.shop import Shop
+from tests.genie_chat import (
+    DOSA,
+    IDLI,
+    Diner,
+    ScriptedModel,
+    Step,
+    add,
+    calls,
+    order_dosa,
+    preview,
+    says,
+    sit_down,
+)
+from tests.live_server import LiveServer, connect
+
+
+async def test_a_yes_places_the_order_without_the_model(diner: Diner) -> None:
+    shown = await order_dosa(diner)
+    assert shown.names == [
+        *("tool_call", "tool_result", "cart"),
+        *("tool_call", "tool_result", "preview"),
+        *("text", "done"),
+    ]
+    assert shown.ending == "awaiting_yes"
+    assert shown.text.startswith("A crisp dosa for you.\n\n1 Mysore Masala Dosa from Chaat Hub 1.")
+    assert shown.text.endswith("Shall I place the order?")
+    assert await diner.latest_order() is None
+
+    placed = await diner.say("haan ji")
+
+    assert placed.names == ["tool_call", "tool_result", "order", "text", "done"]
+    assert (placed.tools, placed.ending) == (["place_order"], "ordered")
+    order = await diner.latest_order()
+    assert order is not None
+    assert placed.one("order")["order_id"] == order["order_id"]
+    assert order["order_id"] in placed.text
+
+
+async def test_the_model_is_later_told_that_the_order_was_placed(diner: Diner) -> None:
+    await order_dosa(diner)
+    placed = await diner.say("yes")
+
+    await diner.say("thanks, is it spicy?", says("Quite spicy, 4 out of 5."))
+
+    history = diner.model.requests[-1].messages
+    assert [message["role"] for message in history[-3:]] == ["user", "assistant", "user"]
+    assert history[-2]["content"] == [{"type": "text", "text": placed.text}]
+
+
+async def test_the_model_never_gets_place_order(diner: Diner) -> None:
+    await diner.say("hello", says("Hi! What would you like?"))
+    offered = {tool["name"] for tool in diner.model.requests[0].tools}
+    assert "place_order" not in offered
+    assert {"search_restaurants", "preview_order", "ask_user", "save_limits"} <= offered
+
+    await order_dosa(diner)
+    forced = await diner.say(
+        "hmm", calls(("place_order", {"confirmation_id": "cnf_x"})), says("Take your time.")
+    )
+
+    assert forced.failures == ["UNKNOWN_TOOL"]
+    assert await diner.latest_order() is None
+
+
+async def test_yes_but_make_it_two_is_a_change_and_not_a_yes(diner: Diner) -> None:
+    first = await order_dosa(diner)
+
+    changed = await diner.say(
+        "yes but make it two",
+        calls(("update_cart_item", {"dish_id": DOSA, "quantity": 2})),
+        calls(preview("Two it is.")),
+    )
+
+    assert changed.ending == "awaiting_yes"
+    assert changed.one("preview")["total"] == 686
+    old_id = first.one("preview")["confirmation_id"]
+    assert changed.one("preview")["confirmation_id"] != old_id
+    assert await diner.latest_order() is None
+
+
+async def test_a_loose_yes_after_other_talk_goes_to_the_model(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.say("how spicy is it?", says("Spice 4 of 5. Lassi would cool it down."))
+
+    unclear = await diner.say("ok", says("Shall I add a lassi, or leave it?"))
+    assert unclear.ending == "answered"
+    assert await diner.latest_order() is None
+
+    placed = await diner.say("place the order")
+    assert placed.ending == "ordered"
+
+
+async def test_a_cart_change_after_the_preview_cancels_the_yes(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.say("add an idli", calls(add(IDLI)), says("Added an idli."))
+
+    answer = await diner.say("yes", calls(preview("Here's both.")))
+
+    assert answer.ending == "awaiting_yes"
+    assert answer.one("preview")["total"] == 343 + 286
+    assert await diner.latest_order() is None
+
+
+async def test_changes_in_the_same_reply_after_the_preview_reopen_it(diner: Diner) -> None:
+    answer = await diner.say("a dosa", calls(add(), preview(), add(IDLI)), says("Added both."))
+
+    assert answer.ending == "answered"
+    assert (await diner.say("yes", says("One moment."))).tools == []
+
+
+async def test_over_budget_takes_exactly_two_yeses(diner: Diner) -> None:
+    await order_dosa(diner, quantity=2)
+
+    first = await diner.say("yes")
+    assert first.names == ["text", "done"]
+    assert first.ending == "awaiting_yes"
+    assert "₹686, which is over your ₹500 budget" in first.text
+    assert await diner.latest_order() is None
+
+    second = await diner.say("yes")
+    assert second.ending == "ordered"
+
+
+async def test_one_question_names_every_open_point(
+    genie_server: LiveServer, model: ScriptedModel
+) -> None:
+    async with sit_down(genie_server, model, allergens=["sesame", "kiwi"]) as diner:
+        shown = await order_dosa(diner, quantity=6)
+        assert [need["id"] for need in shown.one("preview")["needs"]] == [
+            *("HIGH_VALUE", "OVER_BUDGET", "UNVERIFIED_ALLERGENS")
+        ]
+
+        first = await diner.say("yes")
+        for point in ("₹2058", "above ₹2000", "over your ₹500 budget", "kiwi or sesame"):
+            assert point in first.text
+        assert first.text.count("?") == 1
+
+        assert (await diner.say("haan, kar do")).ending == "ordered"
+
+
+async def test_exactly_two_thousand_is_not_above_it(
+    genie_server: LiveServer, model: ScriptedModel
+) -> None:
+    async with sit_down(genie_server, model, budget=5000) as diner:
+        assert (await order_dosa(diner, quantity=5)).one("preview")["needs"] == []
+        assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_talking_between_the_two_yeses_starts_over(diner: Diner) -> None:
+    await order_dosa(diner, quantity=2)
+    await diner.say("yes")
+    await diner.say("how long will it take?", says("About half an hour."))
+
+    again = await diner.say("place the order")
+
+    assert again.ending == "awaiting_yes"
+    assert "over your ₹500 budget" in again.text
+    assert await diner.latest_order() is None
+    assert (await diner.say("ok")).ending == "ordered"
+
+
+async def test_a_new_preview_needs_its_own_two_yeses(diner: Diner) -> None:
+    await order_dosa(diner, quantity=2)
+    await diner.say("yes")
+    await diner.say(
+        "make it three",
+        calls(("update_cart_item", {"dish_id": DOSA, "quantity": 3})),
+        calls(preview()),
+    )
+
+    assert (await diner.say("yes")).ending == "awaiting_yes"
+    assert await diner.latest_order() is None
+
+
+async def test_an_expired_yes_shows_a_new_ticket_and_asks_again(diner: Diner) -> None:
+    first = await order_dosa(diner)
+    diner.server.clock.ahead = timedelta(minutes=6)
+
+    late = await diner.say("yes")
+
+    assert (late.tools, late.ending) == (["preview_order"], "awaiting_yes")
+    assert late.text.startswith("That ticket ran out of time")
+    assert late.one("preview")["confirmation_id"] != first.one("preview")["confirmation_id"]
+    assert await diner.latest_order() is None
+    assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_an_expired_second_yes_asks_both_questions_again(diner: Diner) -> None:
+    await order_dosa(diner, quantity=2)
+    await diner.say("yes")
+    diner.server.clock.ahead = timedelta(minutes=6)
+
+    assert (await diner.say("yes")).tools == ["preview_order"]
+    assert "over your ₹500 budget" in (await diner.say("yes")).text
+    assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_a_yes_to_a_cart_changed_elsewhere_asks_again(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.http.post("/api/cart/items", json={"dish_id": IDLI})
+
+    stale = await diner.say("yes")
+
+    assert (stale.tools, stale.failures) == (
+        ["place_order", "preview_order"],
+        ["CONFIRMATION_STALE"],
+    )
+    assert stale.one("preview")["total"] == 629
+    assert stale.ending == "awaiting_yes"
+    assert await diner.latest_order() is None
+
+
+async def test_a_yes_to_an_emptied_cart_orders_nothing(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.http.put(f"/api/cart/items/{DOSA}", json={"quantity": 0})
+
+    answer = await diner.say("yes")
+
+    assert answer.ending == "answered"
+    assert answer.text == "Your cart is empty, so there's nothing to order. What would you like?"
+
+
+async def test_a_ticket_ordered_elsewhere_is_not_ordered_twice(diner: Diner) -> None:
+    shown = await order_dosa(diner)
+    async with connect(diner.server, token=diner.token) as assistant:
+        placed = await assistant.call(
+            "place_order", confirmation_id=shown.one("preview")["confirmation_id"]
+        )
+
+    answer = await diner.say("yes")
+
+    assert answer.failures == ["CONFIRMATION_USED"]
+    assert placed["order_id"] in answer.text
+
+
+async def test_the_button_places_the_order_without_the_model(diner: Diner) -> None:
+    shown = await order_dosa(diner)
+    asked = len(diner.model.requests)
+
+    placed = await diner.press_order(shown.one("preview")["confirmation_id"])
+
+    assert placed.names == ["tool_call", "tool_result", "order", "text", "done"]
+    assert len(diner.model.requests) == asked
+    texts = [message["text"] for message in (await diner.saved_chat())["messages"]]
+    assert texts[-2:] == ["Pressed Place order on the ticket.", placed.text]
+
+
+async def test_the_button_needs_every_box_ticked(
+    genie_server: LiveServer, model: ScriptedModel
+) -> None:
+    async with sit_down(genie_server, model, allergens=["sesame"]) as diner:
+        shown = await order_dosa(diner, quantity=2)
+        ticket = shown.one("preview")["confirmation_id"]
+
+        partly = await diner.press_order(ticket, "OVER_BUDGET")
+        assert partly.ending == "awaiting_yes"
+        assert "sesame" in partly.text
+        assert "budget" not in partly.text
+        assert await diner.latest_order() is None
+
+        fully = await diner.press_order(ticket, "OVER_BUDGET", "UNVERIFIED_ALLERGENS")
+        assert fully.ending == "ordered"
+
+
+async def test_the_button_on_an_old_ticket_shows_a_new_one(diner: Diner) -> None:
+    old = await order_dosa(diner)
+    await diner.say(
+        "make it two",
+        calls(("update_cart_item", {"dish_id": DOSA, "quantity": 2})),
+        calls(preview()),
+    )
+
+    answer = await diner.press_order(old.one("preview")["confirmation_id"], "OVER_BUDGET")
+
+    assert (answer.tools, answer.ending) == (["preview_order"], "awaiting_yes")
+    assert await diner.latest_order() is None
+
+
+async def test_the_button_on_an_expired_ticket_shows_a_new_one(diner: Diner) -> None:
+    shown = await order_dosa(diner)
+    diner.server.clock.ahead = timedelta(minutes=6)
+
+    answer = await diner.press_order(shown.one("preview")["confirmation_id"])
+
+    assert (answer.tools, answer.ending) == (["preview_order"], "awaiting_yes")
+    assert await diner.latest_order() is None
+
+
+async def test_leaving_while_the_order_is_placed_does_not_lose_it(
+    diner: Diner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await order_dosa(diner)
+    placing, call = asyncio.Event(), Shop.call
+
+    async def slowly(shop: Shop, tool: str, **arguments: Any) -> dict[str, Any]:
+        if tool == "place_order":
+            placing.set()
+            await asyncio.sleep(0.3)
+        return await call(shop, tool, **arguments)
+
+    monkeypatch.setattr(Shop, "call", slowly)
+    request = asyncio.create_task(diner.say("yes"))
+    await placing.wait()
+    request.cancel()
+    await asyncio.sleep(0.6)
+
+    order = await diner.latest_order()
+    assert order is not None
+    assert order["order_id"] in (await diner.saved_chat())["messages"][-1]["text"]
+
+
+@pytest.mark.parametrize("message", ["yes", "where is it?", "don't cancel it"])
+async def test_the_model_cannot_cancel_unasked(diner: Diner, message: str) -> None:
+    await order_dosa(diner)
+    order_id = (await diner.say("yes")).one("order")["order_id"]
+    cancel: Step = calls(("cancel_order", {"order_id": order_id}))
+
+    answer = await diner.say(message, cancel, says("It's on its way."))
+
+    assert answer.failures == ["CANCEL_NOT_ASKED"]
+    order = await diner.latest_order()
+    assert order is not None and order["status"] == "PLACED"
+
+
+async def test_the_user_can_cancel(diner: Diner) -> None:
+    await order_dosa(diner)
+    order_id = (await diner.say("yes")).one("order")["order_id"]
+
+    await diner.say(
+        "please cancel my order",
+        calls(("cancel_order", {"order_id": order_id})),
+        says("Cancelled."),
+    )
+
+    order = await diner.latest_order()
+    assert order is not None and order["status"] == "CANCELLED"

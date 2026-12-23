@@ -1,5 +1,6 @@
 import asyncio
 import json
+import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -13,6 +14,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import TextContent
 
 from app.__main__ import server_config
+from app.agent.model import Model
 from app.main import create_app
 from app.settings import Settings
 
@@ -26,9 +28,10 @@ class AdjustableClock:
 
 
 class LiveServer:
-    def __init__(self, url: str, clock: AdjustableClock) -> None:
+    def __init__(self, url: str, clock: AdjustableClock, app: FastAPI) -> None:
         self.url = url
         self.clock = clock
+        self.app = app
 
     async def new_token(self, **profile: Any) -> str:
         body = {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": 500} | profile
@@ -91,15 +94,26 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
     await lifespan
 
 
+def free_port() -> int:
+    """Pick the port up front, because Genie has to know it to reach /mcp."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+        return port
+
+
 @asynccontextmanager
-async def run_server(settings: Settings, port: int = 0) -> AsyncIterator[LiveServer]:
+async def run_server(
+    settings: Settings, port: int | None = None, model: Model | None = None
+) -> AsyncIterator[LiveServer]:
     clock = AdjustableClock()
-    server = uvicorn.Server(server_config(create_app(settings, clock), port))
+    settings = settings.model_copy(update={"port": port or free_port()})
+    app = create_app(settings, clock, model)
+    server = uvicorn.Server(server_config(app, settings.port))
     serving = asyncio.create_task(server.serve())
     while not server.started:  # noqa: ASYNC110 - uvicorn offers no event to wait for
         await asyncio.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    yield LiveServer(f"http://127.0.0.1:{port}", clock)
+    yield LiveServer(f"http://127.0.0.1:{settings.port}", clock, app)
     server.should_exit = True
     await serving
 

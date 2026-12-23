@@ -1,0 +1,523 @@
+"""One reply from Genie, from the user's message to a saved conversation."""
+
+import asyncio
+import logging
+import time
+import traceback
+from collections.abc import Awaitable, Callable, Collection
+from typing import TYPE_CHECKING, Any, NamedTuple
+from uuid import UUID, uuid4
+
+from pydantic import ValidationError
+
+from app.agent import confirmation, history, trace
+from app.agent.chats import Chat, LostTurn
+from app.agent.events import (
+    CartEvent,
+    DoneEvent,
+    ErrorEvent,
+    Event,
+    OrderEvent,
+    TextEvent,
+    Ticket,
+    ToolCallEvent,
+    ToolResultEvent,
+)
+from app.agent.limited_shop import LimitedShop, Offer, OverLimit
+from app.agent.model import ModelUnavailable, Reply, Usage
+from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
+from app.agent.spending import DailyLimit, DailyLimitReached
+from app.agent.tools import SaveLimits
+from app.domain.chat_limits import NUMBER_LIMITS, drops_the_limit, find_limits, numbers_in
+from app.domain.consent import asks_to_cancel, is_clear_yes
+
+if TYPE_CHECKING:
+    from app.agent.genie import Genie
+
+logger = logging.getLogger(__name__)
+
+BUTTON_PRESSED = "Pressed Place order on the ticket."
+CANNOT_ORDER = {
+    "CART_EMPTY": "Your cart is empty, so there's nothing to order. What would you like?",
+    "RESTAURANT_CLOSED": "That restaurant has closed, so nothing was ordered. Want me to look for"
+    " something similar?",
+    "OUT_OF_DELIVERY_AREA": "That restaurant doesn't deliver to your address any more, so nothing"
+    " was ordered. Want me to look closer to you?",
+    "ALLERGEN_CONFLICT": "Something in the cart isn't safe for you, so nothing was ordered. Shall"
+    " I swap it?",
+    "DIET_CONFLICT": "Something in the cart doesn't fit your diet, so nothing was ordered. Shall I"
+    " swap it?",
+}
+CANNOT_ORDER_NOW = (
+    "The cart no longer fits what you asked for, so nothing was ordered. What should I change?"
+)
+LIMIT_MESSAGES = {
+    "user": "You've used all of Genie's help for today. It resets at midnight.",
+    "ip": "Genie has had a lot of requests from your network today. It resets at midnight.",
+    "site": "Genie has served all it can today. It's back after midnight.",
+}
+
+
+class Caller(NamedTuple):
+    user_id: UUID
+    token: str
+    ip: str
+
+
+class Turn:
+    def __init__(self, genie: "Genie", caller: Caller, chat: Chat) -> None:
+        self.genie = genie
+        self.caller = caller
+        self.chat = chat
+        self.events: asyncio.Queue[Event | None] = asyncio.Queue()
+        # Cleared while an order is placed or the chat is saved, since both have to be finished.
+        self.can_be_stopped = True
+        self.message = ""
+        self.shop: LimitedShop
+        self.profile: dict[str, Any] = {}
+        self.already_asked = False
+        self.last_failure: ToolFailure | None = None
+        self.has_spoken = False
+        self.usage = Usage()
+        self.model_calls = 0
+        self.tool_calls = 0
+
+    async def run(self, act: Callable[["Turn"], Awaitable[DoneEvent]]) -> None:
+        """Do one reply. However it ends, the chat is saved and free for the next message."""
+        started = time.monotonic()
+        ending: Event | None = None
+        try:
+            ending = await self.attempt(act)
+        finally:
+            self.can_be_stopped = False
+            try:
+                await self.genie.chats.finish(self.chat)
+            except Exception as error:
+                ending = explain(error)
+            self.log(ending, time.monotonic() - started)
+            if ending is not None:
+                self.events.put_nowait(ending)
+            self.events.put_nowait(None)
+
+    async def attempt(self, act: Callable[["Turn"], Awaitable[DoneEvent]]) -> Event:
+        ending: Event | None = None
+        try:
+            async with open_shop(self.genie.settings.mcp_url, self.caller.token) as shop:
+                # Errors are dealt with in here, or the connection would wrap them in a group.
+                try:
+                    await self.prepare(shop)
+                    ending = await act(self)
+                except Exception as error:
+                    ending = explain(error)
+        except Exception:
+            ending = ending or explain(ShopUnavailable("connect"))
+        return ending
+
+    async def prepare(self, shop: Shop) -> None:
+        self.shop = LimitedShop(shop, self.chat.limits)
+        await self.genie.load_tools(shop)
+        if self.chat.prompt_version != self.genie.prompt_version:
+            self.chat.messages = history.without_thinking(self.chat.messages)
+            self.chat.prompt_version = self.genie.prompt_version
+        self.profile = await shop.call("get_profile")
+
+    # What the user can do: send a message, or press the order button.
+
+    async def answer(self, message: str) -> DoneEvent:
+        chat, self.message = self.chat, message
+        self.already_asked = history.last_question(chat.messages) is not None
+        offer, chat.offer = chat.offer, None
+        if chat.order is not None and chat.order.accepts(message):
+            chat.messages.append(history.user_message(message))
+            needs = [need.id for need in chat.order.preview.needs]
+            return await self.confirm(accepted=needs if chat.order.asked_needs else ())
+        if chat.order is not None:
+            chat.order.reset()
+        note = self.update_limits(message, offer)
+        cart = await self.shop.view_cart()
+        if self.shop.limits != chat.limits:
+            self.shop.limits = chat.limits
+            chat.order = None
+            self.events.put_nowait(await self.describe_cart(cart))
+        chat.messages.append(history.user_message(message, self.describe_state(cart, note)))
+        await self.genie.chats.save(chat)
+        return await self.talk()
+
+    async def press_order(self, confirmation_id: str, ticked: Collection[str]) -> DoneEvent:
+        chat = self.chat
+        chat.offer = None
+        chat.messages.append(history.user_message(BUTTON_PRESSED))
+        if chat.order is None or chat.order.preview.confirmation_id != confirmation_id:
+            return await self.preview_again("That ticket is out of date, so here's a fresh one.")
+        return await self.confirm(accepted=ticked)
+
+    # Placing an order. No model takes part in any of this.
+
+    async def confirm(self, accepted: Collection[str]) -> DoneEvent:
+        """Place the order the user said yes to, unless something in it is still open."""
+        order = self.chat.order
+        assert order is not None  # noqa: S101 - both callers have just checked
+        if order.expired(self.genie.clock()):
+            return await self.preview_again("That ticket ran out of time, so I checked it again.")
+        needs = order.open_needs(accepted)
+        if needs:
+            order.asked_needs = order.just_asked = True
+            return self.conclude(confirmation.ask_about_needs(order, needs), "awaiting_yes")
+        return await self.place(order)
+
+    async def place(self, order: confirmation.PendingOrder) -> DoneEvent:
+        self.can_be_stopped = False
+        # Saving first proves that this turn still owns the chat.
+        await self.genie.chats.save(self.chat)
+        arguments = {
+            "confirmation_id": order.preview.confirmation_id,
+            "acknowledge": order.acknowledge,
+        }
+        call_id = self.announce("place_order", arguments)
+        try:
+            placed = await self.shop.shop.call("place_order", **arguments)
+        except ToolFailure as failure:
+            self.report_failure(call_id, failure)
+            if failure.code == "CONFIRMATION_USED":
+                self.chat.order = None
+                order_id = failure.details["order_id"]
+                return self.conclude(f"That ticket was already ordered, as {order_id}.", "answered")
+            if failure.code == "CONFIRMATION_EXPIRED":
+                return await self.preview_again(
+                    "That ticket ran out of time, so I checked it again."
+                )
+            return await self.preview_again(
+                "Something changed since that ticket, so here's a new one."
+            )
+        self.chat.order = None
+        self.report_success(call_id, "place_order", placed)
+        self.events.put_nowait(OrderEvent.model_validate(placed))
+        return self.conclude(confirmation.confirm_placed(placed, order.preview.cart), "ordered")
+
+    async def preview_again(self, reason: str) -> DoneEvent:
+        """Show a new ticket and ask again. An order is never placed without a yes to it."""
+        await self.use_tool(f"app_{uuid4().hex}", "preview_order", {})
+        # Its limit offers are for the model to word, and no model is speaking now.
+        self.chat.offer = None
+        if self.chat.order is not None:
+            question = confirmation.ask_to_place(self.chat.order)
+            return self.conclude(f"{reason} {question}", "awaiting_yes")
+        code = self.last_failure.code if self.last_failure else ""
+        return self.conclude(CANNOT_ORDER.get(code, CANNOT_ORDER_NOW), "answered")
+
+    # Talking to the model.
+
+    async def talk(self) -> DoneEvent:
+        """Let the model use tools until it answers, asks, or has a ticket to show."""
+        most_calls = self.genie.settings.genie_tool_calls_per_reply
+        while True:
+            reply = await self.think(may_use_tools=self.tool_calls < most_calls)
+            calls = [block for block in reply.content if block["type"] == "tool_use"]
+            if reply.stop_reason == "refusal":
+                return self.conclude(
+                    "Sorry, I can't help with that. Hungry for anything?", "answered"
+                )
+            if not calls:
+                return self.finish_answer(reply)
+            if reply.stop_reason != "tool_use":
+                raise ModelUnavailable(f"stopped by {reply.stop_reason}", charged=True)
+            results = [await self.handle(call, most_calls) for call in calls]
+            self.chat.messages += [
+                {"role": "assistant", "content": reply.content},
+                {"role": "user", "content": results},
+            ]
+            await self.genie.chats.save(self.chat)
+            if question := history.last_question(self.chat.messages):
+                return self.finish_question(question)
+            if self.chat.order is not None and self.chat.order.just_asked:
+                return self.show_ticket(self.chat.order, calls)
+
+    async def think(self, *, may_use_tools: bool) -> Reply:
+        """Make one model call within the daily limits. No database connection is held meanwhile."""
+        genie, limits = self.genie, self.daily_limits()
+        reserved = genie.most_a_call_costs
+        reserved_at = await genie.spending.reserve(limits, reserved)
+        self.model_calls += 1
+        starts_paragraph = self.has_spoken
+
+        def hear(text: str) -> None:
+            nonlocal starts_paragraph
+            self.say(f"\n\n{text}" if starts_paragraph else text)
+            starts_paragraph = False
+
+        try:
+            reply = await genie.model.reply(
+                system=genie.prompt,
+                tools=genie.tools,
+                messages=self.chat.messages,
+                may_use_tools=may_use_tools,
+                on_text=hear,
+            )
+        except ModelUnavailable as error:
+            if not error.charged:
+                await genie.spending.settle(limits, reserved=reserved, actual=0, at=reserved_at)
+            raise
+        cost = reply.usage.cost(genie.prices)
+        await genie.spending.settle(limits, reserved=reserved, actual=cost, at=reserved_at)
+        self.usage.add(reply.usage)
+        return reply
+
+    def finish_answer(self, reply: Reply) -> DoneEvent:
+        text = history.text_of(reply.content)
+        if not text.strip():
+            raise ModelUnavailable("empty reply", charged=True)
+        self.chat.messages.append({"role": "assistant", "content": reply.content})
+        self.keep_offer_only_if_made(text)
+        return DoneEvent(reason="answered")
+
+    def finish_question(self, question: str) -> DoneEvent:
+        if self.chat.order is not None:
+            self.chat.order.reset()
+        self.keep_offer_only_if_made(question)
+        self.say(f"\n\n{question}" if self.has_spoken else question)
+        return DoneEvent(reason="question")
+
+    def show_ticket(
+        self, order: confirmation.PendingOrder, calls: list[dict[str, Any]]
+    ) -> DoneEvent:
+        """End with a question that code wrote, so that a yes can only mean this order."""
+        self.chat.offer = None
+        messages = [
+            call["input"].get("message") for call in calls if call["name"] == "preview_order"
+        ]
+        said = [text for text in messages if isinstance(text, str) and text.strip()]
+        return self.conclude(
+            "\n\n".join([*said[-1:], confirmation.ask_to_place(order)]), "awaiting_yes"
+        )
+
+    def keep_offer_only_if_made(self, text: str) -> None:
+        """Forget a higher limit the user wasn't clearly asked about, or a yes would accept it."""
+        offer = self.chat.offer
+        if offer is None:
+            return
+        named = "limit" in text.lower() if offer.value is None else offer.value in numbers_in(text)
+        if "?" not in text or not named:
+            self.chat.offer = None
+
+    # Tools.
+
+    async def handle(self, call: dict[str, Any], most_calls: int) -> dict[str, Any]:
+        if call["name"] == "ask_user":
+            return self.hold_question(call)
+        if self.tool_calls >= most_calls:
+            spent = ToolFailure(
+                "TOO_MANY_CALLS", "That was the last tool call. Answer the user now."
+            )
+            return history.tool_result(call["id"], spent.as_json(), is_error=True)
+        self.tool_calls += 1
+        return await self.use_tool(call["id"], call["name"], call["input"])
+
+    def hold_question(self, call: dict[str, Any]) -> dict[str, Any]:
+        question = call["input"].get("question")
+        if self.already_asked or not isinstance(question, str) or not question.strip():
+            refusal = ToolFailure(
+                "ALREADY_ASKED", "You have asked once already. Act on your best guess and say it."
+            )
+            return history.tool_result(call["id"], refusal.as_json(), is_error=True)
+        return history.tool_result(call["id"], {"shown": True})
+
+    async def use_tool(self, call_id: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        self.announce(tool, arguments, call_id)
+        try:
+            result, change = await self.run_tool(tool, arguments)
+        except ToolFailure as failure:
+            if isinstance(failure, OverLimit):
+                self.chat.offer = failure.offer
+            self.report_failure(call_id, failure)
+            return history.tool_result(call_id, failure.as_json(), is_error=True)
+        self.report_success(call_id, tool, result)
+        if change is not None:
+            self.events.put_nowait(change)
+        return history.tool_result(call_id, result)
+
+    async def run_tool(
+        self, tool: str, arguments: dict[str, Any]
+    ) -> tuple[dict[str, Any], Event | None]:
+        """Run a tool, and return its result with the change the website should show."""
+        match tool:
+            case "search_restaurants":
+                return await self.shop.search_restaurants(**arguments), None
+            case "get_menu":
+                return await self.shop.get_menu(**arguments), None
+            case "view_cart":
+                return {"cart": await self.shop.view_cart()}, None
+            case "track_order":
+                return await self.shop.shop.call(tool, **arguments), None
+            case "add_to_cart" | "update_cart_item":
+                # Every yes so far was to the old cart.
+                self.chat.order = None
+                result = await getattr(self.shop, tool)(**arguments)
+                return result, await self.describe_cart(result["cart"])
+            case "preview_order":
+                return await self.preview()
+            case "cancel_order":
+                if not asks_to_cancel(self.message):
+                    raise ToolFailure(
+                        "CANCEL_NOT_ASKED",
+                        "Nothing was cancelled. The user's latest message doesn't ask for it. If"
+                        " they may want to, tell them to say 'cancel my order'.",
+                    )
+                return await self.shop.shop.call(tool, **arguments), None
+            case "save_limits":
+                return await self.save_limits(arguments)
+        raise ToolFailure("UNKNOWN_TOOL", "There is no such tool.")
+
+    async def preview(self) -> tuple[dict[str, Any], Event]:
+        chat = self.chat
+        chat.order = None
+        preview = await self.shop.preview_order()
+        cart = await self.shop.describe_cart(preview["cart"])
+        chat.order = confirmation.build_pending_order(preview, cart, self.profile, chat.limits)
+        seen = {key: value for key, value in preview.items() if key != "confirmation_id"}
+        return seen, chat.order.preview
+
+    async def save_limits(self, arguments: dict[str, Any]) -> tuple[dict[str, Any], Event | None]:
+        try:
+            said = SaveLimits.model_validate(arguments)
+        except ValidationError as error:
+            problems = {".".join(map(str, issue["loc"])): issue["msg"] for issue in error.errors()}
+            raise ToolFailure("INVALID_REQUEST", "Nothing was saved.", problems) from error
+        chat = self.chat
+        limits = chat.limits.tighten(diet=said.diet, avoid=said.avoid)
+        in_message = numbers_in(self.message)
+        refused = []
+        for name in NUMBER_LIMITS:
+            current, wanted = getattr(limits, name), getattr(said, name)
+            if name in said.remove and current is not None:
+                allowed = drops_the_limit(self.message)
+            elif wanted is not None:
+                allowed = current is None or wanted <= current or wanted in in_message
+            else:
+                continue
+            if allowed:
+                limits = limits.with_number(name, wanted)
+            else:
+                chat.offer = Offer(name, wanted)
+                refused.append(name)
+        result: dict[str, Any] = {"limits": limits.model_dump(mode="json")}
+        if refused:
+            result["not_changed"] = refused
+            result["reason"] = "The user hasn't said this. Ask them whether to change the limit."
+        if limits == chat.limits:
+            return result, None
+        chat.limits = self.shop.limits = limits
+        chat.order = None
+        return result, await self.describe_cart(await self.shop.view_cart())
+
+    def update_limits(self, message: str, offer: Offer | None) -> str | None:
+        """Save limits the message states outright, and a higher one the user just agreed to."""
+        chat, note = self.chat, None
+        if offer is not None and is_clear_yes(message):
+            chat.limits = chat.limits.with_number(offer.limit, offer.value)
+            note = (
+                "The user's yes raised this limit, nothing else. Now make the change that was over"
+                " it, then preview the order."
+            )
+        chat.limits = chat.limits.merge(find_limits(message))
+        return note
+
+    # What the model and the website get told.
+
+    def describe_state(self, cart: dict[str, Any], note: str | None) -> dict[str, Any]:
+        kept = ("dish_id", "name", "quantity", "unit_price", "safe_for_you")
+        shown = {
+            "restaurant_id": cart["restaurant_id"],
+            "restaurant_name": cart["restaurant_name"],
+            "lines": [{key: line[key] for key in kept} for line in cart["lines"]],
+            "total": cart["total"],
+        }
+        state = {
+            "profile": self.profile,
+            "limits": self.chat.limits.model_dump(mode="json", exclude_defaults=True),
+            "cart": shown if cart["lines"] else "empty",
+            "ticket_waiting_for_a_yes": self.chat.order is not None,
+        }
+        return state | ({"note": note} if note else {})
+
+    async def describe_cart(self, cart: dict[str, Any]) -> CartEvent:
+        ticket = Ticket.model_validate(await self.shop.describe_cart(cart))
+        return CartEvent(cart=ticket, limits=self.chat.limits)
+
+    def announce(self, tool: str, arguments: dict[str, Any], call_id: str | None = None) -> str:
+        call_id = call_id or f"app_{uuid4().hex}"
+        label = trace.describe_call(tool, arguments)
+        self.events.put_nowait(
+            ToolCallEvent(id=call_id, tool=tool, label=label, arguments=arguments)
+        )
+        return call_id
+
+    def report_success(self, call_id: str, tool: str, result: dict[str, Any]) -> None:
+        summary = trace.describe_result(tool, result)
+        self.events.put_nowait(ToolResultEvent(id=call_id, ok=True, summary=summary))
+
+    def report_failure(self, call_id: str, failure: ToolFailure) -> None:
+        self.last_failure = failure
+        summary = trace.describe_failure(failure.code)
+        self.events.put_nowait(
+            ToolResultEvent(id=call_id, ok=False, summary=summary, code=failure.code)
+        )
+
+    def say(self, text: str) -> None:
+        self.has_spoken = True
+        self.events.put_nowait(TextEvent(text=text))
+
+    def conclude(self, text: str, reason: Any) -> DoneEvent:
+        """End with words that code wrote, and save them as Genie's own."""
+        self.chat.messages.append(history.assistant_message(text))
+        self.say(f"\n\n{text}" if self.has_spoken else text)
+        return DoneEvent(reason=reason)
+
+    def daily_limits(self) -> list[DailyLimit]:
+        settings = self.genie.settings
+        return [
+            DailyLimit("user", str(self.caller.user_id), settings.genie_user_usd_per_day),
+            DailyLimit("ip", self.caller.ip, settings.genie_ip_usd_per_day),
+            DailyLimit("site", "all", settings.genie_site_usd_per_day),
+        ]
+
+    def log(self, ending: Event | None, seconds: float) -> None:
+        """Record what a reply cost. Never the words in it."""
+        how = getattr(ending, "reason", None) or getattr(ending, "code", None) or "stopped"
+        used = self.usage
+        logger.info(
+            "genie reply chat=%s end=%s model_calls=%d tool_calls=%d input=%d cache_write=%d"
+            " cache_read=%d output=%d usd=%.4f seconds=%.1f",
+            self.chat.id,
+            how,
+            self.model_calls,
+            self.tool_calls,
+            used.input,
+            used.cache_write,
+            used.cache_read,
+            used.output,
+            used.cost(self.genie.prices),
+            seconds,
+        )
+
+
+def explain(error: Exception) -> ErrorEvent:
+    """Word a failure for the user. The log gets where it happened, but no message text."""
+    match error:
+        case DailyLimitReached():
+            message = f"{LIMIT_MESSAGES[error.owner]} Your cart is safe."
+            return ErrorEvent(code="DAILY_LIMIT_REACHED", message=message, retryable=False)
+        case LostTurn():
+            message = "That took too long, so I stopped. Please send it again."
+            return ErrorEvent(code="TOOK_TOO_LONG", message=message, retryable=True)
+        case ModelUnavailable():
+            logger.warning("genie model call failed: %s", error)
+            message = "I lost my train of thought. Your cart is safe, so please send that again."
+            return ErrorEvent(code="MODEL_UNAVAILABLE", message=message, retryable=True)
+        case ShopUnavailable():
+            logger.warning("genie could not reach the shop: %s", error)
+            message = "I can't reach the kitchen right now. Please try again in a moment."
+            return ErrorEvent(code="SHOP_UNAVAILABLE", message=message, retryable=True)
+    where = "".join(traceback.format_tb(error.__traceback__))
+    logger.error("genie reply crashed: %s\n%s", type(error).__name__, where)
+    message = "Something went wrong on our side. Please try again."
+    return ErrorEvent(code="INTERNAL_ERROR", message=message, retryable=True)

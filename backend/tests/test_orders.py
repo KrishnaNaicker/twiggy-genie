@@ -184,7 +184,9 @@ async def test_unknown_order_ids_are_not_found(client: AsyncClient, order_id: st
         assert (response.status_code, response.json()["code"]) == (404, "ORDER_NOT_FOUND")
 
 
-async def test_no_route_creates_an_order(client: AsyncClient, app: FastAPI, db: Session) -> None:
+async def test_no_shop_route_creates_an_order(
+    client: AsyncClient, app: FastAPI, db: Session
+) -> None:
     headers = await new_shopper(client)
     await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=headers)
     before = db.scalar(select(func.count()).select_from(Order))
@@ -199,7 +201,7 @@ async def test_no_route_creates_an_order(client: AsyncClient, app: FastAPI, db: 
         f"{method.upper()} {path}"
         for path, methods in app.openapi()["paths"].items()
         for method in methods
-        if method != "get"
+        if method != "get" and not path.startswith("/api/genie/")
     }
     assert writes == {
         "POST /api/auth/signup",

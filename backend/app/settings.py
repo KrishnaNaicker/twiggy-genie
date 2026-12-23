@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,9 +30,30 @@ class Settings(BaseSettings):
     delivery_speed_kmh: float = 25
     simulator_speed: float = 15
     port: int = 8000
+    anthropic_api_key: SecretStr | None = None
+    genie_model: Literal["claude-sonnet-5-6", "claude-haiku-5-5"] = "claude-sonnet-5-6"
+    genie_effort: Literal["low", "medium", "high"] = "medium"
+    genie_max_tokens: int = 4096
+    genie_model_timeout_seconds: float = 60
+    genie_tool_calls_per_reply: int = 8
+    genie_message_characters: int = 1000
+    genie_messages_per_chat: int = 40
+    # Longer than one model call can take, since every step of a reply renews it.
+    genie_busy_seconds: int = 120
+    genie_user_usd_per_day: float = 0.5
+    genie_ip_usd_per_day: float = 1
+    genie_site_usd_per_day: float = 3
+    # Genie's own way to /mcp. By default that is this server, over the loopback address.
+    genie_mcp_url: str = ""
+    stream_keep_alive_seconds: float = 15
+    order_poll_seconds: float = 2
     # One or more names, separated by commas. Render sets the second variable by itself.
     public_host: str = ""
     render_external_hostname: str = ""
+
+    @property
+    def mcp_url(self) -> str:
+        return self.genie_mcp_url or f"http://127.0.0.1:{self.port}/mcp"
 
     @property
     def public_hosts(self) -> list[str]:

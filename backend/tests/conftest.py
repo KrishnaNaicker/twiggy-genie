@@ -1,6 +1,7 @@
 import os
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from app.main import create_app
 from app.services.context import Context
 from app.settings import REPO_ROOT, Settings
 from seed.load import load_catalogue
+from tests.genie_chat import Diner, ScriptedModel, sit_down
 from tests.live_server import LiveServer, run_lifespan, run_server
 from tests.local_database import require_local_test_database
 from tests.shoppers import OpenContext, stop_rate_limit_clock
@@ -119,3 +121,34 @@ async def live(database_url: str, engine: Engine) -> AsyncIterator[LiveServer]:
     )
     async with run_server(settings) as server:
         yield server
+
+
+@pytest.fixture(scope="session")
+async def genie_server(database_url: str, engine: Engine) -> AsyncIterator[LiveServer]:
+    """The real server with a scripted model. Each test gets its own script from `model`."""
+    settings = Settings(
+        _env_file=None,
+        database_url=SecretStr(database_url),
+        eval_tokens_per_minute=100_000,
+        genie_ip_usd_per_day=100_000,
+        genie_site_usd_per_day=100_000,
+        order_poll_seconds=0.05,
+    )
+    async with run_server(settings, model=ScriptedModel()) as server:
+        yield server
+
+
+@pytest.fixture
+def model(genie_server: LiveServer) -> Iterator[ScriptedModel]:
+    genie = genie_server.app.state.genie
+    genie.model = ScriptedModel()
+    settings = genie.settings
+    yield genie.model
+    genie.settings = settings
+    genie_server.clock.ahead = timedelta(0)
+
+
+@pytest.fixture
+async def diner(genie_server: LiveServer, model: ScriptedModel) -> AsyncIterator[Diner]:
+    async with sit_down(genie_server, model) as diner:
+        yield diner

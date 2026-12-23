@@ -80,7 +80,7 @@ class LimitedShop:
             return found | {"results": [], "empty_reason": reason}
         return found | {"results": kept}
 
-    async def get_menu(self, restaurant_id: Any = None) -> dict[str, Any]:
+    async def get_menu(self, restaurant_id: Any = None, **_: Any) -> dict[str, Any]:
         menu = await self.load_menu(restaurant_id)
         return menu | {"dishes": [self.mark(view) for view in menu["dishes"]]}
 
@@ -117,6 +117,7 @@ class LimitedShop:
         restaurant_id: Any = None,
         quantity: Any = 1,
         replace_cart: Any = False,
+        **extra: Any,
     ) -> dict[str, Any]:
         dish_id, restaurant_id = tidy_id(dish_id), tidy_id(restaurant_id)
         dish = await self.find_dish(restaurant_id, dish_id)
@@ -132,9 +133,12 @@ class LimitedShop:
             restaurant_id=restaurant_id,
             quantity=quantity,
             replace_cart=replace_cart,
+            **extra,
         )
 
-    async def update_cart_item(self, dish_id: Any = None, quantity: Any = None) -> dict[str, Any]:
+    async def update_cart_item(
+        self, dish_id: Any = None, quantity: Any = None, **extra: Any
+    ) -> dict[str, Any]:
         dish_id = tidy_id(dish_id)
         amount = whole_number(quantity)
         cart = await self.view_cart()
@@ -143,7 +147,7 @@ class LimitedShop:
             dish = await self.find_dish(cart["restaurant_id"], dish_id)
             total = cart["total"] + line["unit_price"] * (amount - line["quantity"])
             self.check([dish] if dish else [], total=total)
-        return await self.shop.call("update_cart_item", dish_id=dish_id, quantity=quantity)
+        return await self.shop.call("update_cart_item", dish_id=dish_id, quantity=quantity, **extra)
 
     async def view_cart(self) -> dict[str, Any]:
         cart: dict[str, Any] = (await self.shop.call("view_cart"))["cart"]

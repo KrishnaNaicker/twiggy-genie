@@ -6,6 +6,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts import find_user_by_token
+from app.agent.genie import Genie
+from app.agent.turn import Caller
 from app.api.errors import ApiError
 from app.api.rate_limit import RateLimits, client_key
 from app.db.models import User
@@ -39,15 +41,19 @@ ClientKey = Annotated[str, Depends(get_client_key)]
 BearerToken = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
 
 
+def not_signed_in() -> ApiError:
+    return ApiError(
+        401,
+        "UNAUTHORIZED",
+        "Send a valid token as 'Authorization: Bearer <token>'.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 async def get_current_user(bearer: BearerToken, session: Session) -> User:
     user = await find_user_by_token(session, bearer.credentials) if bearer else None
     if user is None:
-        raise ApiError(
-            401,
-            "UNAUTHORIZED",
-            "Send a valid token as 'Authorization: Bearer <token>'.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise not_signed_in()
     return user
 
 
@@ -61,3 +67,25 @@ def get_context(
 
 
 CurrentContext = Annotated[Context, Depends(get_context)]
+
+
+async def get_caller(request: Request, bearer: BearerToken, ip: ClientKey) -> Caller:
+    """Identify the user of a stream. CurrentUser would hold its connection until the end."""
+    if bearer is None:
+        raise not_signed_in()
+    async with request.app.state.sessions() as session:
+        user = await find_user_by_token(session, bearer.credentials)
+    if user is None:
+        raise not_signed_in()
+    return Caller(user.id, bearer.credentials, ip)
+
+
+def get_genie(request: Request) -> Genie:
+    genie: Genie | None = request.app.state.genie
+    if genie is None:
+        raise ApiError(503, "GENIE_UNAVAILABLE", "Genie isn't available right now.")
+    return genie
+
+
+StreamCaller = Annotated[Caller, Depends(get_caller)]
+AppGenie = Annotated[Genie, Depends(get_genie)]
