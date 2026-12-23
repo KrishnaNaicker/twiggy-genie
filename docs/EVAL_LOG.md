@@ -126,3 +126,7 @@ All four are mistakes in the evals. Genie did the right thing each time.
   and says which of the two it is, with the lowest price if there is one, or that all of it conflicts
   with the user's allergies or diet. It does so for any dish or cuisine. One prompt line tells Genie
   to take it as final.
+- **Eleven searches for one dessert (run 1, requests 20 and 34).** The prompt listed five desserts by
+  name, so Genie tried each of them. The list is gone. The prompt now says to search a kind of food
+  by its cuisine, once, and when a city lacks a cuisine, search also names the dishes that are
+  missing with it. This helps Chinese food in Hyderabad in the same way.

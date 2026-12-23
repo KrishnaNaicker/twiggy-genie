@@ -47,10 +47,11 @@ async def explain_availability(ctx: Context, filters: SearchFilters) -> str | No
         if restaurant.city == city and (restaurant.is_open or filters.include_closed)
     ]
     if not sold_here:
+        examples = await missing_examples(ctx, filters) if filters.query is None else ""
         return (
-            f"No open restaurant in {city} sells {wanted!r} at any price. That is final: other"
-            " filters, other words for it or a higher limit won't find it. Tell the user it isn't"
-            " available there, and offer something else."
+            f"No open restaurant in {city} sells {wanted!r} at any price{examples}. That is final:"
+            " other filters, other words for it or a higher limit won't find it. Tell the user it"
+            " isn't available there, and offer something else."
         )
     rules = add_avoided(ctx.user, filters.avoid)
     views = [
@@ -70,3 +71,18 @@ async def explain_availability(ctx: Context, filters: SearchFilters) -> str | No
         f"{city} has {wanted!r} that is safe for the user, but not with these filters. It starts at"
         f" {rupees(cheapest)}, and the fastest takes {fastest} minutes."
     )
+
+
+async def missing_examples(ctx: Context, filters: SearchFilters) -> str:
+    """Name a cuisine's dishes that no other kitchen in the city makes up for.
+
+    An assistant would otherwise look for each of them by name.
+    """
+    name = func.split_part(Dish.name, " (", 1)
+    menus = select(name).join(Restaurant, Restaurant.id == Dish.restaurant_id).distinct()
+    of_cuisine = menus.where(Restaurant.cuisine == filters.cuisine)
+    in_city = menus.where(Restaurant.city == ctx.user.city)
+    if not filters.include_closed:
+        in_city = in_city.where(Restaurant.is_open.is_(True))
+    missing = (await ctx.session.scalars(of_cuisine.except_(in_city))).all()
+    return f", so no {', '.join(sorted(missing))}" if missing else ""

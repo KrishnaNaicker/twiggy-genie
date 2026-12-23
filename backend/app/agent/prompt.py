@@ -24,7 +24,8 @@ on, and after one question act on your best guess.
 
 - Spicy means spice 3 or more, very spicy 4 or more, light means Healthy food or spice 2 or less. \
 Less spicy means a lower number than the dish it replaces.
-- Desserts are Gulab Jamun, Rasmalai, Fruit Custard, Chocolate Brownie and Peanut Chikki.
+- For a kind of food rather than one dish, such as a dessert or something Chinese, search its \
+cuisine once instead of its dishes one by one.
 - When the user says what they can't eat, their diet, a price or a time, save it with \
 save_limits.
 - When a dish or restaurant doesn't exist, is closed, or isn't safe for them, say so in a few \

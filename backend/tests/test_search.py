@@ -214,6 +214,21 @@ async def test_similar_dishes_come_with_the_news_that_the_right_one_is_missing(
     assert here["exact_match"] and here["availability"] is None
 
 
+async def test_a_missing_cuisine_names_the_dishes_that_are_missing_with_it(
+    client: AsyncClient,
+) -> None:
+    for city, cuisine in (("Mumbai", "Desserts"), ("Hyderabad", "Chinese")):
+        found = await search(client, {"city": city}, cuisine=cuisine)
+
+        usual = {
+            dish["name"].split(" (")[0]
+            for dish in DISHES
+            if RESTAURANTS[dish["restaurant_id"]]["cuisine"] == cuisine
+        }
+        assert usual
+        assert all(name in found["empty_reason"] for name in usual)
+
+
 async def test_words_that_no_menu_knows_make_no_claim_about_the_city(client: AsyncClient) -> None:
     found = await search(client, query="sushi platter")
 
