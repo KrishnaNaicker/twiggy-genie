@@ -197,6 +197,32 @@ test("the chat has no scroll bar, fades at the top, and still scrolls every way"
   await expect.poll(top).toBe(end);
 });
 
+for (const [profile, line] of [
+  [{ allergens: ["peanut", "sesame"] }, "Delivering to Delhi. Veg, no peanuts or sesame."],
+  [{ diet: "nonveg", allergens: [], city: "Pune" }, "Delivering to Pune. Non-veg."],
+  [
+    { diet: "jain", allergens: ["egg", "tree nuts", "kiwi"] },
+    "Delivering to Delhi. Jain, no eggs, tree nuts or kiwi.",
+  ],
+] as const) {
+  test(`a new chat says which profile it uses: ${line}`, async ({ page }) => {
+    await openChat(page, profile);
+    await expect(talk(page).getByText(line)).toBeVisible();
+    await say(page, "hello");
+    await expect(talk(page).getByText("I can help you").first()).toBeVisible();
+    await expect(talk(page).getByText(line)).toBeHidden();
+  });
+}
+
+test("the profile line leads to the profile and follows its changes", async ({ page }) => {
+  await openChat(page);
+  await talk(page).getByRole("link", { name: "Change" }).click();
+  await page.getByLabel("Anything else").fill("sesame");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("link", { name: "Back to the chat" }).click();
+  await expect(talk(page).getByText("Delivering to Delhi. Veg, no peanuts or sesame.")).toBeVisible();
+});
+
 test("a list of dishes is laid out like a menu, live and in the saved chat", async ({ page }) => {
   await openChat(page);
   // Keep every sign that shows for even a moment while the reply streams in.

@@ -7,6 +7,7 @@ import { plainText, readMarkdown } from "@/lib/markdown";
 import type { OrderStatus } from "@/lib/types";
 import buttons from "./Button.module.css";
 import { Notice } from "./Notice";
+import { ProfileLine } from "./ProfileLine";
 import { Progress } from "./Progress";
 import { Reply } from "./Reply";
 import { Steps } from "./Steps";
@@ -75,6 +76,7 @@ export function Talk({ chat, orderStatus, onSend, onRetry, onNewChat }: Props) {
       <div className={styles.inner}>
         {exchanges.length === 0 && (
           <div className={styles.start}>
+            <ProfileLine />
             <p className={styles.ask}>What are you hungry for?</p>
             <ul>
               {EXAMPLES.map((example) => (

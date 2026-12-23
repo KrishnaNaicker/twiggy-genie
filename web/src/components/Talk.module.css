@@ -55,6 +55,17 @@
   color: var(--quiet);
 }
 
+.profile {
+  min-height: 1.5em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+
+.profile a {
+  white-space: nowrap;
+}
+
 .start {
   display: grid;
   gap: 12px;
