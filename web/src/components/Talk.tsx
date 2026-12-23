@@ -8,7 +8,7 @@ import { Notice } from "./Notice";
 import { Steps } from "./Steps";
 import styles from "./Talk.module.css";
 
-const EXAMPLES = ["Something spicy under ₹300", "A light lunch in 30 minutes"];
+const EXAMPLES = ["A light lunch in 30 minutes", "Paneer biryani, but no nuts"];
 
 type Props = {
   chat: Chat;

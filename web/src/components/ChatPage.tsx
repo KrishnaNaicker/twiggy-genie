@@ -57,7 +57,7 @@ export function ChatPage() {
                     ? "Your answer"
                     : chat.exchanges.length
                       ? "Change a dish or ask a question"
-                      : "What are you hungry for?"
+                      : "Something spicy under ₹300"
                 }
                 onSend={(text) => send({ kind: "message", text })}
                 onNewChat={chat.exchanges.length ? () => reopen(true) : undefined}

@@ -8,16 +8,23 @@ import { alert, call, signIn } from "./people";
 test("a reply streams in under the kitchen steps", async ({ page }) => {
   await signIn(page);
   await page.goto("/chat");
-  await expect(box(page)).toHaveAttribute("placeholder", "What are you hungry for?");
+  await expect(page.getByText("What are you hungry for?")).toHaveCount(1);
+  await expect(box(page)).toHaveAttribute("placeholder", "Something spicy under ₹300");
   await say(page, "Something spicy under ₹300, here in 30 minutes. I’m veg, no peanuts.");
 
-  await expect(talk(page).getByText("in Delhi that fit")).toBeVisible();
+  const looked = talk(page).getByText(/^Looked at \d+ places in Delhi that fit$/);
+  await expect(looked).toBeVisible();
   await expect(talk(page).getByText("Read the menu at Chaat Corner 45")).toBeVisible();
   await expect(talk(page).getByText("Added Pav Bhaji (Regular)")).toBeVisible();
   await expect(talk(page).getByText("add_to_cart")).toBeVisible();
   await expect(talk(page).getByText("there's room for one more dish.").first()).toBeVisible();
   await expect(box(page)).toHaveAttribute("placeholder", "Change a dish or ask a question");
   await expect(box(page)).toBeFocused();
+
+  // Closed, the list says the most useful thing that happened and not just the last.
+  await talk(page).getByText("3 kitchen steps").click();
+  await expect(talk(page).getByText("Added Pav Bhaji (Regular)")).toBeHidden();
+  await expect(looked.first()).toBeVisible();
 });
 
 test("a reload brings the whole chat back", async ({ page }) => {

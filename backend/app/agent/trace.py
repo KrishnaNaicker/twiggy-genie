@@ -38,7 +38,10 @@ def describe_result(tool: str, result: dict[str, Any]) -> str:
         case "search_restaurants":
             count = len(result["results"])
             city = result["applied_filters"]["city"]
-            return f"Found {count} {'place' if count == 1 else 'places'} in {city} that fit"
+            if count == 0:
+                return f"Nothing in {city} fits that"
+            places = "1 place" if count == 1 else f"{count} places"
+            return f"Looked at {places} in {city} that {'fits' if count == 1 else 'fit'}"
         case "get_menu":
             return f"Read the menu at {result['restaurant']['name']}"
         case "add_to_cart" if result.get("already_done"):

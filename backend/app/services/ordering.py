@@ -49,8 +49,8 @@ async def confirm_cart(ctx: Context, max_total: int | None, avoid: Sequence[str]
     if max_total is not None and cart.total > max_total:
         raise RuleError(
             "OVER_MAX_TOTAL",
-            f"The cart is {rupees(cart.total)}, over the {rupees(max_total)} limit. Remove something"
-            " or offer a cheaper dish.",
+            f"The cart is {rupees(cart.total)}, over the {rupees(max_total)} limit. Remove"
+            " something or offer a cheaper dish.",
             total=cart.total,
             max_total=max_total,
         )
