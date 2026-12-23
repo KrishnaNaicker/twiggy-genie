@@ -8,7 +8,7 @@ import pytest
 
 from app.agent.limited_shop import LimitedShop, Offer, OverLimit
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
-from app.domain.chat_limits import ChatLimits
+from app.domain.chat_limits import ChatLimits, Diet
 from tests.live_server import LiveServer
 
 SOUTH_INDIAN = "R001"
@@ -37,6 +37,50 @@ async def test_search_applies_every_limit(live: LiveServer) -> None:
         assert "dairy" not in dish["allergens"]
         assert dish["price"] <= 250
         assert dish["eta_minutes"] <= 45
+
+
+@pytest.mark.parametrize("diet", ["jain", "eggetarian", "veg"])
+async def test_no_higher_price_is_promised_for_a_diet_said_in_chat(
+    live: LiveServer, diet: Diet
+) -> None:
+    """Delhi's dal makhani starts at ₹184, and none of it is Jain."""
+    async with shopping(live, ChatLimits(diet=diet), city="Delhi") as shop:
+        found = await shop.search_restaurants(query="dal makhani", max_price=100)
+
+    assert found["results"] == []
+    assert found["availability"] is None
+    assert "₹" not in found["empty_reason"]
+    assert f"the {diet} diet set in this chat" in found["empty_reason"]
+
+
+async def test_the_hint_stays_when_the_chat_has_no_diet_of_its_own(live: LiveServer) -> None:
+    async with shopping(live, ChatLimits(max_total=100), city="Delhi") as shop:
+        found = await shop.search_restaurants(query="dal makhani")
+    assert "It starts at ₹184" in found["availability"]
+
+    async with shopping(live, ChatLimits(), city="Delhi", diet="jain") as shop:
+        found = await shop.search_restaurants(query="dal makhani", max_price=100)
+    assert "at any price all of it conflicts" in found["availability"]
+
+
+@pytest.mark.parametrize("wanted", [{"query": "gulab jamun"}, {"cuisine": "Desserts"}])
+async def test_a_dish_nobody_sells_is_still_final_with_a_diet_in_the_chat(
+    live: LiveServer, wanted: dict[str, str]
+) -> None:
+    """That holds for every diet, and without it Genie would offer to raise the limit again."""
+    async with shopping(live, ChatLimits(diet="jain"), city="Mumbai") as shop:
+        found = await shop.search_restaurants(max_price=150, **wanted)
+
+    assert "at any price" in found["empty_reason"]
+    assert "That is final" in found["empty_reason"]
+
+
+async def test_similar_dishes_come_without_the_hint_too(live: LiveServer) -> None:
+    async with shopping(live, ChatLimits(diet="jain"), city="Delhi") as shop:
+        found = await shop.search_restaurants(query="paneer biryani")
+
+    assert found["results"] and not found["exact_match"]
+    assert found["availability"] is None
 
 
 async def test_a_stricter_search_than_the_limits_is_kept(live: LiveServer) -> None:

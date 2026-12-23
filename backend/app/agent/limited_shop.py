@@ -12,6 +12,7 @@ from app.agent.shop import ToolCaller, ToolFailure
 from app.domain.chat_limits import ChatLimits, NumberLimit
 from app.domain.guardrails import check_dish_for_user, whole_number
 from app.domain.money import rupees
+from app.services.availability import HIDDEN_BY_FILTERS
 
 MOST_RESULTS = 25
 
@@ -74,6 +75,14 @@ class LimitedShop:
         return self.keep_matches(found) if limits.diet is not None else found
 
     def keep_matches(self, found: dict[str, Any]) -> dict[str, Any]:
+        # The server worked its hint out without this chat's diet, so the dish it says can be had
+        # for a higher price may be one that this diet rules out.
+        found = found | {"availability": None}
+        if HIDDEN_BY_FILTERS in (found["empty_reason"] or ""):
+            found["empty_reason"] = (
+                f"Nothing fits these filters and the {self.limits.diet} diet set in this chat."
+                " Nobody checked whether a higher limit would help, so don't offer one."
+            )
         kept = []
         for match in found["results"]:
             dishes = [view for view in match["top_matches"] if not self.problems(Dish.read(view))]

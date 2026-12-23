@@ -16,6 +16,8 @@ from app.services.views import SearchFilters
 
 # pg_trgm scores 1 when every part of the query appears in the name.
 FULL_MATCH = 1.0
+# The one hint that promises something, so it is only true for the diet it was worked out for.
+HIDDEN_BY_FILTERS = "but not with these filters"
 
 
 async def explain_availability(ctx: Context, filters: SearchFilters) -> str | None:
@@ -68,7 +70,7 @@ async def explain_availability(ctx: Context, filters: SearchFilters) -> str | No
     cheapest = min(view.price for view in safe)
     fastest = min(view.eta_minutes for view in safe)
     return (
-        f"{city} has {wanted!r} that is safe for the user, but not with these filters. It starts at"
+        f"{city} has {wanted!r} that is safe for the user, {HIDDEN_BY_FILTERS}. It starts at"
         f" {rupees(cheapest)}, and the fastest takes {fastest} minutes."
     )
 
