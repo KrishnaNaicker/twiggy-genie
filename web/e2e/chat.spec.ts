@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { API } from "../playwright.config";
-import { box, say, talk } from "./kitchen";
+import { box, openChat, say, talk } from "./kitchen";
 import { alert, call, signIn } from "./people";
 
 test("a reply streams in under the kitchen steps", async ({ page }) => {
@@ -167,10 +167,43 @@ test("a new chat starts empty and keeps the cart", async ({ page }) => {
   expect((await call(page.request, token, "/api/cart")).total).toBe(136);
 });
 
+test("a list of dishes is laid out like a menu, live and in the saved chat", async ({ page }) => {
+  await openChat(page);
+  // Keep every sign that shows for even a moment while the reply streams in.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      const text = document.querySelector<HTMLElement>("[role=region]")?.innerText ?? "";
+      if (/[*#_]{1,}(?!restaurants)/.test(text)) seen.push(text.slice(-80));
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await say(page, "show me some paneer dishes");
+  await expect(talk(page).getByText("Which one sounds good?").first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+
+  for (const when of ["live", "saved"]) {
+    if (when === "saved") await page.reload();
+    const places = talk(page).locator("ol > li");
+    await expect(places).toHaveCount(3);
+    await expect(places.first().locator("strong")).toHaveText("Dragon Express 9");
+    await expect(places.first().getByRole("listitem")).toHaveText([
+      "Paneer Butter Masala (Combo) ₹341spice 2 of 5",
+      "Kadai Paneer (Combo) ₹409spice 4 of 5",
+    ]);
+    // Prices line up at the right.
+    const rights = await talk(page)
+      .getByText(/^₹[\d,]+$/)
+      .evaluateAll((prices) => prices.map((price) => Math.round(price.getBoundingClientRect().right)));
+    expect(new Set(rights).size).toBe(1);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+});
+
 test("what Genie says is shown as text and never as HTML", async ({ page }) => {
   await signIn(page);
   await page.goto("/chat");
-  const reply = `<img src=x onerror="window.injected=true"> <b>hi</b>`;
+  const reply = `<img src=x onerror="window.injected=true"> <b>hi</b> [menu](https://evil.example) ![x](https://evil.example/a.png)`;
   await page.route(`${API}/**/messages`, (route) =>
     route.fulfill({
       headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "text/event-stream" },
@@ -180,7 +213,8 @@ test("what Genie says is shown as text and never as HTML", async ({ page }) => {
     }),
   );
   await say(page, "hello");
-  await expect(talk(page).getByText("<b>hi</b>").first()).toBeVisible();
+  await expect(talk(page).getByText("<b>hi</b> [menu](https://evil.example)").first()).toBeVisible();
+  await expect(talk(page).locator("a, img")).toHaveCount(0);
   expect(await page.evaluate(() => "injected" in window)).toBe(false);
 });
 

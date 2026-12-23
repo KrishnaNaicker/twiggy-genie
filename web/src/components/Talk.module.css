@@ -37,12 +37,6 @@
   color: var(--quiet);
 }
 
-.say {
-  max-width: 34em;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
 .start {
   display: grid;
   gap: 12px;

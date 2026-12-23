@@ -1,0 +1,95 @@
+.reply {
+  display: grid;
+  gap: 18px;
+  max-width: 34em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.reply strong {
+  font-weight: 600;
+}
+
+.heading {
+  font-weight: 600;
+}
+
+/* A list belongs to the words right above it. */
+.reply p + .list {
+  margin-top: -10px;
+}
+
+.reply p + .roomy {
+  margin-top: -4px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  max-width: 27em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roomy {
+  gap: 18px;
+}
+
+.list li {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding-left: 20px;
+}
+
+ul.list > li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.66em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--edge);
+}
+
+ol.list > li {
+  display: list-item;
+  list-style: decimal;
+  margin-left: 26px;
+  padding-left: 2px;
+}
+
+ol.list > li::marker {
+  font: 400 15px var(--mono);
+  color: var(--quiet);
+}
+
+ol.list > li > * + * {
+  margin-top: 5px;
+}
+
+.reply li p + .list {
+  margin-top: 5px;
+}
+
+.dish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+}
+
+.price {
+  font: 400 15.5px/1.5 var(--mono);
+  white-space: nowrap;
+}
+
+.dish small {
+  grid-column: 1;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}

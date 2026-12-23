@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { findPlacing, type Chat, type Exchange } from "@/lib/chat";
+import { plainText, readMarkdown } from "@/lib/markdown";
 import type { OrderStatus } from "@/lib/types";
 import buttons from "./Button.module.css";
 import { Notice } from "./Notice";
 import { Progress } from "./Progress";
+import { Reply } from "./Reply";
 import { Steps } from "./Steps";
 import styles from "./Talk.module.css";
 
@@ -99,7 +101,7 @@ export function Talk({ chat, orderStatus, onSend, onRetry, onNewChat }: Props) {
       </div>
       {/* Read out each reply once it is whole, not word by word. */}
       <p className="sr" role="status">
-        {working ? "Genie is working" : (last?.reply ?? "")}
+        {working ? "Genie is working" : plainText(readMarkdown(last?.reply ?? ""))}
       </p>
     </div>
   );
@@ -126,11 +128,7 @@ function ExchangeView(props: ExchangeProps) {
       {(steps.length > 0 || working) && (
         <Steps steps={steps} working={working} startsOpen={isLast} />
       )}
-      {splitParagraphs(reply).map((paragraph, index) => (
-        <p key={index} className={styles.say}>
-          {paragraph}
-        </p>
-      ))}
+      {reply && <Reply text={reply} unfinished={working} />}
       {orderStatus && <Progress status={orderStatus} />}
       {trouble &&
         (!isLast ? (
@@ -145,5 +143,3 @@ function ExchangeView(props: ExchangeProps) {
     </div>
   );
 }
-
-const splitParagraphs = (text: string) => text.split(/\n+/).filter((line) => line.trim());

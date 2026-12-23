@@ -76,6 +76,21 @@ SCENES: dict[str, list[Step]] = {
         calls(add("D1119")),
         says("That one has chicken, so I left it out."),
     ],
+    "show me some paneer dishes": [
+        calls(("search_restaurants", {"query": "paneer"})),
+        says(
+            "Three places in Delhi have **paneer dishes** that fit you:\n\n"
+            "1. **Dragon Express 9** (rated 4.7)\n"
+            "   - Paneer Butter Masala (Combo): ₹341, spice 2 of 5\n"
+            "   - Kadai Paneer (Combo): ₹409, spice 4 of 5\n"
+            "2. **Tadka Express 33** (rated 4.3)\n"
+            "   - Paneer Butter Masala: ₹184, spice 1 of 5\n"
+            "   - Kadai Paneer (Regular): ₹231, spice 4 of 5\n"
+            "3. **Royal Point 3** (rated 4.2)\n"
+            "   - Chilli Paneer: ₹184, spice 3 of 5\n\n"
+            "Royal Point 3 has the cheapest one with some heat.\nWhich one sounds good?"
+        ),
+    ],
     # Stops after its first steps, so that a test can look at Genie at work.
     "take your time": [calls(add(PAV_BHAJI)), Step(text="Let me see")],
     "Add their pani puri too. Take your time.": [
