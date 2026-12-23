@@ -1,0 +1,105 @@
+from typing import Any
+
+import pytest
+
+from app.domain.chat_limits import ChatLimits, drops_the_limit, find_limits, numbers_in
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        (
+            "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am"
+            " vegetarian",
+            {"max_total": 300, "max_eta_minutes": 30, "avoid": ["peanuts"], "diet": "veg"},
+        ),
+        (
+            "a vegetarian dinner without dairy under 350",
+            {"max_total": 350, "avoid": ["dairy"]},
+        ),
+        ("no dairy today", {"avoid": ["dairy"]}),
+        ("no nuts or eggs please", {"avoid": ["nuts", "eggs"]}),
+        ("I'm allergic to shellfish", {"avoid": ["shellfish"]}),
+        ("something gluten free", {"avoid": ["gluten"]}),
+        ("kuch teekha 300 ke andar, peanut nahi", {"max_total": 300, "avoid": ["peanut"]}),
+        ("under ₹1,200", {"max_total": 1200}),
+        ("max 2k", {"max_total": 2000}),
+        ("biryani under 300 each", {"max_dish_price": 300}),
+        ("thali under rs 250 per plate", {"max_dish_price": 250}),
+        ("each dish under 200", {"max_dish_price": 200}),
+        ("under 200 each and under 600 total", {"max_dish_price": 200, "max_total": 600}),
+        ("within half an hour", {"max_eta_minutes": 30}),
+        ("20 minute mein chahiye", {"max_eta_minutes": 20}),
+        ("I'm jain", {"diet": "jain"}),
+        ("we are vegetarian but eat eggs", {"diet": "eggetarian"}),
+        ("pure veg please", {"diet": "veg"}),
+    ],
+)
+def test_limits_are_read_from_common_wording(message: str, expected: dict[str, Any]) -> None:
+    assert find_limits(message).model_dump(exclude_defaults=True) == expected
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "chicken biryani for two",
+        "make it two",
+        "swap the paneer for something less spicy",
+        "no, peanuts are fine",
+        "no, peanuts please",
+        "no egg biryani, just chicken",
+        "no paneer this time",
+        "no problem",
+        "I'm not allergic to peanuts any more",
+        "I don't mind eggs",
+        "I'm not vegetarian",
+        "above 300",
+        "no less than 300",
+        "under 5 spice",
+        "at most 10 pieces",
+        "under 300 per person",
+        "something nice",
+    ],
+)
+def test_other_messages_set_nothing(message: str) -> None:
+    assert find_limits(message) == ChatLimits()
+
+
+def test_food_rules_only_get_stricter() -> None:
+    limits = ChatLimits().tighten(diet="veg", avoid=["dairy"])
+
+    assert limits.tighten(diet="nonveg") == limits
+    assert limits.tighten(diet="jain").diet == "jain"
+    assert limits.tighten(avoid=[]).avoid == ["dairy"]
+    assert limits.tighten(avoid=["peanuts", "kiwi"]).avoid == ["dairy", "peanut", "kiwi"]
+    assert limits.merge(ChatLimits(diet="eggetarian")).diet == "veg"
+
+
+def test_the_latest_number_replaces_the_old_one() -> None:
+    limits = ChatLimits(max_total=300, max_eta_minutes=30)
+
+    changed = limits.merge(find_limits("ok make it under 500"))
+
+    assert (changed.max_total, changed.max_eta_minutes) == (500, 30)
+
+
+def test_food_rules_cover_diet_and_custom_words() -> None:
+    rules = ChatLimits(diet="jain", avoid=["milk", "kiwi"]).food_rules
+
+    assert (rules.diet, rules.allergens, rules.custom_allergens) == ("jain", ["dairy"], ["kiwi"])
+    assert ChatLimits().food_rules.diet == "nonveg"
+
+
+def test_numbers_in_a_message() -> None:
+    assert numbers_in("raise it to ₹1,500 and 2 hours") == {1500, 2, 120}
+    assert numbers_in("2.5k is fine") == {2500}
+    assert numbers_in("half an hour") == {30}
+    assert numbers_in("an hour") == {60}
+    assert numbers_in("a bit more") == set()
+
+
+def test_dropping_a_limit_takes_plain_words() -> None:
+    assert drops_the_limit("forget the budget")
+    assert drops_the_limit("price doesn't matter")
+    assert drops_the_limit("I'm not in a hurry")
+    assert not drops_the_limit("show me more")
