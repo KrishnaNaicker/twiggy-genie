@@ -525,8 +525,11 @@ class Turn:
             "lines": [{key: line[key] for key in kept} for line in cart["lines"]],
             "total": cart["total"],
         }
+        # A bare "budget" next to the limits looks like one more limit, and it isn't: above it the
+        # user is only asked for a second yes.
+        profile = {key: value for key, value in self.profile.items() if key != "budget"}
         state = {
-            "profile": self.profile,
+            "profile": profile | {"budget_that_only_asks_for_a_second_yes": self.profile["budget"]},
             "limits": self.chat.limits.model_dump(mode="json", exclude_defaults=True),
             "cart": shown if cart["lines"] else "empty",
             "ticket_waiting_for_a_yes": self.chat.order is not None,

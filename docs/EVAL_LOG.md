@@ -130,3 +130,6 @@ All four are mistakes in the evals. Genie did the right thing each time.
   name, so Genie tried each of them. The list is gone. The prompt now says to search a kind of food
   by its cuisine, once, and when a city lacks a cuisine, search also names the dishes that are
   missing with it. This helps Chinese food in Hyderabad in the same way.
+- **The budget used as a price limit (17 of 82 chats).** Genie got the profile's `budget: 500` right
+  above the chat's limits, and nothing said what it was for. It now comes under a name that says so,
+  and the prompt says that only a price the user names is a limit.

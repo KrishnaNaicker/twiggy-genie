@@ -260,7 +260,10 @@ async def test_the_model_hears_the_profile_limits_and_cart(
     state, message = model.requests[0].messages[0]["content"]
     told = json.loads(state["text"].removeprefix("<twiggy_state>").removesuffix("</twiggy_state>"))
     assert message["text"] == "make it two under 800"
-    assert (told["profile"]["diet"], told["profile"]["budget"]) == ("veg", 700)
+    assert told["profile"]["diet"] == "veg"
+    # Next to the chat's limits, a bare "budget" would look like one of them.
+    assert "budget" not in told["profile"]
+    assert told["profile"]["budget_that_only_asks_for_a_second_yes"] == 700
     assert told["limits"] == {"max_total": 800}
     assert told["cart"]["lines"][0]["dish_id"] == DOSA
 
