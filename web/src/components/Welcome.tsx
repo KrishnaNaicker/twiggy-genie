@@ -8,6 +8,7 @@ import { useSessionState } from "@/lib/session";
 import { Brand } from "./Brand";
 import buttons from "./Button.module.css";
 import { DemoButton } from "./DemoButton";
+import { ExampleTicket } from "./ExampleTicket";
 import { Split } from "./Split";
 import { Tiffin } from "./Tiffin";
 import styles from "./Welcome.module.css";
@@ -16,9 +17,17 @@ export function Welcome() {
   const session = useSessionState();
   useEffect(wakeServer, []);
   return (
-    <Split leafOnPhone leaf={<Tiffin steam="still" className={styles.tiffin} />}>
+    <Split
+      leafOnPhone
+      leaf={
+        <div className={styles.kitchen}>
+          <Tiffin steam="still" className={styles.tiffin} />
+          <ExampleTicket />
+        </div>
+      }>
       <header className={styles.bar}>
         <Brand />
+        <span>by Twiggy</span>
       </header>
       <main className={styles.words}>
         <h1>

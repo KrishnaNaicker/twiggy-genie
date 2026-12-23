@@ -23,6 +23,15 @@ test("one click opens the demo account, and it says so", async ({ page }) => {
   });
 });
 
+test("the welcome page shows whose Genie it is and an example of a ticket", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("Genie by Twiggy");
+  await expect(page.getByRole("banner")).toHaveText("Genieby Twiggy");
+  const example = page.getByRole("figure", { name: "Example ticket" });
+  await expect(example).toBeVisible();
+  await expect(example.getByText("Under ₹300")).toBeVisible();
+});
+
 test("the next click reuses the demo account", async ({ page }) => {
   let created = 0;
   page.on("request", (request) => {
@@ -171,6 +180,17 @@ test("a taken email is marked on its field", async ({ page, request }) => {
 test("pages for signed-in people send everyone else to the start", async ({ page }) => {
   await page.goto("/chat");
   await expect(page).toHaveURL("/");
+});
+
+test("only pages that ask about food mention these details", async ({ page }) => {
+  const line = page.getByText("Genie checks every dish against these details");
+  await page.goto("/signup");
+  await expect(line).toBeVisible();
+  for (const path of ["/login", "/nowhere"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(line).toBeHidden();
+  }
 });
 
 for (const path of ["/", "/signup", "/login", "/nowhere"]) {

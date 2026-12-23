@@ -14,7 +14,7 @@ const text = Instrument_Sans({ subsets: ["latin"], variable: "--font-text" });
 const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Genie", template: "%s | Genie" },
+  title: { default: "Genie by Twiggy", template: "%s | Genie" },
   description: "Tell Genie what you're hungry for. It checks every dish against your diet, allergies and budget, and orders only when you say so.",
 };
 

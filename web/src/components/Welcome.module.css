@@ -1,7 +1,22 @@
 .bar {
   display: flex;
   align-items: center;
+  gap: 8px;
   height: 88px;
+}
+
+.bar span {
+  margin-top: 9px;
+  font-size: 15px;
+  color: var(--quiet);
+}
+
+.kitchen {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 26px;
+  width: 100%;
 }
 
 .words {
@@ -48,9 +63,9 @@
 }
 
 div.tiffin {
-  width: 210px;
-  height: 247px;
-  margin-top: 120px;
+  width: 150px;
+  height: 176px;
+  margin-top: 100px;
 }
 
 @media (max-width: 900px) {
@@ -79,9 +94,13 @@ div.tiffin {
     width: 100%;
   }
 
+  .kitchen {
+    gap: 14px;
+  }
+
   div.tiffin {
-    width: 104px;
-    height: 122px;
+    width: 76px;
+    height: 89px;
     margin-top: 0;
   }
 }
