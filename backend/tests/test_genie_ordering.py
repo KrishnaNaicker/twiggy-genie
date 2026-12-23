@@ -107,9 +107,12 @@ TIKKA = "Shall I get paneer tikka instead?"
     [
         says(f"The dosa is quite spicy. {TIKKA}"),
         says("It's spicy. I can swap it for paneer tikka if you like."),
+        says("It's spicy. Say yes and I'll swap it."),
+        says("Want a lassi with that"),
+        says("Raita lena hai kya"),
         calls(("ask_user", {"question": TIKKA})),
     ],
-    ids=["question", "offer", "ask_user"],
+    ids=["question", "offer", "say yes", "want", "hinglish", "ask_user"],
 )
 async def test_a_late_order_command_may_answer_another_question(diner: Diner, reply: Step) -> None:
     first = await order_dosa(diner)
@@ -136,11 +139,11 @@ async def test_a_late_order_command_after_a_broken_reply_asks_again(diner: Diner
 
 
 async def test_the_ticket_asks_one_question_only(diner: Diner) -> None:
-    chatty = preview("A crisp dosa. Want raita too? Tell me if you'd like it milder.")
+    chatty = preview("The upma has nuts, so I left it out. Want raita too?")
 
     answer = await diner.say("a dosa", calls(add()), calls(chatty))
 
-    assert answer.text.startswith("A crisp dosa.\n\n1 Mysore Masala Dosa")
+    assert answer.text.startswith("The upma has nuts, so I left it out.\n\n1 Mysore Masala Dosa")
     assert answer.text.count("?") == 1
 
 

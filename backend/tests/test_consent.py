@@ -177,6 +177,11 @@ def test_not_asking_to_cancel(message: str) -> None:
         "There's a lassi too. Let me know.",
         "Paneer tikka chahiye to batao",
         "Main paneer tikka kar doon",
+        "say yes and i'll swap it",
+        "want a lassi with that",
+        "raita lena hai kya",
+        "I can add raita.",
+        "How about a lassi",
     ],
 )
 def test_questions_and_offers_are_open(text: str) -> None:
@@ -190,7 +195,32 @@ def test_plain_answers_are_not_open(text: str) -> None:
     assert not asks_something(text)
 
 
-def test_only_the_questions_are_dropped() -> None:
-    text = "No biryani here, so I picked fried rice. Want raita too? It's quite spicy."
-
-    assert without_questions(text) == "No biryani here, so I picked fried rice. It's quite spicy."
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        (
+            "No biryani here, so I picked fried rice. Want raita too? It's quite spicy.",
+            "No biryani here, so I picked fried rice. It's quite spicy.",
+        ),
+        (
+            "The upma has nuts, so I left it out. Want an idli instead?",
+            "The upma has nuts, so I left it out.",
+        ),
+        (
+            "The upma has nuts, so I left it out, want an idli instead?",
+            "The upma has nuts, so I left it out.",
+        ),
+        ("The upma has nuts so shall I add an idli?", "The upma has nuts."),
+        ("Since the upma has nuts, shall I add an idli?", "The upma has nuts."),
+        (
+            "It has no paneer and is very spicy, so tell me if you'd prefer something milder.",
+            "It has no paneer and is very spicy.",
+        ),
+        ("The dosa is spicy, ok?", "The dosa is spicy."),
+        ("If it's too hot, I can swap it.", ""),
+        ("Want raita too?", ""),
+        ("A crisp dosa for you.", "A crisp dosa for you."),
+    ],
+)
+def test_dropping_a_question_keeps_what_was_said(text: str, kept: str) -> None:
+    assert without_questions(text) == kept

@@ -80,12 +80,22 @@ NOT_CANCEL = re.compile(
     r"|\bnot yet\b|\babhi (?:nahi|nahin|nhi|mat)\b"
 )
 
-# Offers that need an answer, though they often come without a question mark.
-OFFER = re.compile(
-    r"\?|\b(?:let me know|tell me|just say|say the word|want me to|(?:shall|should|can|could) i"
-    r"|(?:would|do) you (?:like|want|prefer)|if you(?:'d| would)? (?:like|want|prefer|rather)"
-    r"|bata(?:o|na|iye| do| dijiye|yein)|chahiye(?: kya| to)|(?:kar|daal|badal) d(?:oo|u)n)\b"
+# Questions and offers that need an answer, with or without a question mark.
+CHANGES = "add|change|find|get|look|make|pick|remove|replace|swap|switch|try"
+OPEN = re.compile(
+    r"\b(?:let me know|tell me|just say|say (?:yes|ok|okay|haan|the word)|reply (?:yes|ok|haan)"
+    r"|want (?:me|it|to|an?|some|any|another|extra|the)|wanna|fancy|how about|what about"
+    r"|(?:shall|should) (?:i|we)|(?:can|could) i"
+    rf"|(?:i can|i could|i'?ll|i will) (?:also |then )?(?:{CHANGES})"
+    r"|(?:would|do) you (?:like|want|prefer)"
+    r"|if (?:you|you'd|the \w+)(?: would)? (?:like|want|prefer|rather)"
+    r"|kya|bata(?:o|na|iye| do| dijiye|yein)|chahiye to|lo?ge|lenge|le ?lo|le ?lu(?:n)?"
+    r"|(?:kar|daal|badal|laga) d(?:oo|u)n?)\b"
 )
+CLAUSE_START = re.compile(r"[,;:]\s*|\s[\N{EN DASH}\N{EM DASH}-]\s|\s(?=(?:so|but|and|or)\s)")
+# "Since the upma has nuts" is worth keeping without its first word. "If it's too hot" isn't.
+REASON = re.compile(r"^(?:since|because|as)\s+", re.IGNORECASE)
+CONDITION = re.compile(r"(?:if|when|unless|in case)\b", re.IGNORECASE)
 
 
 def phrases(patterns: tuple[str, ...]) -> str:
@@ -140,10 +150,34 @@ def asks_to_cancel(message: str) -> bool:
 def asks_something(text: str) -> bool:
     """Say whether a message leaves a question or an offer open."""
     plain = text.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
-    return OFFER.search(plain) is not None
+    return "?" in text or OPEN.search(plain) is not None
 
 
 def without_questions(text: str) -> str:
-    """Drop the sentences that ask something."""
+    """Drop what asks something, but keep what is said before it."""
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    return " ".join(sentence for sentence in sentences if not asks_something(sentence))
+    return " ".join(kept for sentence in sentences if (kept := statement_in(sentence)))
+
+
+def statement_in(sentence: str) -> str:
+    """Return "The upma has nuts." from "The upma has nuts, so shall I add an idli?"."""
+    if not asks_something(sentence):
+        return sentence
+    breaks = [(match.start(), match.end()) for match in CLAUSE_START.finditer(sentence)]
+    ends, starts = [end for end, _ in breaks], [0, *(start for _, start in breaks)]
+    clauses = list(zip(starts, [*ends, len(sentence)], strict=True))
+    # With no telling words, the question mark belongs to the last clause.
+    asking = next(
+        (
+            index
+            for index, (start, end) in enumerate(clauses)
+            if asks_something(sentence[start:end])
+        ),
+        len(clauses) - 1,
+    )
+    if asking == 0:
+        return ""
+    said = REASON.sub("", sentence[: clauses[asking - 1][1]].strip(), count=1)
+    if CONDITION.match(said):
+        return ""
+    return f"{said[0].upper()}{said[1:]}."
