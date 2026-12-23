@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { findPlacing, type Chat, type Exchange } from "@/lib/chat";
 import type { OrderStatus } from "@/lib/types";
@@ -27,30 +27,38 @@ export function Talk({ chat, orderStatus, onSend, onRetry, onNewChat }: Props) {
   const placing = findPlacing(chat);
   const talk = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const lastTop = useRef(0);
 
-  // Keep the newest words in view, unless the user has scrolled up to read.
-  useEffect(() => {
+  // Keep the newest words in view, unless the user has scrolled up to read. This happens before
+  // the browser reports any scrolling, so new words are never taken for the user's doing.
+  useLayoutEffect(() => {
     following.current = true;
   }, [last?.id]);
-  useEffect(() => {
+  const follow = useCallback(() => {
     const box = talk.current;
-    if (box && following.current) box.scrollTop = box.scrollHeight;
-  }, [exchanges, orderStatus]);
+    if (!box || !following.current) return;
+    box.scrollTop = box.scrollHeight;
+    lastTop.current = box.scrollTop;
+  }, []);
+  useLayoutEffect(follow, [follow, exchanges, orderStatus]);
 
   // A phone's keyboard makes the chat shorter, which would hide its end.
   useEffect(() => {
     const box = talk.current;
     if (!box) return;
-    const resized = new ResizeObserver(() => {
-      if (following.current) box.scrollTop = box.scrollHeight;
-    });
+    const resized = new ResizeObserver(follow);
     resized.observe(box);
     return () => resized.disconnect();
-  }, []);
+  }, [follow]);
 
   function noteScroll() {
     const box = talk.current;
-    if (box) following.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    if (!box) return;
+    // Being far from the end isn't enough: more may have come in since the last scroll down.
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    if (atEnd) following.current = true;
+    else if (box.scrollTop < lastTop.current) following.current = false;
+    lastTop.current = box.scrollTop;
   }
 
   return (

@@ -18,6 +18,12 @@ const progress = (page: Page) => talk(page).getByRole("group", { name: "Order pr
 const now = (page: Page) => progress(page).locator("[aria-current=step]");
 const cancelButton = (page: Page) => ticket(page).getByRole("button", { name: "Cancel order" });
 
+async function latestOrder(page: Page): Promise<string> {
+  // The sheet may be shut, and then roles can't find it.
+  const id = await page.locator("#ticket").getByText(/^Order ORD-/).textContent();
+  return id!.replace("Order ", "");
+}
+
 const liftsRunning = (page: Page) =>
   page.evaluate(() =>
     document
@@ -71,6 +77,31 @@ test("the chat and the ticket follow the order to the door", async ({ page }) =>
   await expect(cancelButton(page)).toBeHidden();
   await expect(ticket(page).getByText("Arrives in about")).toBeHidden();
 });
+
+for (const [width, height] of [
+  [1366, 768],
+  [360, 740],
+] as const) {
+  test(`a long chat stays at the order's latest news at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openChat(page, { allergens: ["peanut", "sesame"] });
+    const phone = width < 900;
+    for (let round = 0; round < 3; round++) {
+      await say(page, "Something spicy under ₹300, here in 30 minutes. I’m veg, no peanuts.");
+      await say(page, "Add their pani puri too.");
+      await expect(title(page, "Your ticket is ready")).toBeVisible();
+      if (phone) await page.getByRole("button", { name: "Show ticket" }).click();
+      await page.getByRole("checkbox").check();
+      await orderButton(page).click();
+      await expect(title(page, "Order placed")).toBeVisible();
+      if (phone) await page.getByRole("button", { name: "Hide ticket" }).click();
+      await expect(now(page)).toBeInViewport({ ratio: 0.9 });
+      await letTimePass(page, await latestOrder(page), 142);
+      await expect(now(page)).toContainText("On the way");
+      await expect(now(page)).toBeInViewport({ ratio: 0.9 });
+    }
+  });
+}
 
 test("a reload during delivery goes on tracking", async ({ page }) => {
   await openChat(page);
