@@ -47,7 +47,7 @@
   color: var(--quiet);
 }
 
-.tiffin {
+div.tiffin {
   width: 210px;
   height: 247px;
   margin-top: 120px;
@@ -79,7 +79,7 @@
     width: 100%;
   }
 
-  .tiffin {
+  div.tiffin {
     width: 104px;
     height: 122px;
     margin-top: 0;

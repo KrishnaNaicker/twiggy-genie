@@ -1,8 +1,5 @@
 .ticket {
   flex: none;
-  width: 100%;
-  max-width: 500px;
-  margin-bottom: auto;
   padding: 24px 28px 20px;
   border-radius: 2px;
   background: var(--paper);
@@ -284,6 +281,10 @@ p.warning {
   color: var(--quiet);
 }
 
+.time {
+  white-space: nowrap;
+}
+
 /* laptop heights */
 @media (max-height: 840px) and (min-width: 901px) {
   .ticket {
@@ -325,5 +326,135 @@ p.warning {
 
   .foot {
     margin-top: 7px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ticket {
+    padding: 18px 18px 14px;
+  }
+
+  .place {
+    padding-bottom: 11px;
+  }
+
+  .line {
+    padding-top: 11px;
+    column-gap: 10px;
+    font-size: 15px;
+  }
+
+  .line small {
+    font-size: 13.5px;
+  }
+
+  .sum {
+    margin-top: 13px;
+    padding-top: 9px;
+  }
+
+  .sum dd {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 900px) and (min-height: 800px) {
+  .ticket {
+    padding: 24px 20px 18px;
+  }
+
+  .line {
+    padding-top: 14px;
+  }
+
+  .sum {
+    margin-top: 18px;
+    padding-top: 12px;
+  }
+
+  .to {
+    margin-top: 14px;
+    padding-top: 11px;
+  }
+}
+
+@media (max-width: 520px) {
+  .stamps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+    margin-top: 15px;
+  }
+
+  .stamps small {
+    margin-top: 6px;
+  }
+
+  .unsure {
+    gap: 12px;
+    margin-top: 14px;
+  }
+}
+
+/* short phones: keep the order button on the first screen */
+@media (max-width: 520px) and (max-height: 780px) {
+  .ticket {
+    padding: 14px 18px 10px;
+  }
+
+  .place {
+    padding-bottom: 8px;
+  }
+
+  .line {
+    padding-top: 8px;
+  }
+
+  .sum {
+    margin-top: 10px;
+    padding-top: 7px;
+  }
+
+  .stamps {
+    margin-top: 11px;
+    row-gap: 9px;
+  }
+
+  .stamps small {
+    margin-top: 4px;
+  }
+
+  .stamp,
+  .unchecked,
+  .warn {
+    padding: 6px 8px 7px;
+    font-size: 15px;
+  }
+
+  .unsure {
+    margin-top: 10px;
+  }
+
+  .unsure p {
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+
+  .to {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  .accept {
+    margin-top: 0;
+  }
+
+  .accept ~ .go {
+    min-height: 50px;
+    margin-top: 0;
+  }
+
+  .foot {
+    margin-top: 6px;
   }
 }

@@ -36,7 +36,7 @@ export function Welcome() {
           ) : (
             <>
               <DemoButton />
-              <p className={styles.note}>Delhi, veg, no peanuts or sesame, ₹500. No sign&#8209;up.</p>
+              <p className={styles.note}>Delhi, veg, no peanuts or sesame, ₹500. No&nbsp;sign&#8209;up.</p>
             </>
           )}
         </div>

@@ -1,6 +1,10 @@
 "use client";
 
+import { useRef, useState, type KeyboardEvent } from "react";
+
+import type { Ask } from "@/lib/chat";
 import { useChat } from "@/lib/useChat";
+import { useIsPhone } from "@/lib/useIsPhone";
 import styles from "./ChatPage.module.css";
 import { Header } from "./Header";
 import { Notice } from "./Notice";
@@ -12,12 +16,31 @@ import { Write } from "./Write";
 
 export function ChatPage() {
   const { chat, failure, send, retry, reopen } = useChat();
+  // On a phone the ticket is a sheet. It stays shut until it is tapped, so it never covers a reply.
+  const phone = useIsPhone();
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const covered = phone && open;
+
+  function shut() {
+    setOpen(false);
+    toggle.current?.focus();
+  }
+
+  /** Press one of the ticket's buttons. If it leads elsewhere, the reason is in the chat. */
+  async function press(ask: Ask, wanted: "order" | "preview") {
+    if ((await send(ask)) !== wanted && covered) shut();
+  }
+
+  function closeOnEscape(event: KeyboardEvent) {
+    if (event.key === "Escape" && covered) shut();
+  }
 
   return (
     <div className={styles.app}>
       <div className={styles.chat}>
         <Header />
-        <main className={styles.main}>
+        <main className={styles.main} inert={covered}>
           <h1 className="sr">Chat with Genie</h1>
           {chat ? (
             <>
@@ -51,15 +74,37 @@ export function ChatPage() {
           )}
         </main>
       </div>
-      <aside className={styles.leaf} aria-label="Your ticket">
-        <TicketHead chat={chat} />
-        {chat && (
-          <Ticket
-            chat={chat}
-            onOrder={(confirmationId, ticked) => send({ kind: "order", confirmationId, ticked })}
-            onRenew={() => send({ kind: "ticket" })}
-          />
-        )}
+      <aside
+        className={`${styles.leaf} ${open ? "" : styles.shut}`}
+        aria-label="Your ticket"
+        onKeyDown={closeOnEscape}
+      >
+        <TicketHead chat={chat} shut={phone && !open}>
+          <button
+            ref={toggle}
+            type="button"
+            className={styles.toggle}
+            aria-expanded={open}
+            aria-controls="ticket"
+            aria-label={open ? "Hide ticket" : "Show ticket"}
+            onClick={() => setOpen(!open)}
+          >
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 8l6 6 6-6" />
+            </svg>
+          </button>
+        </TicketHead>
+        <div id="ticket" className={styles.sheet}>
+          {chat && (
+            <Ticket
+              chat={chat}
+              onOrder={(confirmationId, ticked) =>
+                press({ kind: "order", confirmationId, ticked }, "order")
+              }
+              onRenew={() => press({ kind: "ticket" }, "preview")}
+            />
+          )}
+        </div>
       </aside>
     </div>
   );

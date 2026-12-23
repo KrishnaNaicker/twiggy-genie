@@ -18,7 +18,11 @@ export const metadata: Metadata = {
   description: "Tell Genie what you're hungry for. It checks every dish against your diet, allergies and budget, and orders only when you say so.",
 };
 
-export const viewport: Viewport = { themeColor: "#F6F7F2" };
+export const viewport: Viewport = {
+  themeColor: "#F6F7F2",
+  // Shrink the page when a phone's keyboard opens, so the message box stays in view.
+  interactiveWidget: "resizes-content",
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

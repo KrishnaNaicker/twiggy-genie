@@ -36,7 +36,17 @@
 }
 
 .line select {
+  /* Browsers indent the words in a select. */
+  margin-left: -4px;
   cursor: pointer;
+}
+
+.line input[type="number"] {
+  appearance: textfield;
+}
+
+.line input::-webkit-inner-spin-button {
+  display: none;
 }
 
 .hint {

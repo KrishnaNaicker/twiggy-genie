@@ -39,7 +39,8 @@ export function Ticket({ chat, onOrder, onRenew }: Props) {
       </Paper>
     );
   }
-  const checking = chat.exchanges.at(-1)?.steps.some(isAdding) ?? false;
+  const last = chat.exchanges.at(-1);
+  const checking = last?.steps.some(isAdding) ?? false;
   if (cart.lines.length === 0) {
     return (
       <section className={styles.ticket} aria-label="Order ticket">
@@ -53,9 +54,16 @@ export function Ticket({ chat, onOrder, onRenew }: Props) {
       <Sum total={cart.total} />
       <Marks limits={limits} />
       <p className={styles.to}>You can order once every check has run.</p>
-      <button type="button" className={`${buttons.main} ${styles.go}`} disabled={working} onClick={onRenew}>
-        {expired ? "Get a fresh ticket" : "Check this order"}
-      </button>
+      {(!working || last?.byButton) && (
+        <button
+          type="button"
+          className={`${buttons.main} ${styles.go}`}
+          disabled={working}
+          onClick={onRenew}
+        >
+          {working ? "Checking" : expired ? "Get a fresh ticket" : "Check this order"}
+        </button>
+      )}
     </Paper>
   );
 }
@@ -246,7 +254,8 @@ function OrderForm({ chat, preview, onOrder }: OrderFormProps) {
       </button>
       <p id="ticket-foot" className={styles.foot}>
         {open > 0 && `${askToTick(preview.needs.length)} `}
-        This ticket is good until {showTime(preview.expires_at)}.
+        {open > 0 ? "Good" : "This ticket is good"} until{" "}
+        <span className={styles.time}>{showTime(preview.expires_at)}.</span>
       </p>
     </form>
   );

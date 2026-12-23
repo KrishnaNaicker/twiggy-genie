@@ -19,7 +19,9 @@ export async function openChat(page: Page, profile: Record<string, unknown> = {}
   return token;
 }
 
+/** Send a message once Genie has finished the last reply, since it takes one at a time. */
 export async function say(page: Page, text: string): Promise<void> {
+  await expect(page.getByRole("button", { name: "Send" })).toHaveAttribute("aria-disabled", "false");
   await box(page).fill(text);
   await box(page).press("Enter");
 }

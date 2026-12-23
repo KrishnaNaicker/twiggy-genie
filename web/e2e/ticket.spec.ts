@@ -77,7 +77,7 @@ test("a finished ticket shows everything, and sesame needs its own tick", async 
     await expect(paper.getByText(words, { exact: true })).toBeVisible();
   }
   await expect(paper.getByRole("img", { name: "Veg", exact: true })).toHaveCount(2);
-  await expect(paper.getByText(/Tick the box to order\. This ticket is good until \d+:\d\d/)).toBeVisible();
+  await expect(paper.getByText(/Tick the box to order\. Good until \d+:\d\d/)).toBeVisible();
   await expect(orderButton(page)).toBeDisabled();
 
   const tick = page.getByRole("checkbox", { name: "I understand sesame isn't confirmed" });

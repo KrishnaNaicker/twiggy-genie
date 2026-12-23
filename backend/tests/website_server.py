@@ -75,6 +75,10 @@ SCENES: dict[str, list[Step]] = {
     ],
     # Stops after its first steps, so that a test can look at Genie at work.
     "take your time": [calls(add(PAV_BHAJI)), Step(text="Let me see")],
+    "Add their pani puri too. Take your time.": [
+        calls(add(PANI_PURI)),
+        Step(text="Added the Pani Puri. Now I'm checking the whole order"),
+    ],
     "break down": [calls(add(PAV_BHAJI)), Step(text="I was about to", fails=True)],
 }
 
@@ -105,7 +109,7 @@ class SceneModel:
         for word in step.text.split(" ") if step.text else []:
             on_text(word if word is step.text.split(" ")[0] else f" {word}")
             await asyncio.sleep(0.01)
-        if said == "take your time" and step.text:
+        if "take your time" in said.lower() and step.text:
             await asyncio.sleep(30)
         if step.fails:
             raise ModelUnavailable("scripted", charged=True)

@@ -13,6 +13,9 @@ const MOST_LOOKS = 90;
 /** What became of a request whose answer got lost. "Left" means the user went elsewhere. */
 type Outcome = "answered" | "unanswered" | "unreachable" | "left";
 
+/** The last thing that happened to the ticket during a reply. */
+type Result = "order" | "preview" | null;
+
 /** The current chat: opened from the server, then kept up to date by Genie's streams. */
 export function useChat() {
   const [chat, change] = useReducer(reduce, null);
@@ -84,16 +87,17 @@ export function useChat() {
     }
   }, []);
 
+  /** Send a request and follow the reply. Returns the ticket event it led to, if any. */
   const deliver = useCallback(
-    async (ask: Ask, controller: AbortController) => {
+    async (ask: Ask, controller: AbortController): Promise<Result> => {
       change({ type: "asked", ask });
       let ended = false;
-      let settled = ask.kind !== "order";
+      let result: Result = null;
       try {
         const { path, body } = describeRequest(readChatId()!, ask);
         for await (const event of stream(path, body, controller)) {
-          if (hasLeft(controller)) return;
-          settled ||= event.name === "order" || event.name === "preview";
+          if (hasLeft(controller)) return null;
+          if (event.name === "order" || event.name === "preview") result = event.name;
           ended = event.name === "done" || event.name === "error";
           if (event.name === "error") {
             const { code, message, retryable } = event.data;
@@ -107,26 +111,29 @@ export function useChat() {
           }
         }
       } catch (error) {
-        if (hasLeft(controller)) return;
+        if (hasLeft(controller)) return null;
         const refused = asFailure(error);
         if (!refused.unanswered) {
           change({ type: "trouble", trouble: troubleFrom(refused) });
-          return;
+          return null;
         }
       }
       // An order without a clear outcome is looked up, and never sent again.
-      if ((!ended || !settled) && !hasLeft(controller)) await recover(ask, controller);
+      const unclear = !ended || (ask.kind === "order" && !result);
+      if (unclear && !hasLeft(controller)) await recover(ask, controller);
+      return result;
     },
     [recover],
   );
 
   /** Do one thing at a time, so that a double click can't send anything twice. */
-  const once = useCallback(async (act: (controller: AbortController) => Promise<unknown>) => {
-    if (listening.current) return;
+  const once = useCallback(async (act: (controller: AbortController) => Promise<Result>) => {
+    if (listening.current) return null;
     const controller = new AbortController();
     listening.current = controller;
-    await act(controller);
+    const result = await act(controller);
     if (listening.current === controller) listening.current = null;
+    return result;
   }, []);
 
   const send = useCallback(
@@ -145,9 +152,9 @@ export function useChat() {
     return once(async (controller) => {
       if (last.trouble?.code === "UNREACHABLE") {
         change({ type: "looking" });
-        if ((await recover(ask, controller)) !== "unanswered") return;
+        if ((await recover(ask, controller)) !== "unanswered") return null;
       }
-      if (ask.kind !== "order") await deliver(ask, controller);
+      return ask.kind === "order" ? null : deliver(ask, controller);
     });
   }, [chat, once, deliver, recover]);
 

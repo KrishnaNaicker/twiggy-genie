@@ -1,10 +1,19 @@
+import type { ReactNode } from "react";
+
 import type { Chat } from "@/lib/chat";
 import styles from "./TicketHead.module.css";
 import { Tiffin } from "./Tiffin";
 
+type Props = {
+  chat: Chat | null;
+  /** Only this bar shows, so it has to carry the total too. */
+  shut: boolean;
+  children: ReactNode;
+};
+
 /** The tiffin standing on the ticket, and where the order stands in a few words. */
-export function TicketHead({ chat }: { chat: Chat | null }) {
-  const { title, line } = describe(chat);
+export function TicketHead({ chat, shut, children }: Props) {
+  const { title, line } = describe(chat, shut);
   return (
     <div className={styles.top}>
       <Tiffin className={styles.tiffin} steam={chat?.working ? "rising" : "none"} />
@@ -12,18 +21,22 @@ export function TicketHead({ chat }: { chat: Chat | null }) {
         <h2>{title}</h2>
         <p>{line}</p>
       </div>
+      {children}
     </div>
   );
 }
 
-function describe(chat: Chat | null): { title: string; line: string } {
+function describe(chat: Chat | null, shut: boolean): { title: string; line: string } {
   if (!chat) return { title: "Your ticket", line: "Nothing on it yet." };
   const { cart, preview, expired, placed, working } = chat;
   const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   if (count === 0 && placed) {
     return { title: "Order placed", line: `About ${placed.order.eta_minutes} min to your door.` };
   }
-  if (preview && !expired) return { title: "Your ticket is ready", line: "Nothing is ordered yet." };
+  if (preview && !expired) {
+    const total = `₹${preview.total}, about ${cart.eta_minutes} min`;
+    return { title: "Your ticket is ready", line: shut ? total : "Nothing is ordered yet." };
+  }
   if (working) {
     const soFar = `${count} ${count === 1 ? "dish" : "dishes"} so far, ₹${cart.total}`;
     return { title: "Writing your ticket", line: count ? soFar : "No dishes on it yet." };
