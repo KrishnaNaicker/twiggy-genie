@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agent.confirmation import PendingOrder
 from app.agent.events import PlacedTicket, Step
 from app.agent.limited_shop import Offer
+from app.agent.redo import Attempt
 from app.db.models import Conversation
 from app.domain.chat_limits import ChatLimits
 from app.domain.errors import RuleError
@@ -36,6 +37,7 @@ class Chat:
     offer: Offer | None = None
     placed: PlacedTicket | None = None
     steps: list[Step] = field(default_factory=list)
+    attempt: Attempt | None = None
 
 
 class Chats:
@@ -126,6 +128,7 @@ def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
         offer=Offer(*pending["offer"]) if pending.get("offer") else None,
         placed=read_placed(pending),
         steps=read_steps(pending),
+        attempt=Attempt.model_validate(pending["attempt"]) if pending.get("attempt") else None,
     )
 
 
@@ -146,5 +149,6 @@ def describe_pending(chat: Chat) -> dict[str, Any]:
         "order": chat.order.model_dump(mode="json") if chat.order else None,
         "offer": list(chat.offer) if chat.offer else None,
         "placed": chat.placed.model_dump(mode="json") if chat.placed else None,
+        "attempt": chat.attempt.model_dump(mode="json") if chat.attempt else None,
         "steps": [step.model_dump(mode="json") for step in chat.steps],
     }

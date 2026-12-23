@@ -40,8 +40,12 @@ def describe_result(tool: str, result: dict[str, Any]) -> str:
             return f"Found {count} {'place' if count == 1 else 'places'} in {city} that fit"
         case "get_menu":
             return f"Read the menu at {result['restaurant']['name']}"
+        case "add_to_cart" if result.get("already_done"):
+            return f"{result['added']['name']} was already added"
         case "add_to_cart":
             return f"Added {result['added']['name']}"
+        case "update_cart_item" if result.get("already_done"):
+            return "The cart already had that change"
         case "update_cart_item":
             return f"Cart is now ₹{result['cart']['total']}"
         case "view_cart":
@@ -62,6 +66,7 @@ FAILURES = {
     "ALLERGEN_CONFLICT": "Not safe for you, so it stays out",
     "DIET_CONFLICT": "Doesn't fit your diet, so it stays out",
     "CHAT_LIMIT": "Breaks what you asked for in this chat",
+    "ALREADY_ADDED": "One like that was already added",
     "OVER_CHAT_LIMIT": "Over your limit, so nothing changed",
     "OVER_MAX_TOTAL": "Over your limit, so nothing changed",
     "RESTAURANT_CLOSED": "That restaurant is closed",

@@ -28,6 +28,7 @@ from app.agent.events import (
 )
 from app.agent.limited_shop import LimitedShop, Offer, OverLimit
 from app.agent.model import ModelUnavailable, Reply, Usage, estimate_usage
+from app.agent.redo import Attempt, Redo, portions
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
 from app.agent.spending import DailyLimit, DailyLimitReached
 from app.agent.tools import SaveLimits, name_ratings
@@ -124,6 +125,7 @@ class Turn:
                 try:
                     await self.prepare(shop)
                     ending = await act(self)
+                    self.chat.attempt = None
                 except Exception as error:
                     ending = explain(error)
         except Exception:
@@ -140,7 +142,8 @@ class Turn:
 
     # What the user can do: send a message, or press the order button.
 
-    async def answer(self, message: str) -> DoneEvent:
+    async def answer(self, message: str, *, retry: bool = False) -> DoneEvent:
+        """Reply to a message. retry means the user tries one again that was cut off."""
         chat, self.message = self.chat, message
         self.already_asked = history.last_question(chat.messages) is not None
         asked = history.last_words(chat.messages)
@@ -158,6 +161,11 @@ class Turn:
             chat.order.reset()
         note = self.update_limits(message, offer)
         cart = await self.shop.view_cart()
+        if retry and chat.attempt is not None and chat.attempt.message == message:
+            self.shop.redo = Redo(chat.attempt, cart)
+            note = " ".join(part for part in (note, self.shop.redo.note) if part) or None
+        else:
+            chat.attempt = Attempt(message=message, before=portions(cart))
         if self.shop.limits != chat.limits:
             self.shop.limits = chat.limits
             chat.order = None

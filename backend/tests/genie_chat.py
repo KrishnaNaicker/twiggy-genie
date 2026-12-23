@@ -163,10 +163,11 @@ class Diner:
         assert response.status_code == 201, response.text
         self.chat_id = response.json()["id"]
 
-    async def say(self, text: str, *steps: Step) -> Answer:
+    async def say(self, text: str, *steps: Step, retry: bool = False) -> Answer:
         """Send a message, with the model replies it should lead to."""
         self.model.steps.extend(steps)
-        response = await self.http.post(f"{self.chat_url}/messages", json={"text": text})
+        body = {"text": text, "retry": retry}
+        response = await self.http.post(f"{self.chat_url}/messages", json=body)
         return self.read(response)
 
     async def press_order(self, confirmation_id: str, *ticked: str) -> Answer:

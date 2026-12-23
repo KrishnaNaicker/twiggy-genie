@@ -191,7 +191,8 @@ class Conversation(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     messages: Mapped[list[dict[str, Any]]] = mapped_column(server_default=text("'[]'::jsonb"))
     session_constraints: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
-    # The preview waiting for a yes, the higher limit Genie offered, the last order and the steps.
+    # The preview waiting for a yes, the higher limit Genie offered, the last order, the steps, and
+    # the message that is still being answered.
     pending: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     prompt_version: Mapped[str] = mapped_column(server_default=text("''"))
     # The reply being written now. It counts as abandoned once busy_until has passed.

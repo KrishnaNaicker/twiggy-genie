@@ -23,6 +23,8 @@ class MessageRequest(BaseModel):
     text: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, pattern=r"^[^\x00]*$")
     ]
+    # The user pressed "Try again", so work that was already done isn't done twice.
+    retry: bool = False
 
 
 class OrderRequest(BaseModel):
@@ -56,7 +58,9 @@ async def send_message(
             f"That's a bit long for me. Please keep it under {longest} characters.",
             details={"max_characters": longest},
         )
-    turn, reply = await genie.start(caller, conversation_id, lambda turn: turn.answer(body.text))
+    turn, reply = await genie.start(
+        caller, conversation_id, lambda turn: turn.answer(body.text, retry=body.retry)
+    )
     return stream_response(follow_turn(turn, reply, settings.stream_keep_alive_seconds))
 
 

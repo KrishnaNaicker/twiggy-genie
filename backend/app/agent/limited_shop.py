@@ -7,6 +7,7 @@ nothing depends on the model remembering it.
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
+from app.agent.redo import Redo
 from app.agent.shop import ToolCaller, ToolFailure
 from app.domain.chat_limits import ChatLimits, NumberLimit
 from app.domain.guardrails import check_dish_for_user, whole_number
@@ -50,6 +51,8 @@ class LimitedShop:
     def __init__(self, shop: ToolCaller, limits: ChatLimits) -> None:
         self.shop = shop
         self.limits = limits
+        # Set while a message that was cut off is tried again.
+        self.redo: Redo | None = None
         self.menus: dict[str, dict[str, Any]] = {}
         self.ratings: dict[str, float] = {}
 
@@ -125,6 +128,17 @@ class LimitedShop:
         # Anything the menu or the numbers don't explain is left for the server to refuse.
         if dish is not None and amount is not None:
             cart = await self.view_cart()
+            line = find_line(cart, dish_id)
+            if self.redo is not None and line is not None:
+                quantity = amount = self.redo.left_to_add(dish_id, amount)
+                if amount == 0:
+                    return {"cart": cart, "added": line, "already_done": True}
+            elif self.redo is not None and (similar := self.redo.take_similar(dish.name)):
+                raise ToolFailure(
+                    "ALREADY_ADDED",
+                    f"Nothing was added, because the try that was cut off already added {similar}."
+                    " Keep that one. Only if the user asked for both, call this again.",
+                )
             already = cart["total"] if cart["restaurant_id"] == restaurant_id else 0
             self.check([dish], total=already + dish.price * amount)
         return await self.shop.call(
@@ -142,7 +156,14 @@ class LimitedShop:
         dish_id = tidy_id(dish_id)
         amount = whole_number(quantity)
         cart = await self.view_cart()
-        line = next((line for line in cart["lines"] if line["dish_id"] == dish_id), None)
+        line = find_line(cart, dish_id)
+        current = line["quantity"] if line else 0
+        if (
+            self.redo is not None
+            and amount is not None
+            and self.redo.already_set(dish_id, current=current, wanted=amount)
+        ):
+            return {"cart": cart, "already_done": True}
         if line is not None and amount is not None and amount > line["quantity"]:
             dish = await self.find_dish(cart["restaurant_id"], dish_id)
             total = cart["total"] + line["unit_price"] * (amount - line["quantity"])
@@ -215,6 +236,10 @@ class LimitedShop:
         ]
         rating = self.ratings.get(cart["restaurant_id"])
         return cart | {"lines": lines, "restaurant_rating": rating}
+
+
+def find_line(cart: dict[str, Any], dish_id: str) -> dict[str, Any] | None:
+    return next((line for line in cart["lines"] if line["dish_id"] == dish_id), None)
 
 
 def tidy_id(value: Any) -> str:

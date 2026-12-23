@@ -11,7 +11,7 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 | `POST /api/auth/logout` | none | `204`. The token stops working. |
 | `POST /api/genie/conversations` | none | `201 {id}` |
 | `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy}` |
-| `POST /api/genie/conversations/{id}/messages` | `{text}` | stream |
+| `POST /api/genie/conversations/{id}/messages` | `{text, retry}` | stream |
 | `POST /api/genie/conversations/{id}/order` | `{confirmation_id, ticked: []}` | stream |
 | `POST /api/genie/conversations/{id}/ticket` | none | stream. Checks the cart and sends a new `preview`. It never orders. |
 | `GET /api/orders/{id}/events` | none | stream of `order_status` |
@@ -87,6 +87,12 @@ Everything the website needs to draw a chat again after a reload.
   profile are the same.
 - `placed`: `{order, ticket}`, this chat's latest order and the `preview` it came from, or null.
 - `busy`: Genie is still replying. Ask again in a moment.
+
+## Trying again
+
+When a reply was cut off or failed, send the same `text` with `retry: true`. What the unfinished try
+already did to the cart is then not done again. Leave `retry` out for a new message, even one with the
+same words: "add one more" really adds another.
 
 ## Placing an order
 
