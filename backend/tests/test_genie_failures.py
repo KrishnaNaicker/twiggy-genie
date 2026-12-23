@@ -198,7 +198,9 @@ async def test_a_daily_limit_stops_the_model_but_not_the_order(
     assert refused.ending == "DAILY_LIMIT_REACHED"
     assert words in refused.events[-1][1]["message"]
 
-    assert (await diner.say("place the order")).ending == "ordered"
+    # The refused message was never answered, so Genie shows the ticket once more first.
+    assert (await diner.say("place the order")).ending == "awaiting_yes"
+    assert (await diner.say("yes")).ending == "ordered"
 
 
 @pytest.mark.parametrize(

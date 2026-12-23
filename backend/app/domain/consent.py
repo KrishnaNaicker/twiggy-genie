@@ -69,6 +69,13 @@ NOT_CANCEL = re.compile(
     r"|\b(?:how|what|when|if|why|until)\b[^.!?]*\bcanc"
 )
 
+# Offers that need an answer, though they often come without a question mark.
+OFFER = re.compile(
+    r"\?|\b(?:let me know|tell me|just say|say the word|want me to|(?:shall|should|can|could) i"
+    r"|(?:would|do) you (?:like|want|prefer)|if you(?:'d| would)? (?:like|want|prefer|rather)"
+    r"|bata(?:o|na|iye| do| dijiye|yein)|chahiye(?: kya| to)|(?:kar|daal|badal) d(?:oo|u)n)\b"
+)
+
 
 def phrases(patterns: tuple[str, ...]) -> str:
     return "|".join(f"(?:{pattern})" for pattern in patterns)
@@ -117,3 +124,15 @@ def has_other_symbols(message: str) -> bool:
 def asks_to_cancel(message: str) -> bool:
     text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
     return CANCEL.search(text) is not None and NOT_CANCEL.search(text) is None
+
+
+def asks_something(text: str) -> bool:
+    """Say whether a message leaves a question or an offer open."""
+    plain = text.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    return OFFER.search(plain) is not None
+
+
+def without_questions(text: str) -> str:
+    """Drop the sentences that ask something."""
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    return " ".join(sentence for sentence in sentences if not asks_something(sentence))

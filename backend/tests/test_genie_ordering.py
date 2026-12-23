@@ -91,12 +91,57 @@ async def test_a_loose_yes_after_other_talk_goes_to_the_model(diner: Diner) -> N
     await order_dosa(diner)
     await diner.say("how spicy is it?", says("Spice 4 of 5. Lassi would cool it down."))
 
-    unclear = await diner.say("ok", says("Shall I add a lassi, or leave it?"))
+    unclear = await diner.say("ok", says("Your dosa is still waiting."))
     assert unclear.ending == "answered"
     assert await diner.latest_order() is None
 
     placed = await diner.say("place the order")
     assert placed.ending == "ordered"
+
+
+TIKKA = "Shall I get paneer tikka instead?"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        says(f"The dosa is quite spicy. {TIKKA}"),
+        says("It's spicy. I can swap it for paneer tikka if you like."),
+        calls(("ask_user", {"question": TIKKA})),
+    ],
+    ids=["question", "offer", "ask_user"],
+)
+async def test_a_late_order_command_may_answer_another_question(diner: Diner, reply: Step) -> None:
+    first = await order_dosa(diner)
+    await diner.say("is it very spicy?", reply)
+
+    answer = await diner.say("yes place it")
+
+    assert (answer.tools, answer.ending) == (["preview_order"], "awaiting_yes")
+    assert answer.text.startswith("Just to be sure, this is the ticket as it stands. 1 Mysore")
+    assert answer.one("preview")["confirmation_id"] != first.one("preview")["confirmation_id"]
+    assert await diner.latest_order() is None
+
+    assert (await diner.say("yes")).ending == "ordered"
+
+
+async def test_a_late_order_command_after_a_broken_reply_asks_again(diner: Diner) -> None:
+    await order_dosa(diner)
+    await diner.say("is it very spicy?", says("Shall I get paneer ti", fails=True))
+
+    answer = await diner.say("yes place it")
+
+    assert answer.ending == "awaiting_yes"
+    assert await diner.latest_order() is None
+
+
+async def test_the_ticket_asks_one_question_only(diner: Diner) -> None:
+    chatty = preview("A crisp dosa. Want raita too? Tell me if you'd like it milder.")
+
+    answer = await diner.say("a dosa", calls(add()), calls(chatty))
+
+    assert answer.text.startswith("A crisp dosa.\n\n1 Mysore Masala Dosa")
+    assert answer.text.count("?") == 1
 
 
 async def test_a_cart_change_after_the_preview_cancels_the_yes(diner: Diner) -> None:

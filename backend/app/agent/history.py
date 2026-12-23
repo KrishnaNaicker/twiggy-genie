@@ -57,12 +57,15 @@ def last_question(messages: list[Message]) -> str | None:
     return str(asked[0]) if asked else None
 
 
-def last_words(messages: list[Message]) -> str:
-    """Return what Genie said last, which is what a bare "yes" answers."""
+def last_words(messages: list[Message]) -> str | None:
+    """Return what Genie said last, which is what a bare "yes" answers.
+
+    None means that its last reply broke off, so nobody knows what the user was reading.
+    """
     if question := last_question(messages):
         return question
     if not messages or messages[-1]["role"] != "assistant":
-        return ""
+        return None
     return text_of(messages[-1]["content"])
 
 

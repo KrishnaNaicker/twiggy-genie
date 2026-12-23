@@ -35,7 +35,12 @@ from app.domain.chat_limits import (
     find_limits,
     numbers_in,
 )
-from app.domain.consent import asks_to_cancel, is_clear_yes
+from app.domain.consent import (
+    asks_something,
+    asks_to_cancel,
+    is_clear_yes,
+    without_questions,
+)
 
 if TYPE_CHECKING:
     from app.agent.genie import Genie
@@ -135,11 +140,14 @@ class Turn:
         chat, self.message = self.chat, message
         self.already_asked = history.last_question(chat.messages) is not None
         asked = history.last_words(chat.messages)
-        if is_clear_yes(message) and asks_about_a_limit(asked):
+        if asked is not None and is_clear_yes(message) and asks_about_a_limit(asked):
             self.agreed_numbers = numbers_in(asked)
         offer, chat.offer = chat.offer, None
         if chat.order is not None and chat.order.accepts(message):
             chat.messages.append(history.user_message(message))
+            if not chat.order.just_asked and (asked is None or asks_something(asked)):
+                # "Yes, place it" may answer that question, and not mean the old ticket at all.
+                return await self.preview_again("Just to be sure, this is the ticket as it stands.")
             needs = [need.id for need in chat.order.preview.needs]
             return await self.confirm(accepted=needs if chat.order.asked_needs else ())
         if chat.order is not None:
@@ -299,7 +307,9 @@ class Turn:
         messages = [
             call["input"].get("message") for call in calls if call["name"] == "preview_order"
         ]
-        said = [text for text in messages if isinstance(text, str) and text.strip()]
+        # A second question here would make it unclear what a yes is for.
+        plain = [without_questions(text) for text in messages if isinstance(text, str)]
+        said = [text for text in plain if text]
         shown = [text for text in said[-1:] if confirmation.may_say(order, text)]
         text = "\n\n".join([*shown, confirmation.ask_to_place(order)])
         return self.conclude(text, "awaiting_yes")

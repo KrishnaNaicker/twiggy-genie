@@ -1,6 +1,12 @@
 import pytest
 
-from app.domain.consent import asks_to_cancel, is_clear_yes, is_order_command
+from app.domain.consent import (
+    asks_something,
+    asks_to_cancel,
+    is_clear_yes,
+    is_order_command,
+    without_questions,
+)
 
 
 @pytest.mark.parametrize(
@@ -118,3 +124,30 @@ def test_asking_to_cancel(message: str) -> None:
 )
 def test_not_asking_to_cancel(message: str) -> None:
     assert not asks_to_cancel(message)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Shall I get paneer tikka instead?",
+        "I can swap it for paneer tikka if you\N{RIGHT SINGLE QUOTATION MARK}d like.",
+        "There's a lassi too. Let me know.",
+        "Paneer tikka chahiye to batao",
+        "Main paneer tikka kar doon",
+    ],
+)
+def test_questions_and_offers_are_open(text: str) -> None:
+    assert asks_something(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["Spice 4 of 5.", "It takes about 25 minutes.", "Bahut teekha hai."]
+)
+def test_plain_answers_are_not_open(text: str) -> None:
+    assert not asks_something(text)
+
+
+def test_only_the_questions_are_dropped() -> None:
+    text = "No biryani here, so I picked fried rice. Want raita too? It's quite spicy."
+
+    assert without_questions(text) == "No biryani here, so I picked fried rice. It's quite spicy."
