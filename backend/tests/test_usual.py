@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from app.agent.shop import Shop, ShopUnavailable
 from app.db.models import Dish, Restaurant
 from tests.genie_chat import (
     DOSA,
@@ -225,3 +226,50 @@ async def test_the_usual_in_hinglish(diner: Diner) -> None:
     await diner.say("mujhe kya lena chahiye", says("Kuch bhi."))
 
     assert (await press_usual(diner)).text.startswith("Yeh raha aapka usual,")
+
+
+async def drop_after_the_first_dish(diner: Diner, monkeypatch: pytest.MonkeyPatch) -> Answer:
+    """Press the button, and lose the connection to the shop after one dish."""
+    real = Shop.call
+    added: list[str] = []
+
+    async def call(self: Shop, tool: str, /, **arguments: Any) -> dict[str, Any]:
+        if tool == "add_to_cart":
+            if added:
+                raise ShopUnavailable("add_to_cart")
+            added.append(arguments["dish_id"])
+        return await real(self, tool, **arguments)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Shop, "call", call)
+        return await press_usual(diner)
+
+
+async def test_pressing_the_usual_again_finishes_it(
+    diner: Diner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dishes = [add(DOSA, 2), add(IDLI)]
+    await order(diner, *dishes)
+    await order(diner, *dishes)
+    await diner.new_chat()
+    cut_off = await drop_after_the_first_dish(diner, monkeypatch)
+    assert cut_off.ending == "SHOP_UNAVAILABLE"
+    assert await diner.cart_total() == 686
+
+    again = await press_usual(diner)
+
+    assert again.ending == "awaiting_yes"
+    lines = again.one("preview")["cart"]["lines"]
+    assert [(line["dish_id"], line["quantity"]) for line in lines] == [(DOSA, 2), (IDLI, 1)]
+
+
+async def test_a_cart_with_anything_else_in_it_is_still_left_alone(diner: Diner) -> None:
+    await order(diner, add(DOSA), add(IDLI))
+    await order(diner, add(DOSA), add(IDLI))
+    await diner.new_chat()
+    for dish in (DOSA, LEMON_RICE):
+        await diner.http.post("/api/cart/items", json={"dish_id": dish})
+    before = await diner.cart_total()
+
+    assert (await press_usual(diner)).ending == "answered"
+    assert await diner.cart_total() == before

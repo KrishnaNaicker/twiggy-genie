@@ -218,25 +218,30 @@ class Turn:
         chat = self.chat
         chat.offer = None
         chat.messages.append(history.user_message(history.USUAL_ASKED))
-        if (await self.shop.view_cart())["lines"]:
-            return self.conclude(self.words("usual_cart_in_use"), "answered")
         usual = await self.find_usual()
+        cart = await self.shop.view_cart()
+        inside = {line["dish_id"]: line["quantity"] for line in cart["lines"]}
+        wanted = {line.dish_id: line.quantity for line in usual.lines} if usual else {}
+        # A part of the usual is what an attempt that broke off left behind, so this finishes it.
+        if any(quantity > wanted.get(dish_id, 0) for dish_id, quantity in inside.items()):
+            return self.conclude(self.words("usual_cart_in_use"), "answered")
         if usual is None:
             return self.conclude(self.words("usual_gone"), "answered")
         # Half of it would be worse than nothing, so leaving the page doesn't stop this.
         self.can_be_stopped = False
-        for position, line in enumerate(usual.lines):
-            wanted = {
-                "dish_id": line.dish_id,
-                "restaurant_id": usual.restaurant_id,
-                "quantity": line.quantity,
-            }
-            added = await self.use_tool(f"app_{uuid4().hex}", "add_to_cart", wanted)
-            if added.get("is_error"):
-                for earlier in usual.lines[:position]:
-                    nothing = {"dish_id": earlier.dish_id, "quantity": 0}
-                    await self.use_tool(f"app_{uuid4().hex}", "update_cart_item", nothing)
+        missing = {dish_id: wanted[dish_id] - inside.get(dish_id, 0) for dish_id in wanted}
+        added: list[str] = []
+        for dish_id, quantity in missing.items():
+            if quantity == 0:
+                continue
+            dish = {"dish_id": dish_id, "restaurant_id": usual.restaurant_id, "quantity": quantity}
+            result = await self.use_tool(f"app_{uuid4().hex}", "add_to_cart", dish)
+            if result.get("is_error"):
+                for earlier in added:
+                    before = {"dish_id": earlier, "quantity": inside.get(earlier, 0)}
+                    await self.use_tool(f"app_{uuid4().hex}", "update_cart_item", before)
                 return self.conclude(self.words("usual_gone"), "answered")
+            added.append(dish_id)
         return await self.preview_again("usual")
 
     async def find_usual(self) -> UsualOrder | None:
