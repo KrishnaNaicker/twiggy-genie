@@ -99,10 +99,18 @@ DIET = re.compile(
     r"(?P<diet>eggetarian|veg|vegetarian|shakahari|jain)\b"
     r"|\b(?P<only>eggetarian|veg|vegetarian|jain)\s+only\b"
 )
+# "Hum log jain hain", "mera parivar veg hai", "shakahari khana chahiye".
+HINGLISH_DIET = re.compile(
+    r"\b(?:(?:hum|main) (?:log|sab|toh?)|(?:mera|meri|hamara|hamari) (?:parivar|family))"
+    r" (?:pure |shuddh )?(?P<diet>eggetarian|veg|vegetarian|shakahari|jain) (?:hai|hain|hoon)\b"
+    r"|(?<!\bnon )\b(?P<only>eggetarian|veg|vegetarian|shakahari|jain) (?:khana|food)"
+    r" (?:chahiye|do|dena|dikhao|khila|khilao|lao|mangwa)\b"
+)
 # "Main meat nahi khata", but not "yahan meat nahi hai".
 NO_MEAT = re.compile(
-    r"\b(?:non ?veg|meat|maans|gosht) (?:bilkul )?(?:nahi|nahin|nhi|mat)"
-    r"(?: (?:kha|chahiye|hoon|hun|hu|dal|daal)\w*|\s*(?:$|[.,!]))"
+    r"\b(?:non ?veg|meat|maans|gosht)"
+    r"(?: (?:fish|machli|chicken|mutton|khana|kuch|main|bhi|bilkul|kha|khat[aei])){0,3}"
+    r" (?:nahi|nahin|nhi|mat)(?: (?:kha|chahiye|sakt|hoon|hun|hu|dal|daal)\w*|\s*(?:$|[.,!]))"
 )
 # "Not veg only" denies it, but "not spicy veg only" doesn't.
 DENIED_BEFORE = re.compile(
@@ -166,16 +174,31 @@ NO_AS_AN_ANSWER = re.compile(r"\b(?:no|nope)\s*[,.!;]")
 # "Bina doodh aur anda", "doodh ya anda nahi". "Sirf anda nahi" means "not only egg".
 HINGLISH_LIST = r"(\w+(?: (?:aur|ya|and|or) \w+)*)"
 # "Peanut wala kuch nahi", "doodh mujhe bilkul nahi chahiye".
-BEFORE_NAHI = (
-    r"(?: (?:wal[aei]|cheese|cheez|kuch|koi|mujhe|humein|hume|main|bhi|bilkul|ekdum)){0,3}"
+FILLERS = (
+    r"(?:wal[aei]|cheese|cheez|kuch|koi|mujhe|humein|hume|main|bhi|bilkul|ekdum|kha|khat[aei])"
 )
+BEFORE_NAHI = rf"(?: {FILLERS}){{0,3}}"
 HINGLISH_AVOIDED = (
     re.compile(rf"(?<!\bke )\bbina {HINGLISH_LIST}"),
     re.compile(rf"\b{HINGLISH_LIST} ke bina\b"),
+    re.compile(rf"\b{HINGLISH_LIST} (?:ke (?:alawa|siwa) (?:kuch|sab)|chh?od ?(?:kar|ke))\b"),
+    re.compile(
+        rf"\bjis(?:me|mein) {HINGLISH_LIST} (?:ho|hai)\b[^.;!?]*\b(?:nahi|nahin|nhi|mat|na)\b"
+    ),
     re.compile(rf"(?<!\bsirf )(?<!\bbas )\b{HINGLISH_LIST}{BEFORE_NAHI} (?:nahi|nahin|nhi|mat)\b"),
     re.compile(rf"\b{HINGLISH_LIST} na (?:da+l|de|ho|le|rakh)\w*"),
     re.compile(rf"\b{HINGLISH_LIST} avoid (?:kar|kijiye)\w*"),
 )
+# Split words, of which the patterns above would only see the second half.
+HINGLISH_COMPOUNDS = (
+    (re.compile(r"\bm(?:oo|u)ng (?:ph|f)ali\b"), "moongphali"),
+    (re.compile(r"\b(?:dry ?fruits?|tree nuts?)\b"), "treenut"),
+    (re.compile(r"\bsea food\b"), "seafood"),
+    (re.compile(r"\bshell fish\b"), "shellfish"),
+)
+# "Doodh dahi ghee kuch nahi", a list without any "aur".
+SPOKEN_LIST = re.compile(rf"((?:\w+ )*\w+?){BEFORE_NAHI} (?:nahi|nahin|nhi|mat)\b")
+ENDS_IN_FILLERS = re.compile(rf"(?: {FILLERS})+$")
 HINGLISH_AND = re.compile(r" (?:aur|ya|and|or) ")
 # Whatever is named here is an allergy, so "paneer se allergy hai" does mean dairy.
 ALLERGIES = (
@@ -271,7 +294,7 @@ def find_diet(text: str) -> Diet | None:
     stated = "".join(
         clause for clause, asks in read_clauses(text.replace("-", " ")) if asks is None
     )
-    match = DIET.search(stated)
+    match = DIET.search(stated) or HINGLISH_DIET.search(stated)
     if match is None and NO_MEAT.search(stated):
         return "veg"
     if (
@@ -338,14 +361,17 @@ def find_allergens(text: str) -> list[str]:
     text = re.sub(r"[-_/]", " ", NO_AS_AN_ANSWER.sub(" ", text))
     clauses = [clause for clause, asks in read_clauses(text) if leaves_something_out(clause, asks)]
     text = " ".join("".join(clauses).split())
-    text = re.sub(r"\bm(?:oo|u)ng (?:ph|f)ali\b", "moongphali", text)
     avoided = find_avoided(text)
+    spoken = text
+    for split, joined in HINGLISH_COMPOUNDS:
+        spoken = split.sub(joined, spoken)
     in_hinglish = [
         thing
         for pattern in (*HINGLISH_AVOIDED, *HINGLISH_ALLERGIES)
-        for words in pattern.findall(text)
+        for words in pattern.findall(spoken)
         for thing in HINGLISH_AND.split(words)
     ]
+    in_hinglish += [word for words in SPOKEN_LIST.findall(spoken) for word in end_of_list(words)]
     avoided += in_hinglish
     allergies = [
         thing
@@ -357,6 +383,16 @@ def find_allergens(text: str) -> list[str]:
     found += [word for thing in allergies for word in leading_allergens(thing, allergy=True)]
     found += [UNTAGGED[thing] for thing in in_hinglish if thing in UNTAGGED]
     return list(dict.fromkeys(found))
+
+
+def end_of_list(words: str) -> list[str]:
+    """Take "doodh dahi ghee" from "mujhe doodh dahi ghee", but nothing from "sirf anda"."""
+    listed: list[str] = []
+    for word in reversed(ENDS_IN_FILLERS.sub("", words).split()):
+        if not lookup(word):
+            return [] if word in {"sirf", "bas"} else listed
+        listed.append(word)
+    return listed
 
 
 def named_allergens(messages: Iterable[str]) -> set[str]:
