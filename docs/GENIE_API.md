@@ -10,7 +10,7 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 |---|---|---|
 | `POST /api/auth/logout` | none | `204`. The token stops working. |
 | `POST /api/genie/conversations` | none | `201 {id}` |
-| `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy}` |
+| `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy, language}` |
 | `POST /api/genie/conversations/{id}/messages` | `{text, retry}` | stream |
 | `POST /api/genie/conversations/{id}/order` | `{confirmation_id, ticked: []}` | stream |
 | `POST /api/genie/conversations/{id}/ticket` | none | stream. Checks the cart and sends a new `preview`. It never orders. |
@@ -35,6 +35,7 @@ data: {"text":"Here's a crisp dosa."}
 
 | Event | Data |
 |---|---|
+| `language` | `{language}`: `en` or `hinglish`. The user switched, so word the page's own lines the same way. Comes first in a reply. |
 | `text` | `{text}`. Add it to the end of the current reply. |
 | `tool_call` | `{id, tool, label, arguments}`. `label` is ready to show. |
 | `tool_result` | `{id, ok, summary, code}`. Same `id` as its call. `code` is null when `ok` is true. |
@@ -88,6 +89,7 @@ Everything the website needs to draw a chat again after a reload.
   profile are the same.
 - `placed`: `{order, ticket}`, this chat's latest order and the `preview` it came from, or null.
 - `busy`: Genie is still replying. Ask again in a moment.
+- `language`: `en` or `hinglish`, as in the `language` event.
 
 ## Trying again
 

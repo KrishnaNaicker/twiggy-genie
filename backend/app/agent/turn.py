@@ -19,6 +19,7 @@ from app.agent.events import (
     DoneEvent,
     ErrorEvent,
     Event,
+    LanguageEvent,
     OrderEvent,
     PlacedTicket,
     Step,
@@ -50,6 +51,7 @@ from app.domain.consent import (
     without_budget,
     without_questions,
 )
+from app.domain.language import find_language
 
 if TYPE_CHECKING:
     from app.agent.genie import Genie
@@ -69,6 +71,10 @@ WHY_RESTING = {
     "key": "Anthropic refused the API key. Check ANTHROPIC_API_KEY",
     "outage": f"At least {LASTING_OUTAGE_CALLS} calls in a row failed. Check status.claude.com",
 }
+HOW_TO_REPLY_IN_HINGLISH = (
+    "Hinglish in Latin letters, also when the user writes Hindi script. Tool arguments stay in"
+    " English."
+)
 # With this few tool calls left, the model is told to come to an end.
 FEW_CALLS = 2
 
@@ -148,6 +154,7 @@ class Turn:
     async def answer(self, message: str, *, retry: bool = False) -> DoneEvent:
         """Reply to a message. retry means the user tries one again that was cut off."""
         chat, self.message = self.chat, message
+        self.follow_language(message)
         self.already_asked = history.last_question(chat.messages) is not None
         asked = history.last_words(chat.messages)
         if asked is not None and is_clear_yes(message) and asks_about_a_limit(asked):
@@ -534,6 +541,12 @@ class Turn:
         chat.limits = chat.limits.merge(find_limits(message))
         return note
 
+    def follow_language(self, message: str) -> None:
+        language = find_language(message, self.chat.language)
+        if language != self.chat.language:
+            self.chat.language = language
+            self.events.put_nowait(LanguageEvent(language=language))
+
     def find_unread(self, message: str) -> list[str]:
         """List Hindi words to ask about. One that was asked about before is a limit by now."""
         known = self.chat.limits.avoid
@@ -578,6 +591,9 @@ class Turn:
             "cart": shown if cart["lines"] else "empty",
             "ticket_waiting_for_a_yes": self.chat.order is not None,
         }
+        if self.chat.language == "hinglish":
+            # An English chat says nothing here, so what Claude gets sent for one stays the same.
+            state["reply_in"] = HOW_TO_REPLY_IN_HINGLISH
         return state | ({"note": note} if note else {})
 
     async def describe_cart(self, cart: dict[str, Any]) -> CartEvent:

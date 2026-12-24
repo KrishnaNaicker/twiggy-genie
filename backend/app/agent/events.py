@@ -6,6 +6,7 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel
 
 from app.domain.chat_limits import ChatLimits
+from app.domain.language import Language
 from app.services.views import CartLine, CartView, OrderStatus, PlacedOrder
 
 type NeedId = Literal["HIGH_VALUE", "OVER_BUDGET", "UNVERIFIED_ALLERGENS"]
@@ -18,6 +19,13 @@ class Event(BaseModel):
 class TextEvent(Event):
     name = "text"
     text: str
+
+
+class LanguageEvent(Event):
+    """The chat's language changed. It comes before anything else in the reply."""
+
+    name = "language"
+    language: Language
 
 
 class ToolCallEvent(Event):

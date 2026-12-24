@@ -7,11 +7,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.agent import history
-from app.agent.chats import find_chat, read_order, read_placed, read_steps
+from app.agent.chats import find_chat, read_language, read_order, read_placed, read_steps
 from app.agent.confirmation import PendingOrder
 from app.agent.events import OrderEvent, PlacedTicket, PreviewEvent, Ticket
 from app.db.models import Confirmation, Order, Restaurant
 from app.domain.chat_limits import ChatLimits
+from app.domain.language import Language
 from app.services.cart import CartRow, describe_cart, load_items
 from app.services.context import Context
 from app.services.profile import describe_profile
@@ -28,6 +29,7 @@ class SavedChat(BaseModel):
     placed: PlacedTicket | None
     # Genie is still replying, so ask again in a moment.
     busy: bool
+    language: Language
 
 
 async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
@@ -44,6 +46,7 @@ async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
         preview=pending.preview if pending and usable else None,
         placed=await find_late_order(ctx, pending, confirmation) or read_placed(chat.pending),
         busy=chat.busy_until is not None and chat.busy_until > ctx.now,
+        language=read_language(chat.pending),
     )
 
 

@@ -16,6 +16,7 @@ from app.agent.redo import Attempt
 from app.db.models import Conversation
 from app.domain.chat_limits import ChatLimits
 from app.domain.errors import RuleError
+from app.domain.language import Language
 from app.services.context import Clock
 
 
@@ -40,6 +41,7 @@ class Chat:
     attempt: Attempt | None = None
     # Hindi words that may be allergens, and that the user was just asked to say in English.
     unread: list[str] = field(default_factory=list)
+    language: Language = "en"
 
 
 class Chats:
@@ -132,6 +134,7 @@ def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
         steps=read_steps(pending),
         attempt=Attempt.model_validate(pending["attempt"]) if pending.get("attempt") else None,
         unread=list(pending.get("unread", [])),
+        language=read_language(pending),
     )
 
 
@@ -141,6 +144,10 @@ def read_order(pending: Mapping[str, Any]) -> PendingOrder | None:
 
 def read_placed(pending: Mapping[str, Any]) -> PlacedTicket | None:
     return PlacedTicket.model_validate(pending["placed"]) if pending.get("placed") else None
+
+
+def read_language(pending: Mapping[str, Any]) -> Language:
+    return "hinglish" if pending.get("language") == "hinglish" else "en"
 
 
 def read_steps(pending: Mapping[str, Any]) -> list[Step]:
@@ -155,4 +162,5 @@ def describe_pending(chat: Chat) -> dict[str, Any]:
         "attempt": chat.attempt.model_dump(mode="json") if chat.attempt else None,
         "steps": [step.model_dump(mode="json") for step in chat.steps],
         "unread": chat.unread,
+        "language": chat.language,
     }
