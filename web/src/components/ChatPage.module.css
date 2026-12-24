@@ -6,6 +6,9 @@
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  /* A hidden overflow can still be scrolled by script or focus, which would push the chat out of
+     sight. A clipped one can't. */
+  overflow: clip;
 }
 
 .chat {

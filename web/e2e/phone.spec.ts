@@ -193,3 +193,20 @@ test("turning the phone sideways never locks the chat", async ({ page }) => {
   await expect(box(page)).toBeVisible();
   await box(page).fill("still works");
 });
+
+test("New chat pressed while the sheet is still closing doesn't scroll the page away", async ({
+  page,
+}) => {
+  await getTicket(page);
+  await show(page).click();
+  await orderButton(page).click();
+  await expect(ticket(page).getByText(/^Order ORD-/)).toBeVisible();
+
+  // No pause in between. The sheet takes 0.28 s to get out of the way of the button.
+  await hide(page).click();
+  await page.getByRole("button", { name: "New chat" }).click();
+
+  await expect(talk(page)).toContainText("What are you hungry for?");
+  await expect(page.getByRole("banner")).toBeInViewport({ ratio: 1 });
+  await expect(box(page)).toBeInViewport({ ratio: 1 });
+});
