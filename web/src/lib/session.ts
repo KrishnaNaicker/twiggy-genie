@@ -10,6 +10,7 @@ export type Session = { token: string; demo: boolean };
 const TOKEN = "genie.token";
 const DEMO_TOKEN = "genie.demo";
 const CHAT = "genie.chat";
+const MIC = "genie.mic";
 
 // Used when the browser refuses to store anything, so the site still works in this tab.
 const memory = new Map<string, string>();
@@ -67,6 +68,11 @@ export const readDemoToken = () => read(DEMO_TOKEN);
 export const forgetDemoToken = () => write(DEMO_TOKEN, null);
 export const readChatId = () => read(CHAT);
 export const keepChatId = (id: string | null) => write(CHAT, id);
+
+/** A browser listens for one language at a time. */
+export type MicLanguage = "en-IN" | "hi-IN";
+export const readMicLanguage = (): MicLanguage => (read(MIC) === "hi-IN" ? "hi-IN" : "en-IN");
+export const keepMicLanguage = (language: MicLanguage) => write(MIC, language);
 
 function announce(): void {
   listeners.forEach((listener) => listener());

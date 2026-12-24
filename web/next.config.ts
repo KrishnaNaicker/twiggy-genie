@@ -31,7 +31,8 @@ const config: NextConfig = {
         { key: "Content-Security-Policy", value: policy },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
+        // Only this site itself may ask for the microphone, for speaking an order.
+        { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
       ],
     },
   ],

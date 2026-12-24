@@ -32,14 +32,18 @@
 }
 
 .write form button {
+  flex: none;
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  margin-right: -12px;
   border: 0;
   background: none;
   color: var(--leaf);
+}
+
+.write form button[type="submit"] {
+  margin-right: -12px;
 }
 
 .write form button[aria-disabled="true"] {
@@ -47,13 +51,50 @@
   cursor: default;
 }
 
+/* The microphone while it listens. A filled button, so that it is not only a colour. */
+.write form .listening {
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--rice);
+}
+
 .below {
   display: flex;
-  height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.note {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+
+.languages {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.languages button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  color: var(--quiet);
+}
+
+.languages button[aria-pressed="true"] {
+  /* Close to the word, though the button is tall enough for a finger. */
+  background: linear-gradient(var(--turmeric), var(--turmeric)) 0 calc(100% - 8px) / 100% 2px no-repeat;
+  color: var(--ink);
 }
 
 @media (max-width: 900px) {
   .below {
-    height: 44px;
+    min-height: 44px;
   }
 }
