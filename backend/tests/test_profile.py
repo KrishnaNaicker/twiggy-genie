@@ -41,6 +41,37 @@ async def test_one_field_changes_and_the_rest_stay(
     assert await read_profile(client, headers) == before | {field: stored}
 
 
+async def test_hindi_allergens_are_read_or_refused(client: AsyncClient) -> None:
+    headers = await new_shopper(client, allergens=["egg"])
+
+    saved = await change(client, headers, allergens=["मूंगफली", "तिल", "दूध"])
+    assert saved.json()["allergens"] == ["dairy", "peanut", "sesame"]
+
+    refused = await change(client, headers, allergens=["peanut", "सिंघाड़ा"])
+    assert refused.status_code == 422
+    assert refused.json()["details"] == {
+        "allergens.1": "I can't read सिंघाड़ा. Please write it in English."
+    }
+    assert (await read_profile(client, headers))["allergens"] == ["dairy", "peanut", "sesame"]
+
+
+async def test_signing_up_reads_hindi_allergens_too(client: AsyncClient) -> None:
+    account = {
+        "email": "hindi@example.com",
+        "password": "correct horse",
+        "name": "Asha",
+        "address": NEW_ADDRESS,
+        "diet": "veg",
+        "city": "Delhi",
+    }
+    refused = await client.post("/api/auth/signup", json=account | {"allergens": ["सिंघाड़ा"]})
+    assert refused.status_code == 422
+
+    made = await client.post("/api/auth/signup", json=account | {"allergens": ["मूंगफली"]})
+    headers = {"Authorization": f"Bearer {made.json()['token']}"}
+    assert (await read_profile(client, headers))["allergens"] == ["peanut"]
+
+
 async def test_a_new_allergen_applies_to_the_next_dish(client: AsyncClient) -> None:
     headers = await new_shopper(client)
     bhel_puri = dish_id("Bhel Puri")
