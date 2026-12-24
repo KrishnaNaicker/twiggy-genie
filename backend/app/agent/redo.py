@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from app.domain.chat_limits import numbers_in
+from app.domain.hindi import to_latin
 
 NUMBER_WORDS = {
     **{"one": 1, "two": 2, "three": 3, "four": 4, "five": 5},
@@ -92,5 +93,5 @@ class Redo:
 
 
 def numbers_said(message: str) -> set[int]:
-    words = re.findall(r"[a-z]+", message.lower())
+    words = re.findall(r"[a-z]+", to_latin(message).lower())
     return numbers_in(message) | {NUMBER_WORDS[word] for word in words if word in NUMBER_WORDS}

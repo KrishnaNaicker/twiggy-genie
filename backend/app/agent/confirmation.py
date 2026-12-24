@@ -213,6 +213,14 @@ def ask_about_needs(order: PendingOrder, needs: Collection[Need]) -> str:
     return f"{' '.join(parts)} Place it for {total} anyway?"
 
 
+def ask_for_english(words: Collection[str]) -> str:
+    quoted = join_words([f"“{word}”" for word in words], "and")
+    return (
+        f"I couldn't read {quoted}, and I don't want to miss an allergy or your diet. What is it"
+        " in English?"
+    )
+
+
 def ask_how_to_go_on(cart: dict[str, Any], misfits: Collection[str]) -> str:
     """Pick a question from what is in the cart, for when the model had nothing to say."""
     if misfits:

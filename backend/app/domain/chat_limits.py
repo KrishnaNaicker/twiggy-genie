@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.domain.allergens import lookup, meaningful_words, normalise_allergens, word_forms
 from app.domain.guardrails import FoodRules
+from app.domain.hindi import has_hindi, to_latin, unknown_words
 from app.domain.negative_search import find_avoided
 
 type Diet = Literal["nonveg", "eggetarian", "veg", "jain"]
@@ -36,7 +37,7 @@ class ChatLimits(BaseModel):
     def tighten(self, *, diet: Diet | None = None, avoid: Iterable[str] = ()) -> "ChatLimits":
         """Add food rules. A looser diet, or a shorter list, changes nothing."""
         diets = [known for known in (self.diet, diet) if known is not None]
-        known, custom = normalise_allergens([*self.avoid, *avoid])
+        known, custom = normalise_allergens([*self.avoid, *map(to_latin, avoid)])
         return self.model_copy(
             update={
                 "diet": max(diets, key=DIETS.index) if diets else None,
@@ -93,9 +94,15 @@ HOURS = (
     (re.compile(rf"\b(?:in|{AT_MOST}) (?:an|one|1) (?:hour|hr)\b"), 60),
 )
 DIET = re.compile(
-    r"\b(?:i'?m|i am|we'?re|we are|main|hum|pure|strictly)\s+(?:a\s+|pure\s+|strictly\s+)*"
-    r"(?P<diet>eggetarian|veg|vegetarian|jain)\b"
+    r"\b(?:i'?m|i am|we'?re|we are|main|hum|pure|shuddh|sirf|strictly)"
+    r"\s+(?:a\s+|pure\s+|shuddh\s+|strictly\s+)*"
+    r"(?P<diet>eggetarian|veg|vegetarian|shakahari|jain)\b"
     r"|\b(?P<only>eggetarian|veg|vegetarian|jain)\s+only\b"
+)
+# "Main meat nahi khata", but not "yahan meat nahi hai".
+NO_MEAT = re.compile(
+    r"\b(?:non ?veg|meat|maans|gosht) (?:bilkul )?(?:nahi|nahin|nhi|mat)"
+    r"(?: (?:kha|chahiye|hoon|hun|hu|dal|daal)\w*|\s*(?:$|[.,!]))"
 )
 # "Not veg only" denies it, but "not spicy veg only" doesn't.
 DENIED_BEFORE = re.compile(
@@ -128,6 +135,12 @@ ABOUT_ONE_DISH = re.compile(
 )
 EATS_EGG = re.compile(r"\beggs?\b[^.,;]*\b(?:ok|okay|fine|allowed)\b|\beat eggs?\b")
 
+# No menu tags these, so they are matched by the dish's name, and the ticket says "Not confirmed".
+# English and Claude's own notes go through save_limits. This is for "til nahi" and "fish nahi".
+UNTAGGED = {
+    **{"fish": "fish", "machli": "fish", "machhli": "fish", "sesame": "sesame"},
+    **{"coconut": "coconut", "nariyal": "coconut", "mustard": "mustard"},
+}
 # Words for the allergen itself. "No paneer" is about a dish, and mustn't rule out all dairy.
 ALLERGEN_WORDS = {
     *("dairy", "milk", "lactose", "gluten", "wheat", "soy", "soya", "egg", "shellfish"),
@@ -152,16 +165,26 @@ MY_ALLERGY = re.compile(r"\b(?:i|i'?m|my|we|our|mujhe|mere|meri|mera|hume|humein
 NO_AS_AN_ANSWER = re.compile(r"\b(?:no|nope)\s*[,.!;]")
 # "Bina doodh aur anda", "doodh ya anda nahi". "Sirf anda nahi" means "not only egg".
 HINGLISH_LIST = r"(\w+(?: (?:aur|ya|and|or) \w+)*)"
+# "Peanut wala kuch nahi", "doodh mujhe bilkul nahi chahiye".
+BEFORE_NAHI = (
+    r"(?: (?:wal[aei]|cheese|cheez|kuch|koi|mujhe|humein|hume|main|bhi|bilkul|ekdum)){0,3}"
+)
 HINGLISH_AVOIDED = (
-    re.compile(rf"\bbina {HINGLISH_LIST}"),
-    re.compile(rf"(?<!\bsirf )(?<!\bbas )\b{HINGLISH_LIST} (?:nahi|nahin|nhi|mat)\b"),
+    re.compile(rf"(?<!\bke )\bbina {HINGLISH_LIST}"),
+    re.compile(rf"\b{HINGLISH_LIST} ke bina\b"),
+    re.compile(rf"(?<!\bsirf )(?<!\bbas )\b{HINGLISH_LIST}{BEFORE_NAHI} (?:nahi|nahin|nhi|mat)\b"),
+    re.compile(rf"\b{HINGLISH_LIST} na (?:da+l|de|ho|le|rakh)\w*"),
+    re.compile(rf"\b{HINGLISH_LIST} avoid (?:kar|kijiye)\w*"),
 )
 HINGLISH_AND = re.compile(r" (?:aur|ya|and|or) ")
 # Whatever is named here is an allergy, so "paneer se allergy hai" does mean dairy.
 ALLERGIES = (
     re.compile(rf"\b{HINGLISH_LIST} (?:se |ki |ka )?allerg(?:y|ies|ic)\b"),
-    re.compile(rf"\ballerg(?:y|ic) hai {HINGLISH_LIST} (?:se|ki)\b"),
     re.compile(r"\ballerg(?:y|ies|ic) to ([^.;!?]+)"),
+)
+HINGLISH_ALLERGIES = (
+    re.compile(rf"\b{HINGLISH_LIST} (?:se|ki|ka) (?:\w+ ){{0,3}}?(?:allerg(?:y|ies|ic)|parhez)\b"),
+    re.compile(rf"\ballerg(?:y|ic) hai {HINGLISH_LIST} (?:se|ki)\b"),
 )
 ALLERGY_LIST = re.compile(r",|&| (?:aur|ya|and|or) ")
 
@@ -190,7 +213,7 @@ ORDER_WORDS = {
 
 def find_limits(message: str) -> ChatLimits:
     """Read the limits written in common ways, in case the model doesn't pass them on."""
-    text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    text = to_latin(message).lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
     max_total, max_dish_price = find_prices(text)
     return ChatLimits(
         diet=find_diet(text),
@@ -249,6 +272,8 @@ def find_diet(text: str) -> Diet | None:
         clause for clause, asks in read_clauses(text.replace("-", " ")) if asks is None
     )
     match = DIET.search(stated)
+    if match is None and NO_MEAT.search(stated):
+        return "veg"
     if (
         match is None
         or DENIED_BEFORE.search(stated[: match.start()])
@@ -276,22 +301,61 @@ def read_clauses(text: str) -> list[tuple[str, str | None]]:
     return clauses
 
 
+# With one of these in a sentence, a Hindi word that we can't read may name an allergen or a diet.
+MAY_BE_A_LIMIT = re.compile(
+    r"\b(?:nahi|nahin|nhi|na|mat|no|not|bina|without|avoid|allerg\w*|parhez|khujli|problem|dikkat"
+    r"|takleef|bimar|sujan|diet|sirf|pure)\b"
+    r"|\b(?:main|hum)\b.*\b(?:hoon|hain)\b"
+)
+LEADS_TO_AN_ANSWER = re.compile(
+    r"^(?:(?:it|that)(?:'?s| is)|its|i mean|means|matlab|yeh|isko|a|an|the)\s+"
+)
+
+
+def find_unread_limits(message: str) -> list[str]:
+    """List the Hindi words that may name an allergen or a diet, but that we can't read."""
+    if not has_hindi(message):
+        return []
+    sentences = SENTENCE.findall(to_latin(message).lower())
+    unread = [
+        word
+        for sentence in sentences
+        if MAY_BE_A_LIMIT.search(sentence)
+        for word in unknown_words(sentence)
+    ]
+    return list(dict.fromkeys(unread))
+
+
+def read_english_word(answer: str) -> ChatLimits:
+    """Read the answer to "what is it in English?", such as "peanuts" or "it's vegetarian"."""
+    text = to_latin(answer).lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    text = LEADS_TO_AN_ANSWER.sub("", text.strip())
+    said = [UNTAGGED[text]] if text in UNTAGGED else leading_allergens(text, allergy=True)
+    return find_limits(answer).tighten(diet=find_diet(f"i am {text}"), avoid=said)
+
+
 def find_allergens(text: str) -> list[str]:
     text = re.sub(r"[-_/]", " ", NO_AS_AN_ANSWER.sub(" ", text))
     clauses = [clause for clause, asks in read_clauses(text) if leaves_something_out(clause, asks)]
     text = " ".join("".join(clauses).split())
+    text = re.sub(r"\bm(?:oo|u)ng (?:ph|f)ali\b", "moongphali", text)
     avoided = find_avoided(text)
-    for pattern in HINGLISH_AVOIDED:
-        for words in pattern.findall(text):
-            avoided += HINGLISH_AND.split(words)
+    in_hinglish = [
+        thing
+        for pattern in (*HINGLISH_AVOIDED, *HINGLISH_ALLERGIES)
+        for words in pattern.findall(text)
+        for thing in HINGLISH_AND.split(words)
+    ]
+    avoided += in_hinglish
     allergies = [
         thing
-        for pattern in ALLERGIES
+        for pattern in (*ALLERGIES, *HINGLISH_ALLERGIES)
         for words in pattern.findall(text)
         for thing in ALLERGY_LIST.split(words)
     ]
     found = [word for thing in avoided for word in leading_allergens(thing)]
     found += [word for thing in allergies for word in leading_allergens(thing, allergy=True)]
+    found += [UNTAGGED[thing] for thing in in_hinglish if thing in UNTAGGED]
     return list(dict.fromkeys(found))
 
 
@@ -304,7 +368,7 @@ def named_allergens(messages: Iterable[str]) -> set[str]:
     named: set[str] = set()
     for message in messages:
         # "Eggless" and "dairyfree" name one too.
-        text = re.sub(r"(?:less|free)\b", " ", message.lower())
+        text = re.sub(r"(?:less|free)\b", " ", to_latin(message).lower())
         words = meaningful_words(text)
         named |= {word for word in words if ALLERGEN_WORDS & word_forms(word)}
     return {allergen for word in named for allergen in lookup(word)}
@@ -329,7 +393,9 @@ def allergens_to_point_out(dish_name: str, messages: Iterable[str]) -> set[str]:
 
 def is_plain_order(message: str, dish: re.Pattern[str]) -> bool:
     """Say whether a message asks for a dish and says nothing else at all."""
-    text = " ".join(message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split())
+    text = " ".join(
+        to_latin(message).lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split()
+    )
     rest, times = dish.subn(" ", text)
     word = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
     # An emoji can say it too, so only punctuation may be left over.
@@ -362,7 +428,7 @@ def leading_allergens(thing: str, *, allergy: bool = False) -> list[str]:
 
 def numbers_in(message: str) -> set[int]:
     """List every number in a message, also counting "2k" as 2000 and "an hour" as 60."""
-    text = message.lower()
+    text = to_latin(message).lower()
     found = {
         read_amount(number, thousands)
         for number, thousands in re.findall(r"(\d[\d,]*(?:\.\d+)?)(k\b)?", text)

@@ -38,6 +38,8 @@ class Chat:
     placed: PlacedTicket | None = None
     steps: list[Step] = field(default_factory=list)
     attempt: Attempt | None = None
+    # Hindi words that may be allergens, and that the user was just asked to say in English.
+    unread: list[str] = field(default_factory=list)
 
 
 class Chats:
@@ -129,6 +131,7 @@ def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
         placed=read_placed(pending),
         steps=read_steps(pending),
         attempt=Attempt.model_validate(pending["attempt"]) if pending.get("attempt") else None,
+        unread=list(pending.get("unread", [])),
     )
 
 
@@ -151,4 +154,5 @@ def describe_pending(chat: Chat) -> dict[str, Any]:
         "placed": chat.placed.model_dump(mode="json") if chat.placed else None,
         "attempt": chat.attempt.model_dump(mode="json") if chat.attempt else None,
         "steps": [step.model_dump(mode="json") for step in chat.steps],
+        "unread": chat.unread,
     }

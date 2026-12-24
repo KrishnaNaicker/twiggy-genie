@@ -70,6 +70,7 @@ FAILURES = {
     "ALLERGEN_CONFLICT": "Not safe for you, so it stays out",
     "DIET_CONFLICT": "Doesn't fit your diet, so it stays out",
     "CHAT_LIMIT": "Breaks what you asked for in this chat",
+    "NOT_IN_ENGLISH": "One word wasn't clear, so it has to be in English",
     "ALREADY_ADDED": "One like that was already added",
     "OVER_CHAT_LIMIT": "Over your limit, so nothing changed",
     "OVER_MAX_TOTAL": "Over your limit, so nothing changed",

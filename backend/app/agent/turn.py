@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 import traceback
 from collections.abc import Awaitable, Callable, Collection
@@ -26,7 +27,7 @@ from app.agent.events import (
     ToolCallEvent,
     ToolResultEvent,
 )
-from app.agent.limited_shop import LimitedShop, Offer, OverLimit
+from app.agent.limited_shop import LimitedShop, Offer, OverLimit, in_english
 from app.agent.model import ModelUnavailable, Reply, Usage, estimate_usage
 from app.agent.redo import Attempt, Redo, portions
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
@@ -37,7 +38,9 @@ from app.domain.chat_limits import (
     asks_about_a_limit,
     drops_the_limit,
     find_limits,
+    find_unread_limits,
     numbers_in,
+    read_english_word,
 )
 from app.domain.consent import (
     asks_something,
@@ -171,18 +174,26 @@ class Turn:
             return await self.confirm(accepted=needs if chat.order.asked_needs else ())
         if chat.order is not None:
             chat.order.reset()
-        note = self.update_limits(message, offer)
+        notes = [self.update_limits(message, offer), self.read_the_english_word(message)]
         cart = await self.shop.view_cart()
         if retry and chat.attempt is not None and chat.attempt.message == message:
             self.shop.redo = Redo(chat.attempt, cart)
-            note = " ".join(part for part in (note, self.shop.redo.note) if part) or None
+            notes.append(self.shop.redo.note)
         else:
             chat.attempt = Attempt(message=message, before=portions(cart))
         if self.shop.limits != chat.limits:
             self.shop.limits = chat.limits
             chat.order = None
             self.events.put_nowait(await self.describe_cart(cart))
+        note = " ".join(part for part in notes if part) or None
         chat.messages.append(history.user_message(message, self.describe_state(cart, note)))
+        chat.unread = [] if asks_to_cancel(message) else self.find_unread(message)
+        if chat.unread:
+            # Claude may understand the word, but only code can promise that it isn't skipped. A
+            # ticket from before knows nothing about it, so nobody may order that one.
+            chat.order = None
+            self.events.put_nowait(await self.describe_cart(cart))
+            return self.conclude(confirmation.ask_for_english(chat.unread), "question")
         await self.genie.chats.save(chat)
         return await self.talk()
 
@@ -473,6 +484,10 @@ class Turn:
     async def preview(self) -> tuple[dict[str, Any], Event]:
         chat = self.chat
         chat.order = None
+        if chat.unread:
+            # The user pressed a button instead of answering.
+            chat.limits = self.shop.limits = chat.limits.tighten(avoid=chat.unread)
+            chat.unread = []
         # Read before the preview, so a change in between shows up as a difference later.
         self.profile = await self.shop.shop.call("get_profile")
         preview = await self.shop.preview_order()
@@ -493,7 +508,7 @@ class Turn:
             problems = {".".join(map(str, issue["loc"])): issue["msg"] for issue in error.errors()}
             raise ToolFailure("INVALID_REQUEST", "Nothing was saved.", problems) from error
         chat = self.chat
-        limits = chat.limits.tighten(diet=said.diet, avoid=said.avoid)
+        limits = chat.limits.tighten(diet=said.diet, avoid=in_english(said.avoid))
         from_the_user = numbers_in(self.message) | self.agreed_numbers
         refused = []
         for name in NUMBER_LIMITS:
@@ -530,6 +545,31 @@ class Turn:
             )
         chat.limits = chat.limits.merge(find_limits(message))
         return note
+
+    def find_unread(self, message: str) -> list[str]:
+        """List Hindi words to ask about. One that was asked about before is a limit by now."""
+        known = self.chat.limits.avoid
+        return [word for word in find_unread_limits(message) if word not in known]
+
+    def read_the_english_word(self, message: str) -> str | None:
+        """Save what the user calls the Hindi word that Genie just asked about."""
+        chat = self.chat
+        words, chat.unread = chat.unread, []
+        if not words:
+            return None
+        said = read_english_word(message)
+        if said.avoid or said.diet:
+            chat.limits = chat.limits.merge(said)
+            return None
+        if re.search(r"[A-Za-z]{3}", message) and not is_clear_yes(message):
+            return (
+                f"The user was asked what {', '.join(words)} is in English, because they may not be"
+                " able to eat it. If their answer names a food or a diet, save it with save_limits"
+                " first. Then go on with what they wanted."
+            )
+        # Still not clear. As a limit, the word shows up on the ticket as "Not confirmed".
+        chat.limits = chat.limits.tighten(avoid=words)
+        return None
 
     # What the model and the website get told.
 

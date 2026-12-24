@@ -11,6 +11,7 @@ from app.agent.redo import Redo
 from app.agent.shop import ToolCaller, ToolFailure
 from app.domain.chat_limits import ChatLimits, NumberLimit
 from app.domain.guardrails import check_dish_for_user, whole_number
+from app.domain.hindi import has_hindi, to_latin
 from app.domain.money import rupees
 from app.services.availability import HIDDEN_BY_FILTERS
 
@@ -61,7 +62,7 @@ class LimitedShop:
     async def search_restaurants(self, **wanted: Any) -> dict[str, Any]:
         limits = self.limits
         narrowed = wanted | {
-            "avoid": [*as_words(wanted.get("avoid")), *limits.avoid],
+            "avoid": [*in_english(as_words(wanted.get("avoid"))), *limits.avoid],
             "max_price": lowest(wanted.get("max_price"), limits.max_dish_price, limits.max_total),
             "max_eta_minutes": lowest(wanted.get("max_eta_minutes"), limits.max_eta_minutes),
         }
@@ -278,6 +279,20 @@ def tidy_id(value: Any) -> str:
 def as_words(value: Any) -> list[str]:
     values = value if isinstance(value, list) else [value]
     return [word for word in values if isinstance(word, str)]
+
+
+def in_english(avoid: Iterable[str]) -> list[str]:
+    """Read what to avoid in Hindi script. Menus are in English, so an unknown word would match
+    no dish, and nobody would notice.
+    """
+    words = [to_latin(word) for word in avoid]
+    if unread := [word for word in words if has_hindi(word)]:
+        raise ToolFailure(
+            "NOT_IN_ENGLISH",
+            f"Nothing was done, because menus are in English. Send this again with"
+            f" {', '.join(unread)} in English. If you aren't sure what it is, ask the user.",
+        )
+    return words
 
 
 def lowest(*values: Any) -> int | None:
