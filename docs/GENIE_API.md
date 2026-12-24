@@ -81,7 +81,7 @@ data: {"text":"Here's a crisp dosa."}
 Everything the website needs to draw a chat again after a reload.
 
 - `messages[]`: `{role, text, by_button, steps}`. All of Genie's work for one message is one reply.
-  `by_button` marks the line a button press left in the chat.
+  `by_button` marks the line a button press left in the chat. That line is always in English.
 - `steps[]`: `{id, tool, label, ok, summary, code, at}`, the same words as `tool_call` and
   `tool_result`. Chats from before 23 Dec 2026 have none.
 - A user message with no reply after it, or a reply with an empty `text`, was cut off.
@@ -101,6 +101,21 @@ Everything the website needs to draw a chat again after a reload.
 When a reply was cut off or failed, send the same `text` with `retry: true`. What the unfinished try
 already did to the cart is then not done again. Leave `retry` out for a new message, even one with the
 same words: "add one more" really adds another.
+
+## Language
+
+The server decides from the user's own words whether a chat is in English or in Hinglish. Hindi
+script counts as Hinglish, and gets answers in Latin letters. "haan", "ok", numbers and dish names
+change nothing. Everything in `text`, `label`, `summary`, `stamps`, `needs`, `blocked_reasons`,
+`delivery_problem` and `message` is then in that language already. The page words its own lines the
+same way, see [words.ts](../web/src/lib/words.ts).
+
+When a message in Hindi script may name an allergen or a diet that the code can't read, Genie asks
+for the English word (`done: question`) and a `cart` event voids the ticket. Without an answer, the
+word goes on the next ticket as a stamp with `confirmed: false`.
+
+Voice needs nothing from the API. The browser turns speech into the text of an ordinary message, so
+a spoken yes goes through the same check as a typed one.
 
 ## Placing an order
 

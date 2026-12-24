@@ -240,3 +240,15 @@ Tested with the scripted model only.
   Delhi could say that it starts at ₹184, although none of it is Jain. The server doesn't know a
   diet that was only said in chat, so this hint is now dropped when there is one. "Nobody in the
   city sells it at any price" stays, since that is true for every diet.
+
+## 24 Dec 2026: the bonus features, not run with Claude yet
+
+Hinglish lines, Hindi script, voice, the usual and the examples by time of day were tested with the
+scripted model and a fake speech engine only. No paid run was made.
+
+- **English chats didn't change.** Six scripted English chats were recorded on `main` and on this
+  branch. What Claude is sent, and every event the website gets, is the same.
+- **Hinglish chats did change.** Claude is told to reply in Hinglish in Latin letters, and the lines
+  written by code are in Hinglish too. How well Claude does that is for the next paid run (h1).
+- **A hole this closed.** "मूंगफली नहीं" did nothing in our code before, and an allergen saved in
+  Hindi script matched no dish, so lemon rice with peanut could still be added.
