@@ -11,8 +11,9 @@ from pydantic import BaseModel, ConfigDict
 
 from app.domain.allergens import lookup, meaningful_words, normalise_allergens, word_forms
 from app.domain.guardrails import FoodRules
-from app.domain.hindi import has_hindi, to_latin, unknown_words
+from app.domain.hindi import has_hindi, to_latin
 from app.domain.negative_search import find_avoided
+from app.domain.refusals import Refused, find_refused
 
 type Diet = Literal["nonveg", "eggetarian", "veg", "jain"]
 type NumberLimit = Literal["max_total", "max_dish_price", "max_eta_minutes"]
@@ -240,7 +241,7 @@ def find_limits(message: str) -> ChatLimits:
     max_total, max_dish_price = find_prices(text)
     return ChatLimits(
         diet=find_diet(text),
-        avoid=find_allergens(text),
+        avoid=list(dict.fromkeys([*find_allergens(text), *read_hindi_refusals(message).allergies])),
         max_total=max_total,
         max_dish_price=max_dish_price,
         max_eta_minutes=find_minutes(text),
@@ -324,29 +325,32 @@ def read_clauses(text: str) -> list[tuple[str, str | None]]:
     return clauses
 
 
-# With one of these in a sentence, a Hindi word that we can't read may name an allergen or a diet.
-MAY_BE_A_LIMIT = re.compile(
-    r"\b(?:nahi|nahin|nhi|na|mat|no|not|bina|without|avoid|allerg\w*|parhez|khujli|problem|dikkat"
-    r"|takleef|bimar|sujan|diet|sirf|pure)\b"
-    r"|\b(?:main|hum)\b.*\b(?:hoon|hain)\b"
-)
 LEADS_TO_AN_ANSWER = re.compile(
     r"^(?:(?:it|that)(?:'?s| is)|its|i mean|means|matlab|yeh|isko|a|an|the)\s+"
 )
 
 
 def find_unread_limits(message: str) -> list[str]:
-    """List the Hindi words that may name an allergen or a diet, but that we can't read."""
-    if not has_hindi(message):
-        return []
-    sentences = SENTENCE.findall(to_latin(message).lower())
-    unread = [
-        word
-        for sentence in sentences
-        if MAY_BE_A_LIMIT.search(sentence)
-        for word in unknown_words(sentence)
-    ]
-    return list(dict.fromkeys(unread))
+    """List the Hindi words that name an allergen or a diet, but that we can't read."""
+    return read_hindi_refusals(message).unread
+
+
+def read_hindi_refusals(message: str) -> Refused:
+    """Read what a message in Hindi script refuses. Nothing is refused in "क्या इसमें शहद है?"."""
+    allergies: list[str] = []
+    unread: list[str] = []
+    if has_hindi(message):
+        for sentence in SENTENCE.findall(to_latin(message).lower()):
+            asks = STARTS_A_QUESTION.match(sentence) or ENDS_WITH_KYA.search(sentence)
+            if (asks or "?" in sentence) and not (
+                MY_ALLERGY.search(sentence)
+                or (ASKS_FOR_FOOD.search(sentence) and not ABOUT_ONE_DISH.search(sentence))
+            ):
+                continue
+            found = find_refused(sentence)
+            allergies += found.allergies
+            unread += found.unread
+    return Refused(list(dict.fromkeys(allergies)), list(dict.fromkeys(unread)))
 
 
 def read_english_word(answer: str) -> ChatLimits:
