@@ -241,7 +241,8 @@ function describeRequest(id: string, ask: Ask): { path: string; body?: unknown }
     case "message":
       return { path: `${chat}/messages`, body: { text: ask.text, retry: ask.retry ?? false } };
     case "ticket":
-      return { path: `${chat}/ticket` };
+    case "usual":
+      return { path: `${chat}/${ask.kind}` };
     case "order":
       return {
         path: `${chat}/order`,

@@ -264,7 +264,7 @@ test("the ticket can be ordered with the keyboard alone", async ({ page }) => {
   await expect(orderButton(page)).toBeVisible();
   await expect(box(page)).toBeFocused();
   const tick = page.getByRole("checkbox");
-  for (let tabs = 0; tabs < 5 && !(await tick.evaluate((el) => el === document.activeElement)); tabs++) {
+  for (let tabs = 0; tabs < 10 && !(await tick.evaluate((el) => el === document.activeElement)); tabs++) {
     await page.keyboard.press("Tab");
   }
   await page.keyboard.press("Space");

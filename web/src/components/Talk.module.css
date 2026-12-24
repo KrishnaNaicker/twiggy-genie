@@ -73,6 +73,15 @@
   gap: 12px;
 }
 
+.usual {
+  padding-bottom: 6px;
+}
+
+.usual p {
+  font: 400 14px/1.45 var(--mono);
+  color: var(--quiet);
+}
+
 @media (max-width: 900px) {
   .talk {
     padding-bottom: 20px;

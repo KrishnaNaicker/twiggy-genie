@@ -5,6 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { BUTTON_WORDS, findPlacing, type Chat, type Exchange } from "@/lib/chat";
 import { pickExamples } from "@/lib/examples";
 import { plainText, readMarkdown } from "@/lib/markdown";
+import { joinWords } from "@/lib/marks";
+import { rupees } from "@/lib/money";
 import type { OrderStatus, Profile } from "@/lib/types";
 import { useWords } from "@/lib/words";
 import buttons from "./Button.module.css";
@@ -21,11 +23,13 @@ type Props = {
   /** How this chat's latest order is doing. */
   orderStatus: OrderStatus | null;
   onSend: (text: string) => void;
+  onUsual: () => void;
   onRetry: () => void;
   onNewChat: () => void;
 };
 
-export function Talk({ chat, profile, orderStatus, onSend, onRetry, onNewChat }: Props) {
+export function Talk({ chat, profile, orderStatus, onSend, onUsual, onRetry, onNewChat }: Props) {
+  const words = useWords();
   const { exchanges, working } = chat;
   const last = exchanges.at(-1);
   const placing = findPlacing(chat);
@@ -80,6 +84,20 @@ export function Talk({ chat, profile, orderStatus, onSend, onRetry, onNewChat }:
             <ProfileLine profile={profile} />
             <p className={styles.ask}>What are you hungry for?</p>
             <ul>
+              {chat.usual && (
+                <li className={styles.usual}>
+                  <button type="button" className={buttons.plain} onClick={onUsual}>
+                    {words.usualFrom(chat.usual.restaurant_name)}
+                  </button>
+                  <p>
+                    {joinWords(
+                      chat.usual.lines.map((line) => `${line.quantity} ${line.name}`),
+                      words.and,
+                    )}
+                    , {rupees(chat.usual.total)}
+                  </p>
+                </li>
+              )}
               {(profile ? pickExamples(profile).buttons : []).map((example) => (
                 <li key={example}>
                   <button type="button" className={buttons.plain} onClick={() => onSend(example)}>
@@ -124,13 +142,17 @@ function ExchangeView(props: ExchangeProps) {
   const { asked, byButton, steps, reply, trouble } = exchange;
   const words = useWords();
   // The server keeps a pressed button in English, so that it is always the same words.
-  const pressed = asked === BUTTON_WORDS.order ? words.pressedOrder : words.askedForTicket;
+  const pressed = {
+    [BUTTON_WORDS.order]: words.pressedOrder,
+    [BUTTON_WORDS.ticket]: words.askedForTicket,
+    [BUTTON_WORDS.usual]: words.askedForUsual,
+  }[asked];
   const problem = trouble && (words.problems[trouble.code] ?? trouble.message);
   return (
     <div className={styles.exchange}>
       <p className={byButton ? styles.pressed : styles.ask}>
         <span className="sr">You: </span>
-        {byButton ? pressed : asked}
+        {(byButton && pressed) || asked}
       </p>
       {(steps.length > 0 || working) && (
         <Steps steps={steps} working={working} startsOpen={isLast} />

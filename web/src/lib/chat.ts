@@ -10,6 +10,7 @@ import type {
   SavedChat,
   SavedMessage,
   StreamEvent,
+  Usual,
 } from "./types";
 import { wordsFor } from "./words";
 
@@ -20,10 +21,11 @@ export type Step = {
   state: "running" | "ok" | "failed";
 };
 
-/** What the user can ask Genie for: a message, or one of the ticket's buttons. */
+/** What the user can ask Genie for: a message, or one of the buttons. */
 export type Ask =
   | { kind: "message"; text: string; retry?: boolean }
   | { kind: "ticket" }
+  | { kind: "usual" }
   | { kind: "order"; confirmationId: string; ticked: string[] };
 
 export type Trouble = { code: string; message: string; canRetry: boolean };
@@ -55,6 +57,8 @@ export type Chat = {
   justPlaced: boolean;
   /** The server decides it, from what the user writes. */
   language: Language;
+  /** Something to offer before the chat has started. */
+  usual: Usual | null;
 };
 
 export type Change =
@@ -80,6 +84,7 @@ const NO_CART: Cart = {
 export const BUTTON_WORDS = {
   ticket: "Asked for a fresh ticket.",
   order: "Pressed Place order on the ticket.",
+  usual: "Asked for the usual.",
 };
 
 export const NOT_ORDERED: Trouble = {
@@ -106,6 +111,7 @@ function finishCutOff(exchange: Exchange, saved: SavedChat): void {
  */
 export function askAgain(exchange: Exchange): Ask | null {
   if (!exchange.byButton) return { kind: "message", text: exchange.asked, retry: true };
+  if (exchange.asked === BUTTON_WORDS.usual) return { kind: "usual" };
   return exchange.asked === BUTTON_WORDS.ticket ? { kind: "ticket" } : null;
 }
 
@@ -125,6 +131,7 @@ export function openChat(saved: SavedChat): Chat {
     justChecked: false,
     justPlaced: false,
     language: saved.language,
+    usual: saved.usual,
   };
 }
 

@@ -116,6 +116,13 @@ export type SavedMessage = {
   steps: SavedStep[];
 };
 
+/** What the user ordered most from one place, at today's prices. */
+export type Usual = {
+  restaurant_name: string;
+  lines: { dish_id: string; name: string; quantity: number }[];
+  total: number;
+};
+
 export type SavedChat = {
   id: string;
   messages: SavedMessage[];
@@ -125,6 +132,7 @@ export type SavedChat = {
   placed: PlacedTicket | null;
   busy: boolean;
   language: Language;
+  usual: Usual | null;
 };
 
 export type DoneReason = "answered" | "question" | "awaiting_yes" | "ordered" | "delivery_finished";

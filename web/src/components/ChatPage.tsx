@@ -70,7 +70,7 @@ export function ChatPage() {
     write(words.swap(dish.name));
   }
 
-  /** Press one of the ticket's buttons. If it leads elsewhere, the reason is in the chat. */
+  /** Press a button that has a reply of its own. If it leads elsewhere, the reason is in the chat. */
   async function press(ask: Ask, wanted: "order" | "preview") {
     stopReading();
     if ((await send(ask)) !== wanted && covered) shut();
@@ -94,6 +94,7 @@ export function ChatPage() {
                   profile={profile}
                   orderStatus={tracking.status}
                   onSend={write}
+                  onUsual={() => press({ kind: "usual" }, "preview")}
                   onRetry={retry}
                   onNewChat={startNewChat}
                 />

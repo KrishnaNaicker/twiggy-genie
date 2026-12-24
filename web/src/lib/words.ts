@@ -98,6 +98,8 @@ const ENGLISH = {
   changeOrAsk: "Change a dish or ask a question",
   pressedOrder: "Pressed Place order on the ticket.",
   askedForTicket: "Asked for a fresh ticket.",
+  askedForUsual: "Asked for the usual.",
+  usualFrom: (place: string) => `Your usual from ${place}`,
   wasPlaced: (id: string) => `Your order was placed. Its id is ${id}.`,
   tooLateToCancel: "It’s too late to cancel. The kitchen has started cooking.",
   // Speaking.
@@ -196,6 +198,8 @@ const HINGLISH: Words = {
   changeOrAsk: "Dish badliye ya kuch poochhiye",
   pressedOrder: "Ticket par order button dabaya.",
   askedForTicket: "Naya ticket maanga.",
+  askedForUsual: "Apna usual maanga.",
+  usualFrom: (place) => `Aapka usual, ${place} se`,
   wasPlaced: (id) => `Aapka order ho gaya. Order id ${id} hai.`,
   tooLateToCancel: "Ab cancel nahi ho sakta. Khana banna shuru ho gaya hai.",
   speak: "Boliye",

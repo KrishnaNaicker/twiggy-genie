@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { hasMisfit, type Chat } from "@/lib/chat";
+import { BUTTON_WORDS, hasMisfit, type Chat } from "@/lib/chat";
 import { joinWords, limitMarks } from "@/lib/marks";
 import { rupees } from "@/lib/money";
 import { showTime } from "@/lib/progress";
@@ -324,7 +324,7 @@ function OrderForm({ chat, preview, onOrder }: OrderFormProps) {
   const open = preview.needs.length - ticked.length;
   const words = useWords();
   const [before, after] = words.goodUntil(open > 0);
-  const placing = chat.working && chat.exchanges.at(-1)?.byButton;
+  const placing = chat.working && chat.exchanges.at(-1)?.asked === BUTTON_WORDS.order;
 
   function tick(id: string, on: boolean) {
     setTicked(on ? [...ticked, id] : ticked.filter((other) => other !== id));
