@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { Step } from "@/lib/chat";
+import { useWords } from "@/lib/words";
 import styles from "./Steps.module.css";
 
 type Props = { steps: Step[]; working: boolean; startsOpen: boolean };
@@ -11,10 +12,11 @@ type Props = { steps: Step[]; working: boolean; startsOpen: boolean };
 export function Steps({ steps, working, startsOpen }: Props) {
   // Follows the chat until the user opens or closes it.
   const [chosen, setChosen] = useState<boolean | null>(null);
+  const words = useWords();
   const open = chosen ?? startsOpen;
-  const title = working ? "Working on it" : open ? countSteps(steps.length) : mostUseful(steps);
+  const title = working ? words.working : open ? words.steps(steps.length) : mostUseful(steps);
 
-  if (steps.length === 0) return <p className={styles.steps}>Thinking</p>;
+  if (steps.length === 0) return <p className={styles.steps}>{words.thinking}</p>;
   return (
     <details className={styles.steps} open={open}>
       <summary
@@ -60,5 +62,3 @@ function mostUseful(steps: Step[]): string {
   }
   return (done.at(-1) ?? steps.at(-1))?.text ?? "";
 }
-
-const countSteps = (count: number) => (count === 1 ? "1 kitchen step" : `${count} kitchen steps`);

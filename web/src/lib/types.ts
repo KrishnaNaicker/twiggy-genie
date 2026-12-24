@@ -1,5 +1,7 @@
 // The shapes the API sends. docs/GENIE_API.md explains each one.
 
+export type Language = "en" | "hinglish";
+
 export type Diet = "veg" | "jain" | "eggetarian" | "nonveg";
 
 export type Profile = {
@@ -122,11 +124,13 @@ export type SavedChat = {
   preview: Preview | null;
   placed: PlacedTicket | null;
   busy: boolean;
+  language: Language;
 };
 
 export type DoneReason = "answered" | "question" | "awaiting_yes" | "ordered" | "delivery_finished";
 
 export type StreamEvent =
+  | { name: "language"; data: { language: Language } }
   | { name: "text"; data: { text: string } }
   | { name: "tool_call"; data: { id: string; tool: string; label: string } }
   | { name: "tool_result"; data: { id: string; ok: boolean; summary: string } }

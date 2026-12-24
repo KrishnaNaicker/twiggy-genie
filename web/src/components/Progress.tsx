@@ -1,10 +1,12 @@
-import { describeWait, isOver, showTime, STAGES } from "@/lib/progress";
+import { describeWait, isOver, showTime } from "@/lib/progress";
 import type { OrderStatus } from "@/lib/types";
+import { useWords } from "@/lib/words";
 import styles from "./Progress.module.css";
 
 /** How far an order has come, with the time of each stage. */
 export function Progress({ status }: { status: OrderStatus }) {
   const over = isOver(status.status);
+  const words = useWords();
   return (
     <div className={styles.progress} role="group" aria-label="Order progress">
       <ol>
@@ -16,13 +18,13 @@ export function Progress({ status }: { status: OrderStatus }) {
               className={`${isNow ? styles.now : ""} ${stage === "CANCELLED" ? styles.cancelled : ""}`}
               aria-current={isNow ? "step" : undefined}
             >
-              <span>{STAGES[stage]}</span>
+              <span>{words.stages[stage]}</span>
               <time dateTime={at}>{showTime(at)}</time>
             </li>
           );
         })}
       </ol>
-      {!over && <p>{describeWait(status)}</p>}
+      {!over && <p>{describeWait(status, words)}</p>}
     </div>
   );
 }

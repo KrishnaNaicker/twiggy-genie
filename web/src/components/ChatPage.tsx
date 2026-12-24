@@ -9,6 +9,7 @@ import { useChat } from "@/lib/useChat";
 import { useIsPhone } from "@/lib/useIsPhone";
 import { useLoad } from "@/lib/useLoad";
 import { useOrder } from "@/lib/useOrder";
+import { wordsFor, WordsContext } from "@/lib/words";
 import styles from "./ChatPage.module.css";
 import { Header } from "./Header";
 import { Notice } from "./Notice";
@@ -27,6 +28,9 @@ export function ChatPage() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const covered = phone && open;
+  const words = wordsFor(chat?.language);
+  // Tells screen readers and spell checkers what they are reading.
+  const lang = chat?.language === "hinglish" ? "hi-Latn" : undefined;
 
   function shut() {
     setOpen(false);
@@ -42,7 +46,7 @@ export function ChatPage() {
   /** The answer is in the chat, so the sheet gets out of its way. */
   function swap(dish: TicketLine) {
     if (covered) shut();
-    void send({ kind: "message", text: `Swap the ${dish.name} for something that fits my profile.` });
+    void send({ kind: "message", text: words.swap(dish.name) });
   }
 
   /** Press one of the ticket's buttons. If it leads elsewhere, the reason is in the chat. */
@@ -55,82 +59,85 @@ export function ChatPage() {
   }
 
   return (
-    <div className={styles.app}>
-      <div className={styles.chat}>
-        <Header />
-        <main className={styles.main} inert={covered}>
-          <h1 className="sr">Chat with Genie</h1>
-          {chat ? (
-            <>
-              <Talk
-                chat={chat}
-                profile={profile}
-                orderStatus={tracking.status}
-                onSend={(text) => send({ kind: "message", text })}
-                onRetry={retry}
-                onNewChat={startNewChat}
-              />
-              <Write
-                working={chat.working}
-                hint={
-                  chat.asking
-                    ? "Your answer"
-                    : chat.exchanges.length
-                      ? "Change a dish or ask a question"
-                      : profile
-                        ? pickExamples(profile).hint
-                        : "Tell Genie what you’d like"
-                }
-                onSend={(text) => send({ kind: "message", text })}
-                onNewChat={chat.exchanges.length ? startNewChat : undefined}
-              />
-            </>
-          ) : (
-            <div className={styles.opening}>
-              {failure ? (
-                <Notice onAction={() => reopen(false)}>{failure.message}</Notice>
-              ) : (
-                <Waiting>Opening your chat</Waiting>
-              )}
-            </div>
-          )}
-        </main>
-      </div>
-      <aside
-        className={`${styles.leaf} ${open ? "" : styles.shut}`}
-        aria-label="Your ticket"
-        onKeyDown={closeOnEscape}
-      >
-        <TicketHead chat={chat} status={tracking.status} shut={phone && !open}>
-          <button
-            ref={toggle}
-            type="button"
-            className={styles.toggle}
-            aria-expanded={open}
-            aria-controls="ticket"
-            aria-label={open ? "Hide ticket" : "Show ticket"}
-            onClick={() => setOpen(!open)}
-          >
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 8l6 6 6-6" />
-            </svg>
-          </button>
-        </TicketHead>
-        <div id="ticket" className={styles.sheet}>
-          {chat && (
-            <Ticket
-              chat={chat}
-              tracking={tracking}
-              onOrder={(confirmationId, ticked) =>
-                press({ kind: "order", confirmationId, ticked }, "order")
-              }
-              onRenew={() => press({ kind: "ticket" }, "preview")}
-              onSwap={swap}
-              onRemove={(dish) => removeDish(dish.dish_id)}
-            />
-          )}
+    <WordsContext value={words}>
+      <div className={styles.app}>
+        <div className={styles.chat}>
+          <Header />
+          <main className={styles.main} lang={lang} inert={covered}>
+            <h1 className="sr">Chat with Genie</h1>
+            {chat ? (
+              <>
+                <Talk
+                  chat={chat}
+                  profile={profile}
+                  orderStatus={tracking.status}
+                  onSend={(text) => send({ kind: "message", text })}
+                  onRetry={retry}
+                  onNewChat={startNewChat}
+                />
+                <Write
+                  working={chat.working}
+                  hint={
+                    chat.asking
+                      ? words.yourAnswer
+                      : chat.exchanges.length
+                        ? words.changeOrAsk
+                        : profile
+                          ? pickExamples(profile).hint
+                          : "Tell Genie what you’d like"
+                  }
+                  onSend={(text) => send({ kind: "message", text })}
+                  onNewChat={chat.exchanges.length ? startNewChat : undefined}
+                />
+              </>
+            ) : (
+              <div className={styles.opening}>
+                {failure ? (
+                  <Notice onAction={() => reopen(false)}>{failure.message}</Notice>
+                ) : (
+                  <Waiting>Opening your chat</Waiting>
+                )}
+              </div>
+            )}
+          </main>
         </div>
-      </aside>
-    </div>
+        <aside
+          className={`${styles.leaf} ${open ? "" : styles.shut}`}
+          aria-label="Your ticket"
+          lang={lang}
+          onKeyDown={closeOnEscape}
+        >
+          <TicketHead chat={chat} status={tracking.status} shut={phone && !open}>
+            <button
+              ref={toggle}
+              type="button"
+              className={styles.toggle}
+              aria-expanded={open}
+              aria-controls="ticket"
+              aria-label={open ? "Hide ticket" : "Show ticket"}
+              onClick={() => setOpen(!open)}
+            >
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 8l6 6 6-6" />
+              </svg>
+            </button>
+          </TicketHead>
+          <div id="ticket" className={styles.sheet}>
+            {chat && (
+              <Ticket
+                chat={chat}
+                tracking={tracking}
+                onOrder={(confirmationId, ticked) =>
+                  press({ kind: "order", confirmationId, ticked }, "order")
+                }
+                onRenew={() => press({ kind: "ticket" }, "preview")}
+                onSwap={swap}
+                onRemove={(dish) => removeDish(dish.dish_id)}
+              />
+            )}
+          </div>
+        </aside>
+      </div>
+    </WordsContext>
   );
 }

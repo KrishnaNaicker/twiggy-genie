@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import { findPlacing, type Chat, type Exchange } from "@/lib/chat";
+import { BUTTON_WORDS, findPlacing, type Chat, type Exchange } from "@/lib/chat";
 import { pickExamples } from "@/lib/examples";
 import { plainText, readMarkdown } from "@/lib/markdown";
 import type { OrderStatus, Profile } from "@/lib/types";
+import { useWords } from "@/lib/words";
 import buttons from "./Button.module.css";
 import { Notice } from "./Notice";
 import { ProfileLine } from "./ProfileLine";
@@ -121,11 +122,15 @@ type ExchangeProps = {
 function ExchangeView(props: ExchangeProps) {
   const { exchange, isLast, working, orderStatus, onRetry, onNewChat } = props;
   const { asked, byButton, steps, reply, trouble } = exchange;
+  const words = useWords();
+  // The server keeps a pressed button in English, so that it is always the same words.
+  const pressed = asked === BUTTON_WORDS.order ? words.pressedOrder : words.askedForTicket;
+  const problem = trouble && (words.problems[trouble.code] ?? trouble.message);
   return (
     <div className={styles.exchange}>
       <p className={byButton ? styles.pressed : styles.ask}>
         <span className="sr">You: </span>
-        {asked}
+        {byButton ? pressed : asked}
       </p>
       {(steps.length > 0 || working) && (
         <Steps steps={steps} working={working} startsOpen={isLast} />
@@ -134,13 +139,13 @@ function ExchangeView(props: ExchangeProps) {
       {orderStatus && <Progress status={orderStatus} />}
       {trouble &&
         (!isLast ? (
-          <p className={styles.pressed}>{trouble.message}</p>
+          <p className={styles.pressed}>{problem}</p>
         ) : trouble.code === "CHAT_FULL" ? (
-          <Notice action="Start a new chat" onAction={onNewChat}>
-            {trouble.message}
+          <Notice action={words.startNewChat} onAction={onNewChat}>
+            {problem}
           </Notice>
         ) : (
-          <Notice onAction={trouble.canRetry ? onRetry : undefined}>{trouble.message}</Notice>
+          <Notice onAction={trouble.canRetry ? onRetry : undefined}>{problem}</Notice>
         ))}
     </div>
   );

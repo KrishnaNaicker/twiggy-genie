@@ -5,10 +5,11 @@ import { useState } from "react";
 
 import { asFailure, request } from "@/lib/api";
 import { rupees } from "@/lib/money";
-import { isOver, showTime, STAGES } from "@/lib/progress";
+import { isOver, showTime } from "@/lib/progress";
 import type { PastOrder } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import { explainNoCancel } from "@/lib/useOrder";
+import { ENGLISH } from "@/lib/words";
 import buttons from "./Button.module.css";
 import { FormPage } from "./FormPage";
 import { Header } from "./Header";
@@ -72,20 +73,20 @@ function OrderItem({ order, onChange }: ItemProps) {
     try {
       await request(`/api/orders/${order_id}/cancel`, { method: "POST" });
     } catch (error) {
-      setProblem(explainNoCancel(asFailure(error)));
+      setProblem(explainNoCancel(asFailure(error), ENGLISH));
       setCancelling(false);
     }
     onChange();
   }
 
   return (
-    <li className={styles.order} aria-label={`${order.restaurant_name}, ${STAGES[status]}`}>
+    <li className={styles.order} aria-label={`${order.restaurant_name}, ${ENGLISH.stages[status]}`}>
       <div className={styles.first}>
         <h2>{order.restaurant_name}</h2>
         <span>{rupees(order.total)}</span>
       </div>
       <p className={over ? styles.over : styles.active}>
-        {STAGES[status]}
+        {ENGLISH.stages[status]}
         {!over && minutes_remaining ? `, about ${minutes_remaining} min` : ""}
       </p>
       <p>{order.lines.map((line) => `${line.quantity} ${line.name}`).join(", ")}</p>

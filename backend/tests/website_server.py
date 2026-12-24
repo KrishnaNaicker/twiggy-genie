@@ -66,6 +66,8 @@ SCENES: dict[str, list[Step]] = {
         ticket("Added the smaller Pani Puri, so both dishes stay under ₹300."),
     ],
     "a pav bhaji please": [calls(add(PAV_BHAJI)), ticket("A buttery Pav Bhaji.")],
+    "mujhe pav bhaji chahiye": [calls(add(PAV_BHAJI)), ticket("Garam garam Pav Bhaji.")],
+    "bees pav bhaji chahiye": [calls(add(PAV_BHAJI, 20)), ticket("Poori party.")],
     "twenty pav bhajis": [calls(add(PAV_BHAJI, 20)), ticket("A feast.")],
     "bhel puri with peanut": [calls(add(BHEL_PURI)), ticket("A crunchy Bhel Puri.")],
     "surprise me": [calls(("ask_user", {"question": "Sweet or spicy?"}))],
@@ -87,6 +89,10 @@ SCENES: dict[str, list[Step]] = {
             "   - Chilli Paneer: ₹184, spice 3 of 5\n\n"
             "Royal Point 3 has the cheapest one with some heat.\nWhich one sounds good?"
         ),
+    ],
+    "mujhe chicken biryani chahiye": [
+        calls(add(CHICKEN_BIRYANI, restaurant_id=ROYAL_CORNER)),
+        ticket("Asli Hyderabadi."),
     ],
     "a chicken biryani please": [
         calls(add(CHICKEN_BIRYANI, restaurant_id=ROYAL_CORNER)),

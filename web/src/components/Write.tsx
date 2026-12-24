@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { useWords } from "@/lib/words";
 import buttons from "./Button.module.css";
 import styles from "./Write.module.css";
 
@@ -17,6 +18,7 @@ type Props = {
 
 export function Write({ working, hint, onSend, onNewChat }: Props) {
   const [text, setText] = useState("");
+  const words = useWords();
 
   function send(event: FormEvent) {
     event.preventDefault();
@@ -49,7 +51,7 @@ export function Write({ working, hint, onSend, onNewChat }: Props) {
       <div className={styles.below}>
         {onNewChat && (
           <button type="button" className={buttons.plain} onClick={onNewChat}>
-            New chat
+            {words.newChat}
           </button>
         )}
       </div>

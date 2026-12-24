@@ -4,9 +4,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { hasMisfit, type Chat } from "@/lib/chat";
 import { rupees } from "@/lib/money";
-import { describeWait, STAGES } from "@/lib/progress";
+import { describeWait } from "@/lib/progress";
 import type { OrderStatus } from "@/lib/types";
 import { useKeyboardUser } from "@/lib/useKeyboardUser";
+import { useWords, type Words } from "@/lib/words";
 import styles from "./TicketHead.module.css";
 import { Tiffin } from "./Tiffin";
 
@@ -21,7 +22,7 @@ type Props = {
 
 /** The tiffin standing on the ticket, and where the order stands in a few words. */
 export function TicketHead({ chat, status, shut, children }: Props) {
-  const { title, line } = describe(chat, status, shut);
+  const { title, line } = describe(chat, status, shut, useWords());
   const heading = useRef<HTMLHeadingElement>(null);
   const justPlaced = chat?.justPlaced ?? false;
   const byKeyboard = useKeyboardUser();
@@ -56,26 +57,29 @@ function describe(
   chat: Chat | null,
   status: OrderStatus | null,
   shut: boolean,
+  words: Words,
 ): { title: string; line: string } {
-  if (!chat) return { title: "Your ticket", line: "Nothing on it yet." };
+  if (!chat) return { title: words.yourTicket, line: words.nothingYet };
   const { cart, preview, expired, placed, working } = chat;
   const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   if (count === 0 && placed) {
-    if (status) return { title: STAGES[status.status], line: describeWait(status) };
-    return { title: STAGES.PLACED, line: `About ${placed.order.eta_minutes} min to your door.` };
+    if (status) {
+      return { title: words.stages[status.status], line: describeWait(status, words) };
+    }
+    return { title: words.stages.PLACED, line: words.minutesAway(placed.order.eta_minutes) };
   }
   if (preview && !expired) {
-    const total = `${rupees(preview.total)}, about ${cart.eta_minutes} min`;
-    return { title: "Your ticket is ready", line: shut ? total : "Nothing is ordered yet." };
+    const total = words.totalAndTime(rupees(preview.total), cart.eta_minutes);
+    return { title: words.ready, line: shut ? total : words.notOrdered };
   }
   if (working) {
-    const soFar = `${count} ${count === 1 ? "dish" : "dishes"} so far, ${rupees(cart.total)}`;
-    return { title: "Writing your ticket", line: count ? soFar : "No dishes on it yet." };
+    const soFar = words.soFarCount(count, rupees(cart.total));
+    return { title: words.writing, line: count ? soFar : words.noDishes };
   }
-  if (count === 0) return { title: "Your ticket", line: "Nothing on it yet." };
-  if (hasMisfit(cart)) return { title: "A dish doesn’t fit", line: "Nothing is ordered yet." };
+  if (count === 0) return { title: words.yourTicket, line: words.nothingYet };
+  if (hasMisfit(cart)) return { title: words.misfit, line: words.notOrdered };
   return {
-    title: expired ? "This ticket ran out of time" : "Your order so far",
-    line: "Nothing is ordered yet.",
+    title: expired ? words.ranOut : words.orderSoFar,
+    line: words.notOrdered,
   };
 }

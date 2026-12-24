@@ -3,6 +3,7 @@
 import type {
   Cart,
   DoneReason,
+  Language,
   Limits,
   PlacedTicket,
   Preview,
@@ -10,6 +11,7 @@ import type {
   SavedMessage,
   StreamEvent,
 } from "./types";
+import { wordsFor } from "./words";
 
 export type Step = {
   id: string;
@@ -51,6 +53,8 @@ export type Chat = {
   justChecked: boolean;
   /** The order went through a moment ago, so the lid lifts. Never after a reload. */
   justPlaced: boolean;
+  /** The server decides it, from what the user writes. */
+  language: Language;
 };
 
 export type Change =
@@ -73,7 +77,7 @@ const NO_CART: Cart = {
 };
 
 // The server saves the same words when a button is pressed.
-const BUTTON_WORDS = {
+export const BUTTON_WORDS = {
   ticket: "Asked for a fresh ticket.",
   order: "Pressed Place order on the ticket.",
 };
@@ -90,7 +94,7 @@ function finishCutOff(exchange: Exchange, saved: SavedChat): void {
     const message = "Genie was cut off before finishing this.";
     exchange.trouble = { code: "CUT_OFF", message, canRetry: true };
   } else if (saved.placed && saved.cart.lines.length === 0) {
-    exchange.reply = `Your order was placed. Its id is ${saved.placed.order.order_id}.`;
+    exchange.reply = wordsFor(saved.language).wasPlaced(saved.placed.order.order_id);
   } else {
     exchange.trouble = NOT_ORDERED;
   }
@@ -120,6 +124,7 @@ export function openChat(saved: SavedChat): Chat {
     placed: saved.placed,
     justChecked: false,
     justPlaced: false,
+    language: saved.language,
   };
 }
 
@@ -213,6 +218,8 @@ function ask(chat: Chat, asked: Ask): Chat {
 
 function hear(chat: Chat, { name, data }: StreamEvent): Chat {
   switch (name) {
+    case "language":
+      return { ...chat, language: data.language };
     case "text":
       return updateLast(chat, (last) => ({ ...last, reply: last.reply + data.text }));
     case "tool_call": {

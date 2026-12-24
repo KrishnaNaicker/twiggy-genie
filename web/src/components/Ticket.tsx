@@ -15,7 +15,9 @@ import type {
   Stamp,
   TicketLine,
 } from "@/lib/types";
-import type { Tracking } from "@/lib/useOrder";
+import type { Failure } from "@/lib/api";
+import { explainNoCancel, type Tracking } from "@/lib/useOrder";
+import { useWords, type Words } from "@/lib/words";
 import buttons from "./Button.module.css";
 import styles from "./Ticket.module.css";
 import { VegMark } from "./VegMark";
@@ -27,12 +29,13 @@ type Props = {
   onRenew: () => void;
   onSwap: (dish: TicketLine) => void;
   /** Take a dish out. The answer is what went wrong, if anything. */
-  onRemove: (dish: TicketLine) => Promise<string | null>;
+  onRemove: (dish: TicketLine) => Promise<Failure | null>;
 };
 
 /** The kitchen ticket. Only a preview that is still good shows stamps and an order button. */
 export function Ticket({ chat, tracking, onOrder, onRenew, onSwap, onRemove }: Props) {
   const { cart, limits, preview, expired, placed, working } = chat;
+  const words = useWords();
   if (cart.lines.length === 0 && placed) return <Placed placed={placed} tracking={tracking} />;
   if (preview && !expired) {
     return (
@@ -49,7 +52,7 @@ export function Ticket({ chat, tracking, onOrder, onRenew, onSwap, onRemove }: P
   if (cart.lines.length === 0) {
     return (
       <section className={styles.ticket} aria-label="Order ticket">
-        {checking ? <NextLine /> : <p>Dishes show up here as Genie adds them.</p>}
+        {checking ? <NextLine /> : <p>{words.empty}</p>}
         <Marks limits={limits} />
       </section>
     );
@@ -63,7 +66,7 @@ export function Ticket({ chat, tracking, onOrder, onRenew, onSwap, onRemove }: P
         fix={(line) => <Fix line={line} working={working} onSwap={onSwap} onRemove={onRemove} />}
       >
         <Sum total={cart.total} />
-        <p className={styles.to}>You can’t order while a dish doesn’t fit your profile.</p>
+        <p className={styles.to}>{words.cannotOrder}</p>
       </Paper>
     );
   }
@@ -71,7 +74,7 @@ export function Ticket({ chat, tracking, onOrder, onRenew, onSwap, onRemove }: P
     <Paper cart={cart} checking={checking}>
       <Sum total={cart.total} />
       <Marks limits={limits} />
-      <p className={styles.to}>You can order once every check has run.</p>
+      <p className={styles.to}>{words.afterChecks}</p>
       {(!working || last?.byButton) && (
         <button
           type="button"
@@ -79,7 +82,7 @@ export function Ticket({ chat, tracking, onOrder, onRenew, onSwap, onRemove }: P
           disabled={working}
           onClick={onRenew}
         >
-          {working ? "Checking" : expired ? "Get a fresh ticket" : "Check this order"}
+          {working ? words.checking : expired ? words.freshTicket : words.checkOrder}
         </button>
       )}
     </Paper>
@@ -91,7 +94,8 @@ type FixProps = Pick<Props, "onSwap" | "onRemove"> & { line: TicketLine; working
 /** The two ways on from a dish that no longer fits. */
 function Fix({ line, working, onSwap, onRemove }: FixProps) {
   const [removing, setRemoving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Failure | null>(null);
+  const words = useWords();
 
   async function remove() {
     setRemoving(true);
@@ -103,12 +107,14 @@ function Fix({ line, working, onSwap, onRemove }: FixProps) {
   return (
     <div className={styles.fix}>
       <button type="button" disabled={working || removing} onClick={remove}>
-        {removing ? "Removing" : "Remove this dish"}
+        {removing ? words.removing : words.remove}
       </button>
       <button type="button" disabled={working || removing} onClick={() => onSwap(line)}>
-        Ask Genie to swap it
+        {words.askToSwap}
       </button>
-      {problem && <p className={styles.warning}>{problem}</p>}
+      {problem && (
+        <p className={styles.warning}>{words.problems[problem.code] ?? problem.message}</p>
+      )}
     </div>
   );
 }
@@ -116,6 +122,7 @@ function Fix({ line, working, onSwap, onRemove }: FixProps) {
 /** The ticket of an order, which stays up until the next dish is added. */
 function Placed({ placed, tracking }: { placed: PlacedTicket; tracking: Tracking }) {
   const { order, ticket } = placed;
+  const words = useWords();
   const { status, offline, cancelling, problem, cancel } = tracking;
   const minutes = status ? status.minutes_remaining : order.eta_minutes;
   return (
@@ -123,17 +130,17 @@ function Placed({ placed, tracking }: { placed: PlacedTicket; tracking: Tracking
       <Sum total={order.total} minutes={minutes || null} />
       <Checks preview={ticket} ordered />
       <DeliverTo address={order.delivery_address} />
-      {problem && <p className={styles.warning}>{problem}</p>}
+      {problem && <p className={styles.warning}>{explainNoCancel(problem, words)}</p>}
       {status?.cancellable && (
         <>
           <button type="button" className={styles.cancel} onClick={cancel} aria-disabled={cancelling}>
-            {cancelling ? "Cancelling" : "Cancel order"}
+            {cancelling ? words.cancelling : words.cancelOrder}
           </button>
-          <p className={styles.foot}>You can cancel until the kitchen starts cooking.</p>
+          <p className={styles.foot}>{words.canCancel}</p>
         </>
       )}
-      {offline && <p className={styles.foot}>Live updates are paused. Trying to reconnect.</p>}
-      <p className={styles.foot}>Order {order.order_id}</p>
+      {offline && <p className={styles.foot}>{words.offline}</p>}
+      <p className={styles.foot}>{words.orderId(order.order_id)}</p>
     </Paper>
   );
 }
@@ -150,11 +157,14 @@ type PaperProps = {
 };
 
 function Paper({ cart, checking = false, fix, children }: PaperProps) {
+  const words = useWords();
   return (
     <section className={styles.ticket} aria-label="Order ticket">
       <div className={styles.place}>
         <h3>{cart.restaurant_name}</h3>
-        {cart.restaurant_rating !== null && <span>Rated {cart.restaurant_rating.toFixed(1)}</span>}
+        {cart.restaurant_rating !== null && (
+          <span>{words.rated(cart.restaurant_rating.toFixed(1))}</span>
+        )}
       </div>
       <ul>
         {cart.lines.map((line) => (
@@ -164,7 +174,7 @@ function Paper({ cart, checking = false, fix, children }: PaperProps) {
               {line.quantity} {line.name}
             </span>
             <span>{rupees(line.line_total)}</span>
-            <small>{describeDish(line.spice_level, line.allergens)}</small>
+            <small>{describeDish(line.spice_level, line.allergens, words)}</small>
             {!line.safe_for_you && (
               <small className={styles.warning}>{line.blocked_reasons.join(" ")}</small>
             )}
@@ -179,34 +189,36 @@ function Paper({ cart, checking = false, fix, children }: PaperProps) {
   );
 }
 
-function describeDish(spice: number, allergens: string[]): string {
-  const heat = spice === 0 ? "Not spicy." : `Spice ${spice} of 5.`;
+function describeDish(spice: number, allergens: string[], words: Words): string {
+  const heat = words.spice(spice);
   const has = allergens.map((allergen) => allergen.replace("_", " ")).join(", ");
-  return has ? `${heat} Has ${has}.` : heat;
+  return has ? `${heat} ${words.has(has)}` : heat;
 }
 
 function NextLine() {
+  const words = useWords();
   return (
     <div className={`${styles.line} ${styles.next}`}>
       <span className={styles.box} aria-hidden="true" />
-      <span className={styles.name}>Next dish</span>
-      <span>checking</span>
+      <span className={styles.name}>{words.nextDish}</span>
+      <span>{words.checkingDish}</span>
     </div>
   );
 }
 
 function Sum({ total, minutes }: { total: number; minutes?: number | null }) {
   const checked = minutes !== undefined;
+  const words = useWords();
   return (
     <dl className={styles.sum}>
       <div>
-        <dt>{checked ? "Total, no added fees" : "So far"}</dt>
+        <dt>{checked ? words.total : words.soFar}</dt>
         <dd>{checked ? <span className={styles.mark}>{rupees(total)}</span> : rupees(total)}</dd>
       </div>
       {checked && minutes !== null && (
         <div>
-          <dt>Arrives in about</dt>
-          <dd>{minutes} min</dd>
+          <dt>{words.arrives}</dt>
+          <dd>{words.minutes(minutes)}</dd>
         </div>
       )}
     </dl>
@@ -215,14 +227,15 @@ function Sum({ total, minutes }: { total: number; minutes?: number | null }) {
 
 /** Limits that nothing has checked. These never look like a stamp. */
 function Marks({ limits }: { limits: Limits }) {
-  const marks = limitMarks(limits);
+  const words = useWords();
+  const marks = limitMarks(limits, words);
   if (marks.length === 0) return null;
   return (
-    <ul className={listClass(marks.length)} aria-label="Not checked yet">
+    <ul className={listClass(marks.length)} aria-label={words.notChecked}>
       {marks.map((mark) => (
         <li key={mark}>
           <span className={styles.unchecked}>{mark}</span>
-          <small>Not checked yet</small>
+          <small>{words.notChecked}</small>
         </li>
       ))}
     </ul>
@@ -232,6 +245,7 @@ function Marks({ limits }: { limits: Limits }) {
 type ChecksProps = { preview: Preview; landing?: boolean; ordered?: boolean };
 
 function Checks({ preview, landing = false, ordered = false }: ChecksProps) {
+  const words = useWords();
   const confirmed = preview.stamps.filter((stamp) => stamp.confirmed);
   const unsure = preview.stamps.filter((stamp) => !stamp.confirmed);
   return (
@@ -239,7 +253,7 @@ function Checks({ preview, landing = false, ordered = false }: ChecksProps) {
       {confirmed.length > 0 && (
         <ul
           className={`${listClass(confirmed.length)} ${landing ? styles.landing : ""}`}
-          aria-label="Checked"
+          aria-label={words.checked}
         >
           {confirmed.map((stamp) => (
             <li key={stamp.id}>
@@ -252,8 +266,7 @@ function Checks({ preview, landing = false, ordered = false }: ChecksProps) {
       {!ordered && unsure.map((stamp) => <NotConfirmed key={stamp.id} stamp={stamp} />)}
       {ordered && unsure.length > 0 && (
         <p className={styles.accepted}>
-          The menu doesn’t list {joinWords(unsure.map((stamp) => stamp.id), "or")}. You chose to
-          order anyway.
+          {words.orderedAnyway(joinWords(unsure.map((stamp) => stamp.id), words.or))}
         </p>
       )}
       {preview.mentioned_allergens.map((dish) => (
@@ -270,9 +283,10 @@ function listClass(count: number): string {
 }
 
 function NotConfirmed({ stamp }: { stamp: Stamp }) {
+  const words = useWords();
   return (
     <div className={styles.unsure}>
-      <span className={styles.warn}>Not confirmed</span>
+      <span className={styles.warn}>{words.notConfirmed}</span>
       <p>
         <b>{stamp.label}.</b> {stamp.detail}
       </p>
@@ -281,21 +295,23 @@ function NotConfirmed({ stamp }: { stamp: Stamp }) {
 }
 
 function Mentioned({ dish }: { dish: MentionedAllergens }) {
-  const allergens = dish.allergens.join(" and ");
+  const words = useWords();
+  const allergens = dish.allergens.join(` ${words.and} `);
   return (
     <div className={styles.unsure}>
-      <span className={styles.warn}>Has {allergens}</span>
+      <span className={styles.warn}>{words.hasAllergen(allergens)}</span>
       <p>
-        <b>You mentioned {allergens}.</b> {dish.name} contains it.
+        <b>{words.youMentioned(allergens)}</b> {words.containsIt(dish.name)}
       </p>
     </div>
   );
 }
 
 function DeliverTo({ address }: { address: string }) {
+  const words = useWords();
   return (
     <p className={styles.to}>
-      Deliver to <b>{address}</b>
+      {words.deliverTo} <b>{address}</b>
     </p>
   );
 }
@@ -306,6 +322,8 @@ type OrderFormProps = { chat: Chat; preview: Preview; onOrder: Props["onOrder"] 
 function OrderForm({ chat, preview, onOrder }: OrderFormProps) {
   const [ticked, setTicked] = useState<string[]>([]);
   const open = preview.needs.length - ticked.length;
+  const words = useWords();
+  const [before, after] = words.goodUntil(open > 0);
   const placing = chat.working && chat.exchanges.at(-1)?.byButton;
 
   function tick(id: string, on: boolean) {
@@ -336,18 +354,13 @@ function OrderForm({ chat, preview, onOrder }: OrderFormProps) {
         disabled={open > 0 || chat.working}
         aria-describedby="ticket-foot"
       >
-        {placing ? "Placing your order" : `Place order for ${rupees(preview.total)}`}
+        {placing ? words.placing : words.placeOrder(rupees(preview.total))}
       </button>
       <p id="ticket-foot" className={styles.foot}>
-        {open > 0 && `${askToTick(preview.needs.length)} `}
-        {open > 0 ? "Good" : "This ticket is good"} until{" "}
-        <span className={styles.time}>{showTime(preview.expires_at)}.</span>
+        {open > 0 && `${words.tickToOrder(preview.needs.length)} `}
+        {before} <span className={styles.time}>{showTime(preview.expires_at)}</span>
+        {after}
       </p>
     </form>
   );
-}
-
-function askToTick(boxes: number): string {
-  if (boxes === 1) return "Tick the box to order.";
-  return boxes === 2 ? "Tick both boxes to order." : "Tick every box to order.";
 }

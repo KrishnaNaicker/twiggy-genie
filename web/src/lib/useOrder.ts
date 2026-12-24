@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 
 import { asFailure, request, stream, type Failure } from "./api";
 import type { OrderStatus } from "./types";
+import type { Words } from "./words";
 
 const FIRST_WAIT = 1_000;
 const LONGEST_WAIT = 15_000;
 
-type Cancelling = { orderId: string; problem?: string };
+type Cancelling = { orderId: string; problem?: Failure };
 
 /** Follow an order until it is delivered or cancelled, through reloads and lost connections. */
 export function useOrder(orderId: string | undefined) {
@@ -34,7 +35,7 @@ export function useOrder(orderId: string | undefined) {
     try {
       await request(`/api/orders/${orderId}/cancel`, { method: "POST" });
     } catch (error) {
-      setCancelled({ orderId, problem: explainNoCancel(asFailure(error)) });
+      setCancelled({ orderId, problem: asFailure(error) });
     }
     setLook((count) => count + 1);
   }
@@ -44,9 +45,8 @@ export function useOrder(orderId: string | undefined) {
 }
 
 /** Word a refused cancellation. The stream shows it if the order was cancelled after all. */
-export function explainNoCancel({ code, message }: Failure): string {
-  const tooLate = "It’s too late to cancel. The kitchen has started cooking.";
-  return code === "CANCEL_NOT_ALLOWED" ? tooLate : message;
+export function explainNoCancel({ code, message }: Failure, words: Words): string {
+  return code === "CANCEL_NOT_ALLOWED" ? words.tooLateToCancel : (words.problems[code] ?? message);
 }
 
 export type Tracking = ReturnType<typeof useOrder>;

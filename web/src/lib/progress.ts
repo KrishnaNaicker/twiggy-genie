@@ -1,21 +1,12 @@
 import type { OrderStatus, Status } from "./types";
-
-/** What each stage of an order is called, everywhere on the site. */
-export const STAGES: Record<Status, string> = {
-  PLACED: "Order placed",
-  ACCEPTED: "The kitchen has your order",
-  PREPARING: "Being cooked",
-  OUT_FOR_DELIVERY: "On the way",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
+import type { Words } from "./words";
 
 export const isOver = (status: Status) => status === "DELIVERED" || status === "CANCELLED";
 
-export function describeWait({ status, minutes_remaining }: OrderStatus): string {
-  if (status === "DELIVERED") return "Enjoy your food.";
-  if (status === "CANCELLED") return "Nothing is on its way.";
-  return minutes_remaining ? `About ${minutes_remaining} min to your door.` : "Almost at your door.";
+export function describeWait({ status, minutes_remaining }: OrderStatus, words: Words): string {
+  if (status === "DELIVERED") return words.enjoy;
+  if (status === "CANCELLED") return words.nothingComing;
+  return minutes_remaining ? words.minutesAway(minutes_remaining) : words.almostThere;
 }
 
 export const showTime = (moment: string) =>

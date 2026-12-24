@@ -192,14 +192,14 @@ export function useChat() {
 
   /** Take a dish out of the cart, and say what went wrong if that didn't work. */
   const removeDish = useCallback(
-    async (dishId: string): Promise<string | null> => {
-      let problem: string | null = null;
+    async (dishId: string): Promise<Failure | null> => {
+      let problem: Failure | null = null;
       await once(async (controller) => {
         try {
           const path = `/api/cart/items/${dishId}`;
           await request(path, { method: "PUT", body: { quantity: 0 } });
         } catch (error) {
-          problem = asFailure(error).message;
+          problem = asFailure(error);
         }
         // The dish may be gone even if the answer got lost.
         await refresh(controller);
