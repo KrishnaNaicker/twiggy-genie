@@ -9,20 +9,11 @@ import unicodedata
 from collections.abc import Callable
 
 from app.domain.allergens import lookup, meaningful_words
+from app.domain.hindi import has_hindi, to_latin
 
 MAX_LENGTH = 100
 YES_SYMBOLS = "\N{THUMBS UP SIGN}\N{WHITE HEAVY CHECK MARK}"
 WORD = re.compile(rf"[^\W_]+(?:'[^\W_]+)?|[{YES_SYMBOLS}]")
-# \w leaves out Devanagari vowel signs, so those words are matched before splitting.
-DEVANAGARI = {
-    "हाँ": "haan",
-    "हां": "haan",
-    "जी": "ji",
-    "ठीक है": "theek hai",
-    "ठीक": "theek",
-    "कर दो": "kar do",
-    "ऑर्डर": "order",
-}
 
 PLACE_THE_ORDER = (
     r"place (?:it|order|the order|my order|this order|that order)",
@@ -77,7 +68,7 @@ NOT_CANCEL = re.compile(
     r"|\b(?:don't|dont|do not|never|mat) ?,"
     r"|\bcanc(?:el|le)\w*(?: order)? (?:mat|nahi|nahin|nhi|na)\b(?! chahiye)"
     r"|\b(?:cancellation|cancell?ed)\b"
-    r"|\b(?:how|what|when|if|why|until|agar|jab)\b[^,.;!?]*\bcanc"
+    r"|\b(?:how|what|when|if|why|until|agar|jab|kaise|kab|kyon|kyun)\b[^,.;!?]*\bcanc"
     # "Not yet, cancel only if it's late" leaves the order alone for now.
     r"|\bcanc[^.;!?]*\b(?:if|unless|when|once|after|agar|jab)\b"
     r"|\bnot yet\b|\babhi (?:nahi|nahin|nhi|mat)\b"
@@ -160,10 +151,11 @@ def plain_words(message: str) -> str:
     """Return the words in lower case, or nothing for a question or a long message."""
     if "?" in message or len(message) > MAX_LENGTH or has_other_symbols(message):
         return ""
-    text = message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
-    for hindi, latin in DEVANAGARI.items():
-        text = text.replace(hindi, f" {latin} ")
-    return " ".join(WORD.findall(text))
+    text = to_latin(message)
+    if has_hindi(text):
+        # WORD would drop a part of the words we can't read, and any of them may mean "wait".
+        return ""
+    return " ".join(WORD.findall(text.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")))
 
 
 def has_other_symbols(message: str) -> bool:
@@ -175,13 +167,15 @@ def has_other_symbols(message: str) -> bool:
 
 
 def asks_to_cancel(message: str) -> bool:
-    text = " ".join(message.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split())
+    text = " ".join(
+        to_latin(message).lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").split()
+    )
     return CANCEL.search(text) is not None and NOT_CANCEL.search(text) is None
 
 
 def asks_something(text: str) -> bool:
     """Say whether a message leaves a question or an offer open."""
-    plain = text.lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
+    plain = to_latin(text).lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
     return "?" in text or OPEN.search(plain) is not None
 
 
