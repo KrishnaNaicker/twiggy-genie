@@ -2,101 +2,73 @@
 
 from typing import Any
 
+from app.agent.words import ENGLISH, Words
 from app.domain.chat_limits import ChatLimits
 from app.domain.money import rupees
 
-
-def describe_call(tool: str, arguments: dict[str, Any]) -> str:
-    match tool:
-        case "search_restaurants":
-            wanted = arguments.get("query") or arguments.get("cuisine")
-            return f"Searching for {wanted}" if wanted else "Searching for dishes that fit"
-        case "get_menu":
-            return "Reading a menu"
-        case "add_to_cart":
-            return "Checking a dish and adding it"
-        case "update_cart_item":
-            return "Changing the cart"
-        case "view_cart":
-            return "Looking at the cart"
-        case "preview_order":
-            return "Checking the whole order and pricing it"
-        case "place_order":
-            return "Placing the order"
-        case "track_order":
-            return "Checking on the order"
-        case "cancel_order":
-            return "Cancelling the order"
-        case "save_limits":
-            return "Noting your limits"
-        case _:
-            return "Working on it"
-
-
-def describe_result(tool: str, result: dict[str, Any]) -> str:
-    match tool:
-        case "search_restaurants":
-            count = len(result["results"])
-            city = result["applied_filters"]["city"]
-            if count == 0:
-                return f"Nothing in {city} fits that"
-            places = "1 place" if count == 1 else f"{count} places"
-            return f"Looked at {places} in {city} that {'fits' if count == 1 else 'fit'}"
-        case "get_menu":
-            return f"Read the menu at {result['restaurant']['name']}"
-        case "add_to_cart" if result.get("already_done"):
-            return f"{result['added']['name']} was already added"
-        case "add_to_cart":
-            return f"Added {result['added']['name']}"
-        case "update_cart_item" if result.get("already_done"):
-            return "The cart already had that change"
-        case "update_cart_item":
-            return f"Cart is now {rupees(result['cart']['total'])}"
-        case "view_cart":
-            return f"Cart is {rupees(result['cart']['total'])}"
-        case "preview_order":
-            return f"Every check ran. The total is {rupees(result['total'])}"
-        case "place_order":
-            return f"Placed order {result['order_id']}"
-        case "track_order":
-            return f"Order is {result['status'].replace('_', ' ').lower()}"
-        case "cancel_order":
-            return "Order cancelled"
-        case _:
-            return describe_limits(ChatLimits.model_validate(result["limits"]))
-
-
-FAILURES = {
-    "ALLERGEN_CONFLICT": "Not safe for you, so it stays out",
-    "DIET_CONFLICT": "Doesn't fit your diet, so it stays out",
-    "CHAT_LIMIT": "Breaks what you asked for in this chat",
-    "NOT_IN_ENGLISH": "One word wasn't clear, so it has to be in English",
-    "ALREADY_ADDED": "One like that was already added",
-    "OVER_CHAT_LIMIT": "Over your limit, so nothing changed",
-    "OVER_MAX_TOTAL": "Over your limit, so nothing changed",
-    "RESTAURANT_CLOSED": "That restaurant is closed",
-    "OUT_OF_DELIVERY_AREA": "That restaurant doesn't deliver to you",
-    "CART_RESTAURANT_MISMATCH": "The cart holds another restaurant's food",
-    "CART_EMPTY": "The cart is empty",
-    "CONFIRMATION_EXPIRED": "The ticket ran out of time",
-    "CONFIRMATION_STALE": "The cart or address changed since the ticket",
-    "CONFIRMATION_USED": "This ticket was already ordered",
-    "CANCEL_NOT_ALLOWED": "Too late to cancel",
-    "CANCEL_NOT_ASKED": "You didn't ask to cancel",
+RUNNING = {
+    "get_menu": "reading_menu",
+    "add_to_cart": "adding",
+    "update_cart_item": "changing_cart",
+    "view_cart": "looking_at_cart",
+    "preview_order": "checking_order",
+    "place_order": "placing",
+    "track_order": "tracking",
+    "cancel_order": "cancelling",
+    "save_limits": "noting_limits",
 }
 
 
-def describe_failure(code: str) -> str:
-    return FAILURES.get(code, "That didn't work")
+def describe_call(tool: str, arguments: dict[str, Any], words: Words = ENGLISH) -> str:
+    if tool == "search_restaurants":
+        wanted = arguments.get("query") or arguments.get("cuisine")
+        return words("searching_for", wanted=wanted) if wanted else words("searching")
+    return words(RUNNING.get(tool, "working"))
 
 
-def describe_limits(limits: ChatLimits) -> str:
-    parts = [
-        limits.diet and f"{limits.diet} food",
-        limits.avoid and f"no {', no '.join(limits.avoid)}".replace("_", " "),
-        limits.max_total and f"under {rupees(limits.max_total)}",
-        limits.max_dish_price and f"under {rupees(limits.max_dish_price)} each",
-        limits.max_eta_minutes and f"within {limits.max_eta_minutes} min",
-    ]
-    said = ", ".join(part for part in parts if part)
-    return f"Limits for this chat: {said}" if said else "No limits for this chat"
+def describe_result(tool: str, result: dict[str, Any], words: Words = ENGLISH) -> str:
+    match tool:
+        case "search_restaurants":
+            count = len(result["results"])
+            line = "found_none" if count == 0 else "found_one" if count == 1 else "found_many"
+            return words(line, count=count, city=result["applied_filters"]["city"])
+        case "get_menu":
+            return words("read_menu", place=result["restaurant"]["name"])
+        case "add_to_cart":
+            line = "added_before" if result.get("already_done") else "added"
+            return words(line, dish=result["added"]["name"])
+        case "update_cart_item" if result.get("already_done"):
+            return words("changed_before")
+        case "update_cart_item":
+            return words("cart_is_now", total=rupees(result["cart"]["total"]))
+        case "view_cart":
+            return words("cart_is", total=rupees(result["cart"]["total"]))
+        case "preview_order":
+            return words("checked", total=rupees(result["total"]))
+        case "place_order":
+            return words("placed_step", order_id=result["order_id"])
+        case "track_order":
+            return words("order_status", status=result["status"].replace("_", " ").lower())
+        case "cancel_order":
+            return words("cancelled")
+        case _:
+            return describe_limits(ChatLimits.model_validate(result["limits"]), words)
+
+
+def describe_failure(code: str, words: Words = ENGLISH) -> str:
+    line = f"failed_{code}"
+    return words(line if line in words.lines else "failed")
+
+
+def describe_limits(limits: ChatLimits, words: Words = ENGLISH) -> str:
+    parts = []
+    if limits.diet:
+        parts.append(words("limit_diet", diet=limits.diet))
+    parts += [words("limit_avoid", name=name.replace("_", " ")) for name in limits.avoid]
+    if limits.max_total:
+        parts.append(words("limit_total", amount=rupees(limits.max_total)))
+    if limits.max_dish_price:
+        parts.append(words("limit_each", amount=rupees(limits.max_dish_price)))
+    if limits.max_eta_minutes:
+        parts.append(words("limit_minutes", minutes=limits.max_eta_minutes))
+    return words("limits", limits=", ".join(parts)) if parts else words("no_limits")
