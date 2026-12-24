@@ -232,8 +232,8 @@ def ask_about_needs(order: PendingOrder, needs: Collection[Need], words: Words =
     return " ".join([*parts, words("order_anyway", total=total)])
 
 
-def ask_for_english(unread: Collection[str], words: Words = ENGLISH) -> str:
-    return words("in_english", names=words.list([f"“{word}”" for word in unread]))
+def ask_for_english(unread: str, words: Words = ENGLISH) -> str:
+    return words("in_english", name=f"“{unread}”")
 
 
 def ask_how_to_go_on(cart: dict[str, Any], misfits: Collection[str], words: Words = ENGLISH) -> str:

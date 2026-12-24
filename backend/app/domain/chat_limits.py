@@ -325,11 +325,6 @@ def read_clauses(text: str) -> list[tuple[str, str | None]]:
     return clauses
 
 
-LEADS_TO_AN_ANSWER = re.compile(
-    r"^(?:(?:it|that)(?:'?s| is)|its|i mean|means|matlab|yeh|isko|a|an|the)\s+"
-)
-
-
 def find_unread_limits(message: str) -> list[str]:
     """List the Hindi words that name an allergen or a diet, but that we can't read."""
     return read_hindi_refusals(message).unread
@@ -351,14 +346,6 @@ def read_hindi_refusals(message: str) -> Refused:
             allergies += found.allergies
             unread += found.unread
     return Refused(list(dict.fromkeys(allergies)), list(dict.fromkeys(unread)))
-
-
-def read_english_word(answer: str) -> ChatLimits:
-    """Read the answer to "what is it in English?", such as "peanuts" or "it's vegetarian"."""
-    text = to_latin(answer).lower().replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
-    text = LEADS_TO_AN_ANSWER.sub("", text.strip())
-    said = [UNTAGGED[text]] if text in UNTAGGED else leading_allergens(text, allergy=True)
-    return find_limits(answer).tighten(diet=find_diet(f"i am {text}"), avoid=said)
 
 
 def find_allergens(text: str) -> list[str]:

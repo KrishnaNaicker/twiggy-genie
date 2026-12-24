@@ -14,7 +14,7 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 | `POST /api/genie/conversations/{id}/messages` | `{text, retry}` | stream |
 | `POST /api/genie/conversations/{id}/order` | `{confirmation_id, ticked: []}` | stream |
 | `POST /api/genie/conversations/{id}/ticket` | none | stream. Checks the cart and sends a new `preview`. It never orders. |
-| `POST /api/genie/conversations/{id}/usual` | none | stream. Adds the user's usual to an empty cart and sends its `preview`. It never orders, and uses no model. |
+| `POST /api/genie/conversations/{id}/usual` | none | stream. Adds the user's usual to an empty cart, or the rest of it if an attempt broke off, and sends its `preview`. It never orders, and uses no model. |
 | `GET /api/orders/{id}/events` | none | stream of `order_status` |
 
 `GET /api/orders` lists the user's 20 latest orders, newest first: `{order_id, restaurant_name, lines,
@@ -110,9 +110,10 @@ change nothing. Everything in `text`, `label`, `summary`, `stamps`, `needs`, `bl
 `delivery_problem` and `message` is then in that language already. The page words its own lines the
 same way, see [words.ts](../web/src/lib/words.ts).
 
-When a message in Hindi script may name an allergen or a diet that the code can't read, Genie asks
-for the English word (`done: question`) and a `cart` event voids the ticket. Without an answer, the
-word goes on the next ticket as a stamp with `confirmed: false`.
+When a message in Hindi script refuses something that the code can't read, or names it as an allergy,
+Genie asks for the English word (`done: question`), one word at a time, and a `cart` event voids the
+ticket. The word stays on every new ticket as a stamp with `confirmed: false` until the user says
+what it is, or that it is no food.
 
 Voice needs nothing from the API. The browser turns speech into the text of an ordinary message, so
 a spoken yes goes through the same check as a typed one.

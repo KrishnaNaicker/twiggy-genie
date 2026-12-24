@@ -88,7 +88,7 @@ ENGLISH_LINES = {
         "I haven't found the right dish yet. Which dish or cuisine would you like instead?"
     ),
     "in_english": (
-        "I couldn't read {names}, and I don't want to miss an allergy or your diet. What is it in"
+        "I couldn't read {name}, and I don't want to miss an allergy or your diet. What is it in"
         " English?"
     ),
     # Errors.
@@ -234,7 +234,7 @@ HINGLISH_LINES = {
     "cart_has": "Cart mein {dishes} hai. Check kar doon, ya kuch badalna hai?",
     "nothing_yet": "Abhi sahi dish nahi mili. Kaunsi dish ya cuisine chahiye?",
     "in_english": (
-        "{names} samajh nahi aaya, aur koi allergy ya diet chhootni nahi chahiye. Isko English mein"
+        "{name} samajh nahi aaya, aur koi allergy ya diet chhootni nahi chahiye. Isko English mein"
         " kya kehte hain?"
     ),
     "limit_user": "Aaj ki Genie ki limit poori ho gayi. Raat 12 baje phir shuru hogi.",

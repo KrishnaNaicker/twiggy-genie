@@ -14,10 +14,10 @@ from app.domain.chat_limits import (
     allergens_to_point_out,
     find_limits,
     find_unread_limits,
-    read_english_word,
 )
 from app.domain.consent import asks_to_cancel, is_clear_yes, is_order_command
 from app.domain.hindi import LATIN, WORDS, spell, to_latin, unknown_words
+from app.domain.word_answers import read_word_answer
 from tests.genie_chat import IDLI, LEMON_RICE, Diner, add, calls, order_dosa, preview, says
 
 
@@ -256,14 +256,59 @@ def test_a_limit_we_cannot_read_is_noticed(message: str, unread: list[str]) -> N
         ("मूंगफली", {"avoid": ["peanut"]}),
         ("paneer", {"avoid": ["dairy"]}),
         ("fish", {"avoid": ["fish"]}),
+        ("प्याज", {"avoid": ["onion"]}),
+        ("honey", {"avoid": ["honey"]}),
+        ("yes, it's honey please", {"avoid": ["honey"]}),
+        ("no, honey", {"avoid": ["honey"]}),
+        ("matlab water chestnut", {"avoid": ["water chestnut"]}),
+        ("honey and jackfruit", {"avoid": ["honey", "jackfruit"]}),
+        ("it's a masala mix", {"avoid": ["masala mix"]}),
         ("vegetarian", {"diet": "veg"}),
         ("it's jain", {"diet": "jain"}),
-        ("water chestnut", {}),
-        ("कुछ नहीं", {}),
     ],
 )
 def test_the_english_word_is_read(answer: str, expected: dict[str, Any]) -> None:
-    assert read_english_word(answer).model_dump(exclude_defaults=True) == expected
+    kind, limits = read_word_answer(answer)
+    assert (kind, limits.model_dump(exclude_defaults=True)) == ("named", expected)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        *("it's a city", "a city", "it is my brother's name", "Delhi", "not a food", "शहर है"),
+        *("it's not an allergy", "I'm not allergic, no allergy", "एलर्जी नहीं है", "खाने की चीज़ नहीं है"),
+    ],
+)
+def test_what_is_no_food_is_understood(answer: str) -> None:
+    assert read_word_answer(answer).kind == "not_food"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        *(
+            "कुछ नहीं",
+            "ok",
+            "haan",
+            "never mind",
+            "skip it",
+            "masala dosa",
+            "veg thali",
+            "make it two",
+        ),
+        *(
+            "make it two",
+            "show me rice",
+            "it's not a food but I can't eat it",
+            "सिंघाड़ा",
+            "पता नहीं",
+            "?",
+            "hmm",
+        ),
+    ],
+)
+def test_anything_else_is_unclear(answer: str) -> None:
+    assert read_word_answer(answer).kind == "unclear"
 
 
 def test_claude_may_not_save_a_word_that_matches_no_menu() -> None:
@@ -314,39 +359,23 @@ async def test_an_unreadable_allergy_is_asked_about_without_the_model(diner: Din
     assert await diner.cart_total() == 0
 
 
-async def test_an_english_word_we_do_not_know_is_left_to_claude_with_a_note(diner: Diner) -> None:
+async def test_an_english_word_we_do_not_know_is_saved_as_it_is(diner: Diner) -> None:
     await diner.say("सिंघाड़ा नहीं")
-    await diner.say(
-        "water chestnut",
-        calls(("save_limits", {"avoid": ["water chestnut"]})),
-        says("Noted."),
-    )
-
-    assert "save it with save_limits" in json.dumps(diner.model.requests[0].messages[-1])
-    assert (await diner.saved_chat())["limits"]["avoid"] == ["water chestnut"]
-
-
-async def test_a_word_that_claude_forgets_to_save_is_still_on_the_ticket(diner: Diner) -> None:
-    await diner.say("सिंघाड़ा नहीं")
-    await diner.say("water chestnut", says("Okay. What would you like?"))
-
-    shown = await diner.say("a dosa", calls(add()), calls(preview()))
-
-    [stamp] = shown.one("preview")["stamps"]
-    assert (stamp["id"], stamp["confirmed"]) == ("सिंघाड़ा", False)
-
-
-async def test_a_saved_word_replaces_the_hindi_one_on_the_ticket(diner: Diner) -> None:
-    await diner.say("सिंघाड़ा नहीं")
-    shown = await diner.say(
-        "water chestnut",
-        calls(("save_limits", {"avoid": ["water chestnut"]})),
-        calls(add()),
-        calls(preview()),
-    )
+    shown = await diner.say("water chestnut", calls(add()), calls(preview()))
 
     [stamp] = shown.one("preview")["stamps"]
     assert (stamp["id"], stamp["confirmed"]) == ("water chestnut", False)
+
+
+async def test_an_answer_only_claude_can_read_comes_with_a_note(diner: Diner) -> None:
+    await diner.say("सिंघाड़ा नहीं")
+    await diner.say("the thing that grows in ponds, you know", says("Okay."))
+    assert "save it with save_limits" in json.dumps(diner.model.requests[0].messages[-1])
+
+    # Claude didn't, so the word stays on the ticket.
+    shown = await diner.say("a dosa", calls(add()), calls(preview()))
+    [stamp] = shown.one("preview")["stamps"]
+    assert (stamp["id"], stamp["confirmed"]) == ("सिंघाड़ा", False)
 
 
 @pytest.mark.parametrize("answer", ["पता नहीं", "ok", "सिंघाड़ा"])

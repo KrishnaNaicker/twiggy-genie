@@ -39,9 +39,13 @@ class Chat:
     placed: PlacedTicket | None = None
     steps: list[Step] = field(default_factory=list)
     attempt: Attempt | None = None
-    # Hindi words that may be allergens, and that the user was asked to say in English. The next
-    # ticket says "Not confirmed" for them, unless the answer has been saved by then.
+    # Hindi words that may be allergens, but that we can't read. Each stays open, and "Not
+    # confirmed" on every ticket, until the user says what it is.
     unread: list[str] = field(default_factory=list)
+    # The one that Genie's last words asked about, all it ever asked about, and what was no food.
+    asking: str | None = None
+    asked: list[str] = field(default_factory=list)
+    not_food: list[str] = field(default_factory=list)
     language: Language = "en"
 
 
@@ -135,6 +139,9 @@ def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
         steps=read_steps(pending),
         attempt=Attempt.model_validate(pending["attempt"]) if pending.get("attempt") else None,
         unread=list(pending.get("unread", [])),
+        asking=pending.get("asking"),
+        asked=list(pending.get("asked", [])),
+        not_food=list(pending.get("not_food", [])),
         language=read_language(pending),
     )
 
@@ -163,5 +170,8 @@ def describe_pending(chat: Chat) -> dict[str, Any]:
         "attempt": chat.attempt.model_dump(mode="json") if chat.attempt else None,
         "steps": [step.model_dump(mode="json") for step in chat.steps],
         "unread": chat.unread,
+        "asking": chat.asking,
+        "asked": chat.asked,
+        "not_food": chat.not_food,
         "language": chat.language,
     }
