@@ -197,8 +197,6 @@ def test_other_limits(message: str, expected: dict[str, Any]) -> None:
         ("मैं मीट मछली कुछ नहीं खाता", "veg"),
         ("हम लोग शाकाहारी हैं", "veg"),
         ("मेरा परिवार जैन है", "jain"),
-        ("जैन खाना चाहिए", "jain"),
-        ("शाकाहारी खाना दिखाओ", "veg"),
         ("main shakahari hoon", "veg"),
         ("sirf veg", "veg"),
         ("main non veg nahi khata", "veg"),

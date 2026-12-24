@@ -99,12 +99,10 @@ DIET = re.compile(
     r"(?P<diet>eggetarian|veg|vegetarian|shakahari|jain)\b"
     r"|\b(?P<only>eggetarian|veg|vegetarian|jain)\s+only\b"
 )
-# "Hum log jain hain", "mera parivar veg hai", "shakahari khana chahiye".
+# "Hum log jain hain", "mera parivar veg hai". "Veg khana dikhao" only asks for a kind of food.
 HINGLISH_DIET = re.compile(
     r"\b(?:(?:hum|main) (?:log|sab|toh?)|(?:mera|meri|hamara|hamari) (?:parivar|family))"
     r" (?:pure |shuddh )?(?P<diet>eggetarian|veg|vegetarian|shakahari|jain) (?:hai|hain|hoon)\b"
-    r"|(?<!\bnon )\b(?P<only>eggetarian|veg|vegetarian|shakahari|jain) (?:khana|food)"
-    r" (?:chahiye|do(?! (?:you|they|we|i)\b)|dena|dikhao|khila|khilao|lao|mangwa)\b"
 )
 # "Main meat nahi khata", but not "yahan meat nahi hai".
 NO_MEAT = re.compile(
@@ -178,15 +176,17 @@ FILLERS = (
     r"(?:wal[aei]|cheese|cheez|kuch|koi|mujhe|humein|hume|main|bhi|bilkul|ekdum|kha|khat[aei])"
 )
 BEFORE_NAHI = rf"(?: {FILLERS}){{0,3}}"
+# "Anda na ho to bhi chalega" means that egg is fine either way.
+NO_MATTER = r" (?:(?:to|toh|phir|tab) )?(?:bhi )?(?:chalega|theek|chal jayega)\b"
 HINGLISH_AVOIDED = (
     re.compile(rf"(?<!\bke )\bbina {HINGLISH_LIST}"),
-    re.compile(rf"\b{HINGLISH_LIST} ke bina\b"),
+    re.compile(rf"\b{HINGLISH_LIST} ke bina\b(?!{NO_MATTER})"),
     re.compile(rf"\b{HINGLISH_LIST} (?:ke (?:alawa|siwa) (?:kuch|sab)|chh?od ?(?:kar|ke))\b"),
     re.compile(
         rf"\bjis(?:me|mein) {HINGLISH_LIST} (?:ho|hai)\b[^.;!?]*\b(?:nahi|nahin|nhi|mat|na)\b"
     ),
     re.compile(rf"(?<!\bsirf )(?<!\bbas )\b{HINGLISH_LIST}{BEFORE_NAHI} (?:nahi|nahin|nhi|mat)\b"),
-    re.compile(rf"\b{HINGLISH_LIST} na (?:da+l|de|ho|le|rakh)\w*"),
+    re.compile(rf"\b{HINGLISH_LIST} na (?:da+l|de|ho|le|rakh)\w*\b(?!{NO_MATTER})"),
     re.compile(rf"\b{HINGLISH_LIST} avoid (?:kar|kijiye)\w*"),
 )
 # Split words, of which the patterns above would only see the second half.
@@ -303,7 +303,7 @@ def find_diet(text: str) -> Diet | None:
         or DENIED_AFTER.match(stated[match.end() :])
     ):
         return None
-    said = match["diet"] or match["only"]
+    said = next(word for word in match.groups() if word)
     if said == "jain":
         return "jain"
     return "eggetarian" if said == "eggetarian" or EATS_EGG.search(text) else "veg"

@@ -280,3 +280,21 @@ def test_asking_for_a_dish_by_name_needs_no_warning(
     dish: str, messages: list[str], pointed_out: set[str]
 ) -> None:
     assert allergens_to_point_out(dish, messages) == pointed_out
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        *("veg khana dikhao", "jain khana chahiye", "veg food do", "anda na ho to bhi chalega"),
+        *("anda na ho to chalega", "anda ke bina bhi chalega"),
+    ],
+)
+def test_a_kind_of_food_is_no_diet_and_doing_without_is_no_allergy(message: str) -> None:
+    assert find_limits(message) == ChatLimits()
+
+
+@pytest.mark.parametrize(
+    "message", ["anda nahi", "anda na ho", "anda na ho to hi dena", "anda ke bina"]
+)
+def test_a_real_no_next_to_them_still_counts(message: str) -> None:
+    assert ChatLimits().merge(find_limits(message)).food_rules.allergens == ["egg"]
