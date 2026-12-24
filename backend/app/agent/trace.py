@@ -48,7 +48,7 @@ def describe_result(tool: str, result: dict[str, Any], words: Words = ENGLISH) -
         case "place_order":
             return words("placed_step", order_id=result["order_id"])
         case "track_order":
-            return words("order_status", status=result["status"].replace("_", " ").lower())
+            return words("order_status", status=words.status(result["status"]))
         case "cancel_order":
             return words("cancelled")
         case _:

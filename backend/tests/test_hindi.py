@@ -270,7 +270,7 @@ async def test_a_hindi_allergy_blocks_the_dish_whatever_the_model_does(diner: Di
 
     assert answer.failures == ["CHAT_LIMIT"]
     stamps = [stamp["label"] for stamp in answer.one("preview")["stamps"]]
-    assert stamps == ["No peanuts"]
+    assert stamps == ["Bina peanut"]
 
 
 async def test_a_hindi_diet_blocks_the_dish_whatever_the_model_does(diner: Diner) -> None:
@@ -294,7 +294,7 @@ async def test_an_unreadable_allergy_is_asked_about_without_the_model(diner: Din
     asked = await diner.say("कुछ तीखा दो, सिंघाड़ा नहीं")
     assert (asked.ending, asked.tools) == ("question", [])
     assert "सिंघाड़ा" in asked.text
-    assert "in English?" in asked.text
+    assert "English mein kya kehte hain?" in asked.text
 
     await diner.say("peanut", calls(add(LEMON_RICE)), says("Not that one."))
     assert (await diner.saved_chat())["limits"]["avoid"] == ["peanut"]
@@ -320,7 +320,7 @@ async def test_without_an_answer_the_ticket_says_not_confirmed(diner: Diner, ans
     shown = await diner.say(answer, calls(add()), calls(preview()))
 
     [stamp] = shown.one("preview")["stamps"]
-    assert (stamp["label"], stamp["confirmed"]) == ("No सिंघाड़ा", False)
+    assert (stamp["label"], stamp["confirmed"]) == ("Bina सिंघाड़ा", False)
     assert "UNVERIFIED_ALLERGENS" in [need["id"] for need in shown.one("preview")["needs"]]
 
 
@@ -333,7 +333,7 @@ async def test_an_old_ticket_cannot_be_ordered_past_an_unreadable_allergy(diner:
     pressed = await diner.press_order(ticket["confirmation_id"])
 
     assert pressed.ending == "awaiting_yes"
-    assert "Not confirmed: सिंघाड़ा" in pressed.text
+    assert "Confirm nahi hai: सिंघाड़ा" in pressed.text
     assert await diner.latest_order() is None
 
 

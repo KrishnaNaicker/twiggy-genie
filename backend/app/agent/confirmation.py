@@ -13,9 +13,11 @@ from pydantic import BaseModel
 
 from app.agent.events import MentionedAllergens, Need, NeedId, PreviewEvent, Stamp, Ticket
 from app.agent.words import ENGLISH, Words
+from app.domain.allergens import SYNONYMS, lookup
 from app.domain.chat_limits import ChatLimits, allergens_to_point_out
 from app.domain.consent import is_clear_yes, is_order_command
 from app.domain.guardrails import HIGH_VALUE_TOTAL, FoodRules, add_avoided
+from app.domain.hindi import to_latin
 from app.domain.money import rupees
 
 STAMPED_DIETS = {"veg", "jain", "eggetarian"}
@@ -112,7 +114,9 @@ def build_stamps(
     if rules.diet in STAMPED_DIETS:
         stamps.append(passed("diet", words(rules.diet), words("every_dish")))
     for allergen in rules.allergens:
-        label = words("no_allergen", name=PLURAL_ALLERGENS.get(allergen, allergen))
+        # "Bina peanut" needs no plural.
+        name = PLURAL_ALLERGENS.get(allergen, allergen) if words is ENGLISH else allergen
+        label = words("no_allergen", name=name.replace("_", " "))
         stamps.append(passed(allergen, label, words("none_listed")))
     if limits.max_total is not None:
         label = words("under", amount=rupees(limits.max_total))
@@ -171,12 +175,20 @@ def may_say(order: PendingOrder, message: str) -> bool:
 
     It once called a dish safe from sesame right above a ticket that said "Not confirmed: sesame".
     """
-    said = message.lower()
+    said = to_latin(message).lower()
     mentioned = [name for dish in order.preview.mentioned_allergens for name in dish.allergens]
     if not order.unverified and not mentioned:
         return True
     names = "|".join(re.escape(name) for name in mentioned) or "allergens?"
-    claims = rf"\bsafe|\ballerg|\bfree\b|\b(?:no|without|bina) (?:any )?(?:{names})"
+    hinglish = "|".join(
+        word
+        for word in SYNONYMS
+        if {found.replace("_", " ") for found in lookup(word)} & {*mentioned}
+    )
+    claims = (
+        rf"\bsafe|\ballerg|\bfree\b|\b(?:no|without|bina) (?:any )?(?:{names})"
+        rf"|\b(?:{hinglish or names})s? (?:(?:bilkul |bhi )?(?:nahi|nahin|nhi)|ke bina)\b"
+    )
     unsure = any(allergen.lower() in said for allergen in order.unverified)
     return not unsure and re.search(claims, said) is None
 

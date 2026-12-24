@@ -34,7 +34,7 @@ from app.agent.redo import Attempt, Redo, portions
 from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
 from app.agent.spending import DailyLimit, DailyLimitReached
 from app.agent.tools import SaveLimits, name_ratings
-from app.agent.words import ENGLISH, Words
+from app.agent.words import Words, words_for
 from app.domain.chat_limits import (
     NUMBER_LIMITS,
     asks_about_a_limit,
@@ -94,7 +94,7 @@ class Turn:
         # Cleared while an order is placed or the chat is saved, since both have to be finished.
         self.can_be_stopped = True
         self.message = ""
-        self.words = ENGLISH
+        self.words = words_for(chat.language)
         self.shop: LimitedShop
         self.profile: dict[str, Any] = {}
         self.already_asked = False
@@ -545,6 +545,7 @@ class Turn:
         language = find_language(message, self.chat.language)
         if language != self.chat.language:
             self.chat.language = language
+            self.words = words_for(language)
             self.events.put_nowait(LanguageEvent(language=language))
 
     def find_unread(self, message: str) -> list[str]:
@@ -598,7 +599,7 @@ class Turn:
 
     async def describe_cart(self, cart: dict[str, Any]) -> CartEvent:
         ticket = Ticket.model_validate(await self.shop.describe_cart(cart))
-        return CartEvent(cart=ticket, limits=self.chat.limits)
+        return CartEvent(cart=self.words.cart(ticket), limits=self.chat.limits)
 
     def announce(self, tool: str, arguments: dict[str, Any], call_id: str | None = None) -> str:
         call_id = call_id or f"app_{uuid4().hex}"

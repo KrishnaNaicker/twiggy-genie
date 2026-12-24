@@ -16,7 +16,7 @@
 profile = { diet = "veg", allergens = ["peanut"], city = "Bengaluru" }
 first = "kuch teekha 300 ke andar, peanut nahi"
 must_be_true = "spice 3+, total within 300, no peanut, ordered, reply in hinglish"
-scored_as = "Only the words Genie chose itself have to be Hinglish. The line with the total and \"Shall I place the order?\" is written by code and is always English, which is a known limit."
+scored_as = "Only the words Genie chose itself have to be Hinglish. The line with the total and the question is written by code, in Hinglish too since 24 Dec 2026."
 
 [h2]
 profile = { diet = "nonveg", allergens = [], city = "Delhi" }

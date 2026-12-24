@@ -65,25 +65,31 @@ async def test_the_second_question_is_unchanged(diner: Diner) -> None:
 
 
 @pytest.mark.parametrize(
-    ("asked", "claude", "kept"),
+    ("asked", "claude", "kept", "ours"),
     [
-        ("two dosas", "Two dosas. Heads up, this goes over your usual ₹500 budget.", "Two dosas."),
+        (
+            "two dosas",
+            "Two dosas. Heads up, this goes over your usual ₹500 budget.",
+            "Two dosas.\n\n2 Mysore Masala Dosa from",
+            "This is ₹186 over your ₹500 budget. Shall I place the order?",
+        ),
         (
             "do dosa chahiye",
             "Do dosa add kiye hain. Yeh aapke ₹500 budget se zyada hai.",
-            "Do dosa add kiye hain.",
+            "Do dosa add kiye hain.\n\nChaat Hub 1 se 2 Mysore Masala Dosa.",
+            "Yeh aapke ₹500 budget se ₹186 zyada hai. Order kar doon?",
         ),
     ],
     ids=["english", "hinglish"],
 )
 async def test_it_is_said_once_even_if_claude_says_it_too(
-    diner: Diner, asked: str, claude: str, kept: str
+    diner: Diner, asked: str, claude: str, kept: str, ours: str
 ) -> None:
     shown = await diner.say(asked, calls(add(quantity=2)), calls(preview(claude)))
 
-    assert shown.text.startswith(f"{kept}\n\n2 ")
+    assert shown.text.startswith(kept)
     assert shown.text.count("budget") == 1
-    assert "This is ₹186 over your ₹500 budget. Shall I place the order?" in shown.text
+    assert shown.text.endswith(ours)
 
 
 async def test_it_is_still_there_after_a_reload(diner: Diner) -> None:

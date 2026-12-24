@@ -1,7 +1,11 @@
 """Every line that code, and not Claude, says in the chat and on the ticket."""
 
+import re
 from collections.abc import Collection
 from typing import Any
+
+from app.agent.events import Ticket
+from app.domain.language import Language
 
 ENGLISH_LINES = {
     # The ticket's question.
@@ -150,6 +154,175 @@ ENGLISH_LINES = {
     "failed": "That didn't work",
 }
 
+# Latin letters only. Names of dishes, places and allergens stay as the menu writes them. "Not
+# listed" and "not confirmed" have to read differently, because only one of them was checked.
+HINGLISH_LINES = {
+    "and": "aur",
+    "or": "ya",
+    "dishes_from": "{place} se {dishes}",
+    "ticket": "{ticket}. Total {total}, {address} tak lagbhag {minutes} minute.",
+    "over_by": "Yeh aapke {budget} budget se {excess} zyada hai.",
+    "not_confirmed": "Confirm nahi hai: {names}. Menu mein iske baare mein nahi likha.",
+    "contains": "{dish} mein {names} hai, jo aapne mana kiya tha.",
+    "shall_i_order": "Order kar doon?",
+    "order_is": "Yeh order {total} ka hai, jo {reasons} hai.",
+    "above": "{limit} se upar",
+    "over_budget": "aapke {budget} budget se zyada",
+    "cannot_confirm": (
+        "Isme {names} hai ya nahi, yeh confirm nahi ho sakta, kyunki menu mein nahi likha."
+    ),
+    "order_anyway": "Phir bhi {total} mein order kar doon?",
+    "placed": (
+        "Order ho gaya. {ticket}, {total}, {address} tak lagbhag {minutes} minute. Order id"
+        " {order_id} hai. Khana banna shuru hone tak aap cancel kar sakte hain."
+    ),
+    "veg": "Veg",
+    "jain": "Jain",
+    "eggetarian": "Eggetarian",
+    "every_dish": "Har dish",
+    "no_allergen": "Bina {name}",
+    "none_listed": "Menu ke hisaab se nahi hai",
+    "under": "{amount} ke andar",
+    "rupees_to_spare": "{amount} bache",
+    "under_each": "Har dish {amount} ke andar",
+    "minutes": "{minutes} min",
+    "minutes_to_spare": "{minutes} min bache",
+    "menu_does_not_say": "Menu mein nahi likha. Pehle restaurant se poochhiye.",
+    "fine_with_high_value": "{limit} se upar hai, phir bhi {total} theek hai",
+    "fine_with_budget": "Mere {budget} budget se zyada hai, phir bhi {total} theek hai",
+    "understand_one": "Mujhe pata hai, {names} confirm nahi hai",
+    "understand_many": "Mujhe pata hai, {names} confirm nahi hain",
+    "just_to_be_sure": "Pakka karne ke liye, abhi ka ticket yeh hai.",
+    "out_of_date": "Woh ticket purana ho gaya, yeh raha naya.",
+    "fresh_ticket": "Yeh raha naya ticket.",
+    "ran_out": "Us ticket ka time khatam ho gaya, isliye sab dobara check kiya.",
+    "profile_changed": "Us ticket ke baad aapki profile badli hai, isliye sab dobara check kiya.",
+    "please_check": "Order se pehle yeh dekh lijiye.",
+    "something_changed": "Us ticket ke baad kuch badal gaya, isliye yeh naya ticket.",
+    "already_ordered": "Us ticket ka order pehle hi ho chuka hai: {order_id}.",
+    "CART_EMPTY": "Cart khaali hai, isliye order nahi hua. Kya khayenge?",
+    "RESTAURANT_CLOSED": (
+        "Woh restaurant band ho gaya, isliye order nahi hua. Kuch waisa hi dhoondh doon?"
+    ),
+    "OUT_OF_DELIVERY_AREA": (
+        "Woh restaurant ab aapke address par deliver nahi karta, isliye order nahi hua. Aapke paas"
+        " kuch dhoondh doon?"
+    ),
+    "ALLERGEN_CONFLICT": (
+        "Cart mein kuch aapke liye safe nahi hai, isliye order nahi hua. Badal doon?"
+    ),
+    "DIET_CONFLICT": (
+        "Cart mein kuch aapki diet ke hisaab se nahi hai, isliye order nahi hua. Badal doon?"
+    ),
+    "cannot_order": (
+        "Cart ab aapki baat se match nahi karta, isliye order nahi hua. Kya badalna hai?"
+    ),
+    "cannot_help": "Sorry, isme madad nahi ho payegi. Kuch khane ka mann hai?",
+    "misfit_one": (
+        "{names} aapki batayi baaton se match nahi karta. Iski jagah kuch aur daal doon?"
+    ),
+    "misfit_many": (
+        "{names} aapki batayi baaton se match nahi karte. Inki jagah kuch aur daal doon?"
+    ),
+    "cart_has": "Cart mein {dishes} hai. Check kar doon, ya kuch badalna hai?",
+    "nothing_yet": "Abhi sahi dish nahi mili. Kaunsi dish ya cuisine chahiye?",
+    "in_english": (
+        "{names} samajh nahi aaya, aur koi allergy ya diet chhootni nahi chahiye. Isko English mein"
+        " kya kehte hain?"
+    ),
+    "limit_user": "Aaj ki Genie ki limit poori ho gayi. Raat 12 baje phir shuru hogi.",
+    "limit_ip": "Aaj aapke network se bahut requests aayi hain. Raat 12 baje phir shuru hoga.",
+    "limit_site": "Aaj Genie ki limit poori ho gayi. Raat 12 baje ke baad milte hain.",
+    "cart_is_safe": "Aapka cart safe hai.",
+    "lost_thought": "Baat beech mein reh gayi. Cart safe hai, please dobara bhejiye.",
+    "resting": "Genie ki chat abhi band hai. Aapka cart safe hai.",
+    "resting_with_ticket": (
+        "Genie ki chat abhi band hai. Cart safe hai, aur ticket ka order button chal raha hai."
+    ),
+    "too_long": "Bahut time lag gaya, isliye rok diya. Please dobara bhejiye.",
+    "no_kitchen": "Abhi kitchen se connection nahi ho raha. Thodi der mein try kijiye.",
+    "our_fault": "Hamari taraf se kuch gadbad hui. Please dobara try kijiye.",
+    "searching_for": "{wanted} dhoondh raha hai",
+    "searching": "Sahi dishes dhoondh raha hai",
+    "reading_menu": "Menu dekh raha hai",
+    "adding": "Dish check karke daal raha hai",
+    "changing_cart": "Cart badal raha hai",
+    "looking_at_cart": "Cart dekh raha hai",
+    "checking_order": "Poora order aur daam check ho raha hai",
+    "placing": "Order ho raha hai",
+    "tracking": "Order dekh raha hai",
+    "cancelling": "Order cancel ho raha hai",
+    "noting_limits": "Aapki limits note ho rahi hain",
+    "working": "Kaam chal raha hai",
+    "found_none": "{city} mein aisa kuch nahi mila",
+    "found_one": "{city} mein 1 sahi jagah dekhi",
+    "found_many": "{city} mein {count} sahi jagah dekhi",
+    "read_menu": "{place} ka menu dekha",
+    "added_before": "{dish} pehle se hai",
+    "added": "{dish} daal di",
+    "changed_before": "Yeh badlav pehle hi ho chuka tha",
+    "cart_is_now": "Cart ab {total} ka hai",
+    "cart_is": "Cart {total} ka hai",
+    "checked": "Saare check ho gaye. Total {total} hai",
+    "placed_step": "Order {order_id} ho gaya",
+    "order_status": "Order: {status}",
+    "cancelled": "Order cancel ho gaya",
+    "no_limits": "Is chat mein koi limit nahi",
+    "limits": "Is chat ki limits: {limits}",
+    "limit_diet": "{diet} khana",
+    "limit_avoid": "bina {name}",
+    "limit_total": "{amount} ke andar",
+    "limit_each": "har dish {amount} ke andar",
+    "limit_minutes": "{minutes} min ke andar",
+    "failed_ALLERGEN_CONFLICT": "Aapke liye safe nahi, isliye nahi daala",
+    "failed_DIET_CONFLICT": "Aapki diet mein nahi, isliye nahi daala",
+    "failed_CHAT_LIMIT": "Aapne jo kaha tha, usse match nahi karta",
+    "failed_NOT_IN_ENGLISH": "Ek shabd clear nahi tha, isliye English mein chahiye",
+    "failed_ALREADY_ADDED": "Waisi ek dish pehle se hai",
+    "failed_OVER_CHAT_LIMIT": "Limit se upar, isliye kuch nahi badla",
+    "failed_OVER_MAX_TOTAL": "Limit se upar, isliye kuch nahi badla",
+    "failed_RESTAURANT_CLOSED": "Woh restaurant band hai",
+    "failed_OUT_OF_DELIVERY_AREA": "Woh restaurant aapke yahan deliver nahi karta",
+    "failed_CART_RESTAURANT_MISMATCH": "Cart mein doosre restaurant ka khana hai",
+    "failed_CART_EMPTY": "Cart khaali hai",
+    "failed_CONFIRMATION_EXPIRED": "Ticket ka time khatam ho gaya",
+    "failed_CONFIRMATION_STALE": "Ticket ke baad cart ya address badla",
+    "failed_CONFIRMATION_USED": "Is ticket ka order ho chuka hai",
+    "failed_CANCEL_NOT_ALLOWED": "Ab cancel nahi ho sakta",
+    "failed_CANCEL_NOT_ASKED": "Aapne cancel nahi kaha",
+    "failed": "Yeh nahi ho paya",
+}
+STATUSES = {
+    "placed": "ho gaya",
+    "accepted": "kitchen ko mil gaya",
+    "preparing": "khana ban raha hai",
+    "out for delivery": "raaste mein hai",
+    "delivered": "pahunch gaya",
+    "cancelled": "cancel ho gaya",
+}
+# Why a dish or a delivery doesn't work. The server only says these in English, as MCP needs them.
+SERVER_REASONS = (
+    (r"Contains (?P<name>.+)\.", "Isme {name} hai."),
+    (
+        r"The name suggests it may contain (?P<name>.+)\.",
+        "Naam se lagta hai isme {name} ho sakta hai.",
+    ),
+    (
+        r"It's non-vegetarian, which doesn't fit a (?P<diet>\w+) diet\.",
+        "Yeh non-veg hai, {diet} diet mein nahi chalegi.",
+    ),
+    (
+        r"It's an egg dish, which doesn't fit a (?P<diet>\w+) diet\.",
+        "Yeh ande wali dish hai, {diet} diet mein nahi chalegi.",
+    ),
+    (r"It isn't marked Jain-friendly\.", "Isko Jain-friendly nahi likha gaya."),
+    (
+        r"(?P<place>.+) is in (?P<there>\w+), but the delivery address is in (?P<here>\w+)\. .+",
+        "{place} {there} mein hai, par delivery address {here} mein. {here} ka restaurant chuniye,"
+        " ya address badliye.",
+    ),
+)
+
 
 class Words:
     def __init__(self, lines: dict[str, str]) -> None:
@@ -162,5 +335,32 @@ class Words:
         *first, final = names
         return f"{', '.join(first)} {self(last)} {final}" if first else final
 
+    def status(self, status: str) -> str:
+        plain = status.replace("_", " ").lower()
+        return STATUSES[plain] if self is HINGLISH else plain
+
+    def reason(self, reason: str) -> str:
+        """Word a reason that the server gave. A new one stays in English, which is still true."""
+        if self is ENGLISH:
+            return reason
+        for pattern, line in SERVER_REASONS:
+            if match := re.fullmatch(pattern, reason):
+                return line.format(**match.groupdict())
+        return reason
+
+    def cart(self, cart: Ticket) -> Ticket:
+        """Word the reasons in a cart that the website shows."""
+        lines = [
+            line.model_copy(update={"blocked_reasons": [*map(self.reason, line.blocked_reasons)]})
+            for line in cart.lines
+        ]
+        problem = cart.delivery_problem and self.reason(cart.delivery_problem)
+        return cart.model_copy(update={"lines": lines, "delivery_problem": problem})
+
 
 ENGLISH = Words(ENGLISH_LINES)
+HINGLISH = Words(HINGLISH_LINES)
+
+
+def words_for(language: Language) -> Words:
+    return HINGLISH if language == "hinglish" else ENGLISH

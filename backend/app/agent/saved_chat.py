@@ -10,6 +10,7 @@ from app.agent import history
 from app.agent.chats import find_chat, read_language, read_order, read_placed, read_steps
 from app.agent.confirmation import PendingOrder
 from app.agent.events import OrderEvent, PlacedTicket, PreviewEvent, Ticket
+from app.agent.words import words_for
 from app.db.models import Confirmation, Order, Restaurant
 from app.domain.chat_limits import ChatLimits
 from app.domain.language import Language
@@ -34,7 +35,7 @@ class SavedChat(BaseModel):
 
 async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
     chat = await find_chat(ctx.session, ctx.user.id, chat_id)
-    pending = read_order(chat.pending)
+    pending, language = read_order(chat.pending), read_language(chat.pending)
     confirmation = await find_confirmation(ctx, pending) if pending else None
     usable = pending and confirmation and can_still_order(ctx, pending, confirmation)
     messages: list[dict[str, Any]] = chat.messages
@@ -42,11 +43,11 @@ async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
         id=chat.id,
         messages=history.readable(messages, read_steps(chat.pending)),
         limits=ChatLimits.model_validate(chat.session_constraints),
-        cart=await describe_ticket(ctx),
+        cart=words_for(language).cart(await describe_ticket(ctx)),
         preview=pending.preview if pending and usable else None,
         placed=await find_late_order(ctx, pending, confirmation) or read_placed(chat.pending),
         busy=chat.busy_until is not None and chat.busy_until > ctx.now,
-        language=read_language(chat.pending),
+        language=language,
     )
 
 
