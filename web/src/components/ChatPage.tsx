@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import type { Ask, Chat } from "@/lib/chat";
-import { pickExamples } from "@/lib/examples";
+import { indianHour, mealAt, pickExamples } from "@/lib/examples";
 import type { Profile, TicketLine } from "@/lib/types";
 import { useChat } from "@/lib/useChat";
 import { useIsPhone } from "@/lib/useIsPhone";
@@ -23,6 +23,9 @@ import { Write } from "./Write";
 export function ChatPage() {
   const { chat, failure, send, retry, removeDish, reopen } = useChat();
   const { data: profile, refresh: reloadProfile } = useLoad<Profile>("/api/me");
+  // It stays the same while a chat is open, so that no button changes under a finger.
+  const [meal, setMeal] = useState(() => mealAt(indianHour()));
+  const examples = profile && pickExamples(profile, meal);
   const tracking = useOrder(chat?.placed?.order.order_id);
   // On a phone the ticket is a sheet. It stays shut until it is tapped, so it never covers a reply.
   const phone = useIsPhone();
@@ -60,6 +63,7 @@ export function ChatPage() {
   function startNewChat() {
     // It may have been changed in another tab.
     reloadProfile();
+    setMeal(mealAt(indianHour()));
     stopReading();
     reopen(true);
   }
@@ -92,6 +96,7 @@ export function ChatPage() {
                 <Talk
                   chat={chat}
                   profile={profile}
+                  examples={examples}
                   orderStatus={tracking.status}
                   onSend={write}
                   onUsual={() => press({ kind: "usual" }, "preview")}
@@ -105,9 +110,7 @@ export function ChatPage() {
                       ? words.yourAnswer
                       : chat.exchanges.length
                         ? words.changeOrAsk
-                        : profile
-                          ? pickExamples(profile).hint
-                          : "Tell Genie what you’d like"
+                        : (examples?.hint ?? "Tell Genie what you’d like")
                   }
                   onSend={write}
                   reading={reading}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { BUTTON_WORDS, findPlacing, type Chat, type Exchange } from "@/lib/chat";
-import { pickExamples } from "@/lib/examples";
+import type { Examples } from "@/lib/examples";
 import { plainText, readMarkdown } from "@/lib/markdown";
 import { joinWords } from "@/lib/marks";
 import { rupees } from "@/lib/money";
@@ -20,6 +20,8 @@ import styles from "./Talk.module.css";
 type Props = {
   chat: Chat;
   profile: Profile | undefined;
+  /** What to try first. It waits for the profile. */
+  examples: Examples | undefined;
   /** How this chat's latest order is doing. */
   orderStatus: OrderStatus | null;
   onSend: (text: string) => void;
@@ -28,7 +30,7 @@ type Props = {
   onNewChat: () => void;
 };
 
-export function Talk({ chat, profile, orderStatus, onSend, onUsual, onRetry, onNewChat }: Props) {
+export function Talk({ chat, profile, examples, orderStatus, onSend, onUsual, onRetry, onNewChat }: Props) {
   const words = useWords();
   const { exchanges, working } = chat;
   const last = exchanges.at(-1);
@@ -98,7 +100,7 @@ export function Talk({ chat, profile, orderStatus, onSend, onUsual, onRetry, onN
                   </p>
                 </li>
               )}
-              {(profile ? pickExamples(profile).buttons : []).map((example) => (
+              {(examples?.buttons ?? []).map((example) => (
                 <li key={example}>
                   <button type="button" className={buttons.plain} onClick={() => onSend(example)}>
                     {example}
