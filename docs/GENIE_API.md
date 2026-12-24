@@ -10,10 +10,11 @@ All routes need `Authorization: Bearer <token>`. Read streams with `fetch`: the 
 |---|---|---|
 | `POST /api/auth/logout` | none | `204`. The token stops working. |
 | `POST /api/genie/conversations` | none | `201 {id}` |
-| `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy, language}` |
+| `GET /api/genie/conversations/{id}` | none | `{id, messages, limits, cart, preview, placed, busy, language, usual}` |
 | `POST /api/genie/conversations/{id}/messages` | `{text, retry}` | stream |
 | `POST /api/genie/conversations/{id}/order` | `{confirmation_id, ticked: []}` | stream |
 | `POST /api/genie/conversations/{id}/ticket` | none | stream. Checks the cart and sends a new `preview`. It never orders. |
+| `POST /api/genie/conversations/{id}/usual` | none | stream. Adds the user's usual to an empty cart and sends its `preview`. It never orders, and uses no model. |
 | `GET /api/orders/{id}/events` | none | stream of `order_status` |
 
 `GET /api/orders` lists the user's 20 latest orders, newest first: `{order_id, restaurant_name, lines,
@@ -90,6 +91,10 @@ Everything the website needs to draw a chat again after a reload.
 - `placed`: `{order, ticket}`, this chat's latest order and the `preview` it came from, or null.
 - `busy`: Genie is still replying. Ask again in a moment.
 - `language`: `en` or `hinglish`, as in the `language` event.
+- `usual`: `{restaurant_id, restaurant_name, lines, total}` with `lines[]` as `{dish_id, name,
+  quantity}`, to offer in a new chat. It needs two orders from one place that weren't cancelled, and
+  has just passed today's diet, allergen, closed and city checks at today's prices. Null once the
+  chat has a message or the cart a dish.
 
 ## Trying again
 

@@ -16,7 +16,8 @@ type Message = dict[str, Any]
 # What the chat keeps when the user presses a button instead of writing.
 BUTTON_PRESSED = "Pressed Place order on the ticket."
 TICKET_RENEWED = "Asked for a fresh ticket."
-BUTTON_TEXTS = {BUTTON_PRESSED, TICKET_RENEWED}
+USUAL_ASKED = "Asked for the usual."
+BUTTON_TEXTS = {BUTTON_PRESSED, TICKET_RENEWED, USUAL_ASKED}
 
 STATE_OPENS, STATE_CLOSES = "<twiggy_state>", "</twiggy_state>"
 

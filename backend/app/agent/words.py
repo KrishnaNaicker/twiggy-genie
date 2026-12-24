@@ -53,6 +53,10 @@ ENGLISH_LINES = {
     "please_check": "Please check this before I order.",
     "something_changed": "Something changed since that ticket, so here's a new one.",
     "already_ordered": "That ticket was already ordered, as {order_id}.",
+    # The usual order.
+    "usual": "Here's your usual, checked again today.",
+    "usual_cart_in_use": "Your cart already has something, so I left it as it is.",
+    "usual_gone": "Your usual can't be ordered today. What would you like instead?",
     # Why there is none. The capitals are the codes that the server refuses with.
     "CART_EMPTY": "Your cart is empty, so there's nothing to order. What would you like?",
     "RESTAURANT_CLOSED": (
@@ -200,6 +204,9 @@ HINGLISH_LINES = {
     "please_check": "Order se pehle yeh dekh lijiye.",
     "something_changed": "Us ticket ke baad kuch badal gaya, isliye yeh naya ticket.",
     "already_ordered": "Us ticket ka order pehle hi ho chuka hai: {order_id}.",
+    "usual": "Yeh raha aapka usual, aaj phir se check kiya.",
+    "usual_cart_in_use": "Cart mein pehle se kuch hai, isliye usko nahi chheda.",
+    "usual_gone": "Aapka usual aaj order nahi ho sakta. Uski jagah kya chahiye?",
     "CART_EMPTY": "Cart khaali hai, isliye order nahi hua. Kya khayenge?",
     "RESTAURANT_CLOSED": (
         "Woh restaurant band ho gaya, isliye order nahi hua. Kuch waisa hi dhoondh doon?"

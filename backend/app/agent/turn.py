@@ -35,6 +35,7 @@ from app.agent.shop import Shop, ShopUnavailable, ToolFailure, open_shop
 from app.agent.spending import DailyLimit, DailyLimitReached
 from app.agent.tools import SaveLimits, name_ratings
 from app.agent.words import Words, words_for
+from app.db.models import User
 from app.domain.chat_limits import (
     NUMBER_LIMITS,
     asks_about_a_limit,
@@ -52,6 +53,8 @@ from app.domain.consent import (
     without_questions,
 )
 from app.domain.language import find_language
+from app.services.context import Context
+from app.services.usual import UsualOrder, find_usual
 
 if TYPE_CHECKING:
     from app.agent.genie import Genie
@@ -180,8 +183,11 @@ class Turn:
             self.shop.limits = chat.limits
             chat.order = None
             self.events.put_nowait(await self.describe_cart(cart))
-        note = " ".join(part for part in notes if part) or None
-        chat.messages.append(history.user_message(message, self.describe_state(cart, note)))
+        state = self.describe_state(cart, " ".join(part for part in notes if part))
+        if not chat.messages and (usual := await self.find_usual()):
+            # For "my usual, please". It stays in the chat, so once is enough.
+            state["usual_order_if_they_ask_for_it"] = usual.model_dump()
+        chat.messages.append(history.user_message(message, state))
         chat.unread = [] if asks_to_cancel(message) else self.find_unread(message)
         if chat.unread:
             # Claude may understand the word, but only code can promise that it isn't skipped. A
@@ -205,6 +211,38 @@ class Turn:
         self.chat.offer = None
         self.chat.messages.append(history.user_message(history.TICKET_RENEWED))
         return await self.preview_again("fresh_ticket")
+
+    async def order_usual(self) -> DoneEvent:
+        """Put the usual on a ticket, with the tools and checks that any dish goes through."""
+        chat = self.chat
+        chat.offer = None
+        chat.messages.append(history.user_message(history.USUAL_ASKED))
+        if (await self.shop.view_cart())["lines"]:
+            return self.conclude(self.words("usual_cart_in_use"), "answered")
+        usual = await self.find_usual()
+        if usual is None:
+            return self.conclude(self.words("usual_gone"), "answered")
+        # Half of it would be worse than nothing, so leaving the page doesn't stop this.
+        self.can_be_stopped = False
+        for position, line in enumerate(usual.lines):
+            wanted = {
+                "dish_id": line.dish_id,
+                "restaurant_id": usual.restaurant_id,
+                "quantity": line.quantity,
+            }
+            added = await self.use_tool(f"app_{uuid4().hex}", "add_to_cart", wanted)
+            if added.get("is_error"):
+                for earlier in usual.lines[:position]:
+                    nothing = {"dish_id": earlier.dish_id, "quantity": 0}
+                    await self.use_tool(f"app_{uuid4().hex}", "update_cart_item", nothing)
+                return self.conclude(self.words("usual_gone"), "answered")
+        return await self.preview_again("usual")
+
+    async def find_usual(self) -> UsualOrder | None:
+        genie = self.genie
+        async with genie.chats.sessions() as session:
+            user = await session.get_one(User, self.caller.user_id)
+            return await find_usual(Context(session, user, genie.settings, now=genie.clock()))
 
     # Placing an order. No model takes part in any of this.
 
@@ -575,7 +613,7 @@ class Turn:
 
     # What the model and the website get told.
 
-    def describe_state(self, cart: dict[str, Any], note: str | None) -> dict[str, Any]:
+    def describe_state(self, cart: dict[str, Any], note: str) -> dict[str, Any]:
         kept = ("dish_id", "name", "quantity", "unit_price", "safe_for_you")
         shown = {
             "restaurant_id": cart["restaurant_id"],

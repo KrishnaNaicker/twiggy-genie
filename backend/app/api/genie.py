@@ -86,3 +86,11 @@ async def renew_ticket(
 ) -> StreamingResponse:
     turn, reply = await genie.start(caller, conversation_id, lambda turn: turn.renew_ticket())
     return stream_response(follow_turn(turn, reply, settings.stream_keep_alive_seconds))
+
+
+@router.post("/{conversation_id}/usual")
+async def order_usual(
+    conversation_id: UUID, caller: StreamCaller, genie: AppGenie, settings: AppSettings
+) -> StreamingResponse:
+    turn, reply = await genie.start(caller, conversation_id, lambda turn: turn.order_usual())
+    return stream_response(follow_turn(turn, reply, settings.stream_keep_alive_seconds))

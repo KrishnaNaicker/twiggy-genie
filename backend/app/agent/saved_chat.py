@@ -17,6 +17,7 @@ from app.domain.language import Language
 from app.services.cart import CartRow, describe_cart, load_items
 from app.services.context import Context
 from app.services.profile import describe_profile
+from app.services.usual import UsualOrder, find_usual
 
 
 class SavedChat(BaseModel):
@@ -31,6 +32,8 @@ class SavedChat(BaseModel):
     # Genie is still replying, so ask again in a moment.
     busy: bool
     language: Language
+    # Something to offer in a chat that hasn't started, while the cart is empty.
+    usual: UsualOrder | None
 
 
 async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
@@ -39,15 +42,17 @@ async def read_chat(ctx: Context, chat_id: UUID) -> SavedChat:
     confirmation = await find_confirmation(ctx, pending) if pending else None
     usable = pending and confirmation and can_still_order(ctx, pending, confirmation)
     messages: list[dict[str, Any]] = chat.messages
+    cart = await describe_ticket(ctx)
     return SavedChat(
         id=chat.id,
         messages=history.readable(messages, read_steps(chat.pending)),
         limits=ChatLimits.model_validate(chat.session_constraints),
-        cart=words_for(language).cart(await describe_ticket(ctx)),
+        cart=words_for(language).cart(cart),
         preview=pending.preview if pending and usable else None,
         placed=await find_late_order(ctx, pending, confirmation) or read_placed(chat.pending),
         busy=chat.busy_until is not None and chat.busy_until > ctx.now,
         language=language,
+        usual=None if messages or cart.lines else await find_usual(ctx),
     )
 
 
