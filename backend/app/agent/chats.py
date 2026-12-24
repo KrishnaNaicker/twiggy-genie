@@ -39,7 +39,8 @@ class Chat:
     placed: PlacedTicket | None = None
     steps: list[Step] = field(default_factory=list)
     attempt: Attempt | None = None
-    # Hindi words that may be allergens, and that the user was just asked to say in English.
+    # Hindi words that may be allergens, and that the user was asked to say in English. The next
+    # ticket says "Not confirmed" for them, unless the answer has been saved by then.
     unread: list[str] = field(default_factory=list)
     language: Language = "en"
 

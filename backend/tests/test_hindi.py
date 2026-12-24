@@ -328,6 +328,29 @@ async def test_an_english_word_we_do_not_know_is_left_to_claude_with_a_note(dine
     assert (await diner.saved_chat())["limits"]["avoid"] == ["water chestnut"]
 
 
+async def test_a_word_that_claude_forgets_to_save_is_still_on_the_ticket(diner: Diner) -> None:
+    await diner.say("सिंघाड़ा नहीं")
+    await diner.say("water chestnut", says("Okay. What would you like?"))
+
+    shown = await diner.say("a dosa", calls(add()), calls(preview()))
+
+    [stamp] = shown.one("preview")["stamps"]
+    assert (stamp["id"], stamp["confirmed"]) == ("सिंघाड़ा", False)
+
+
+async def test_a_saved_word_replaces_the_hindi_one_on_the_ticket(diner: Diner) -> None:
+    await diner.say("सिंघाड़ा नहीं")
+    shown = await diner.say(
+        "water chestnut",
+        calls(("save_limits", {"avoid": ["water chestnut"]})),
+        calls(add()),
+        calls(preview()),
+    )
+
+    [stamp] = shown.one("preview")["stamps"]
+    assert (stamp["id"], stamp["confirmed"]) == ("water chestnut", False)
+
+
 @pytest.mark.parametrize("answer", ["पता नहीं", "ok", "सिंघाड़ा"])
 async def test_without_an_answer_the_ticket_says_not_confirmed(diner: Diner, answer: str) -> None:
     await diner.say("सिंघाड़ा नहीं")

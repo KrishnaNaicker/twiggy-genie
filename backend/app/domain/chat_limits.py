@@ -104,7 +104,7 @@ HINGLISH_DIET = re.compile(
     r"\b(?:(?:hum|main) (?:log|sab|toh?)|(?:mera|meri|hamara|hamari) (?:parivar|family))"
     r" (?:pure |shuddh )?(?P<diet>eggetarian|veg|vegetarian|shakahari|jain) (?:hai|hain|hoon)\b"
     r"|(?<!\bnon )\b(?P<only>eggetarian|veg|vegetarian|shakahari|jain) (?:khana|food)"
-    r" (?:chahiye|do|dena|dikhao|khila|khilao|lao|mangwa)\b"
+    r" (?:chahiye|do(?! (?:you|they|we|i)\b)|dena|dikhao|khila|khilao|lao|mangwa)\b"
 )
 # "Main meat nahi khata", but not "yahan meat nahi hai".
 NO_MEAT = re.compile(

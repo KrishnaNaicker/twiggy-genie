@@ -121,6 +121,7 @@ def test_limits_are_read_from_common_wording(message: str, expected: dict[str, A
         "main veg nahi hoon",
         "hum veg nahi hain",
         "is this veg only?",
+        "what jain food do you have",
         "is this veg only",
         "are you pure veg?",
         "is there no milk in it?",

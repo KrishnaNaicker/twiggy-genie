@@ -188,13 +188,14 @@ class Turn:
             # For "my usual, please". It stays in the chat, so once is enough.
             state["usual_order_if_they_ask_for_it"] = usual.model_dump()
         chat.messages.append(history.user_message(message, state))
-        chat.unread = [] if asks_to_cancel(message) else self.find_unread(message)
-        if chat.unread:
+        unread = [] if asks_to_cancel(message) else self.find_unread(message)
+        if unread:
+            chat.unread = unread
             # Claude may understand the word, but only code can promise that it isn't skipped. A
             # ticket from before knows nothing about it, so nobody may order that one.
             chat.order = None
             self.events.put_nowait(await self.describe_cart(cart))
-            return self.conclude(confirmation.ask_for_english(chat.unread, self.words), "question")
+            return self.conclude(confirmation.ask_for_english(unread, self.words), "question")
         await self.genie.chats.save(chat)
         return await self.talk()
 
@@ -518,7 +519,7 @@ class Turn:
         chat = self.chat
         chat.order = None
         if chat.unread:
-            # The user pressed a button instead of answering.
+            # The user pressed a button instead of answering, or Claude didn't save the answer.
             chat.limits = self.shop.limits = chat.limits.tighten(avoid=chat.unread)
             chat.unread = []
         # Read before the preview, so a change in between shows up as a difference later.
@@ -542,6 +543,8 @@ class Turn:
             raise ToolFailure("INVALID_REQUEST", "Nothing was saved.", problems) from error
         chat = self.chat
         limits = chat.limits.tighten(diet=said.diet, avoid=in_english(said.avoid))
+        if said.avoid or said.diet:
+            chat.unread = []
         from_the_user = numbers_in(self.message) | self.agreed_numbers
         refused = []
         for name in NUMBER_LIMITS:
@@ -602,6 +605,8 @@ class Turn:
             chat.limits = chat.limits.merge(said)
             return None
         if re.search(r"[A-Za-z]{3}", message) and not is_clear_yes(message):
+            # Not forgotten until Claude has saved it. See preview.
+            chat.unread = words
             return (
                 f"The user was asked what {', '.join(words)} is in English, because they may not be"
                 " able to eat it. If their answer names a food or a diet, save it with save_limits"
