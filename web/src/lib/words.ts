@@ -106,6 +106,7 @@ const ENGLISH = {
   stopListening: "Stop listening",
   micLanguage: "Language you speak",
   micNote: "Your browser turns your voice into text, and may send it to its maker.",
+  stopReading: "Stop reading",
   micFailed: "I can’t use the microphone. Please type instead.",
   // Problems that this page, or the API before a reply starts, puts in English. By their code.
   problems: {} as Record<string, string>,
@@ -203,6 +204,7 @@ const HINGLISH: Words = {
   micLanguage: "Aapki bhasha",
   micNote:
     "Aapka browser awaaz ko text banata hai, aur use apni company ko bhej sakta hai.",
+  stopReading: "Padhna band kijiye",
   micFailed: "Mic nahi chal raha. Please type kijiye.",
   problems: {
     UNREACHABLE:

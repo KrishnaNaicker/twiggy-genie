@@ -1,15 +1,16 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import type { Ask } from "@/lib/chat";
+import type { Ask, Chat } from "@/lib/chat";
 import { pickExamples } from "@/lib/examples";
 import type { Profile, TicketLine } from "@/lib/types";
 import { useChat } from "@/lib/useChat";
 import { useIsPhone } from "@/lib/useIsPhone";
 import { useLoad } from "@/lib/useLoad";
 import { useOrder } from "@/lib/useOrder";
-import { wordsFor, WordsContext } from "@/lib/words";
+import { useReadAloud } from "@/lib/useReadAloud";
+import { wordsFor, WordsContext, type Words } from "@/lib/words";
 import styles from "./ChatPage.module.css";
 import { Header } from "./Header";
 import { Notice } from "./Notice";
@@ -32,6 +33,25 @@ export function ChatPage() {
   // Tells screen readers and spell checkers what they are reading.
   const lang = chat?.language === "hinglish" ? "hi-Latn" : undefined;
 
+  // Only the reply to a spoken message is read out, and all of it: the server ends a ticket's reply
+  // with the total, whatever isn't confirmed, and the question.
+  const { reading, read, stop: stopReading, prepare } = useReadAloud();
+  const spokenTo = useRef(false);
+  const answer = chat && !chat.working ? describeAnswer(chat, words) : undefined;
+  useEffect(() => {
+    if (!answer || !spokenTo.current) return;
+    spokenTo.current = false;
+    read(answer);
+  }, [answer, read]);
+
+  /** Send a message. Whatever is still being read out belongs to an older one. */
+  function write(text: string, spoken = false) {
+    stopReading();
+    spokenTo.current = spoken;
+    if (spoken) prepare();
+    void send({ kind: "message", text });
+  }
+
   function shut() {
     setOpen(false);
     toggle.current?.focus();
@@ -40,17 +60,19 @@ export function ChatPage() {
   function startNewChat() {
     // It may have been changed in another tab.
     reloadProfile();
+    stopReading();
     reopen(true);
   }
 
   /** The answer is in the chat, so the sheet gets out of its way. */
   function swap(dish: TicketLine) {
     if (covered) shut();
-    void send({ kind: "message", text: words.swap(dish.name) });
+    write(words.swap(dish.name));
   }
 
   /** Press one of the ticket's buttons. If it leads elsewhere, the reason is in the chat. */
   async function press(ask: Ask, wanted: "order" | "preview") {
+    stopReading();
     if ((await send(ask)) !== wanted && covered) shut();
   }
 
@@ -71,7 +93,7 @@ export function ChatPage() {
                   chat={chat}
                   profile={profile}
                   orderStatus={tracking.status}
-                  onSend={(text) => send({ kind: "message", text })}
+                  onSend={write}
                   onRetry={retry}
                   onNewChat={startNewChat}
                 />
@@ -86,7 +108,9 @@ export function ChatPage() {
                           ? pickExamples(profile).hint
                           : "Tell Genie what you’d like"
                   }
-                  onSend={(text) => send({ kind: "message", text })}
+                  onSend={write}
+                  reading={reading}
+                  onStopReading={stopReading}
                   onNewChat={chat.exchanges.length ? startNewChat : undefined}
                 />
               </>
@@ -140,4 +164,11 @@ export function ChatPage() {
       </div>
     </WordsContext>
   );
+}
+
+/** The last thing Genie said, or what went wrong instead. */
+function describeAnswer({ exchanges }: Chat, words: Words): string | undefined {
+  const last = exchanges.at(-1);
+  if (!last?.trouble) return last?.reply;
+  return words.problems[last.trouble.code] ?? last.trouble.message;
 }

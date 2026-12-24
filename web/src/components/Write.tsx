@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useMicrophone } from "@/lib/useMicrophone";
 import { useWords } from "@/lib/words";
@@ -13,31 +13,40 @@ const LONGEST_MESSAGE = 1000;
 type Props = {
   working: boolean;
   hint: string;
-  onSend: (text: string) => void;
+  /** spoken says whether any of the words came from the microphone. */
+  onSend: (text: string, spoken: boolean) => void;
   onNewChat?: () => void;
+  /** Genie is reading a reply out. */
+  reading: boolean;
+  onStopReading: () => void;
 };
 
-export function Write({ working, hint, onSend, onNewChat }: Props) {
+export function Write({ working, hint, onSend, onNewChat, reading, onStopReading }: Props) {
   const [text, setText] = useState("");
   // What was in the box before the user started to speak.
   const [typed, setTyped] = useState("");
   const words = useWords();
   // Spoken words only fill the box. The user reads them, and sends them like typed ones.
-  const mic = useMicrophone((spoken) =>
-    setText(`${typed} ${spoken}`.trim().slice(0, LONGEST_MESSAGE)),
-  );
+  const spoken = useRef(false);
+  const mic = useMicrophone((heard) => {
+    spoken.current = true;
+    setText(`${typed} ${heard}`.trim().slice(0, LONGEST_MESSAGE));
+  });
 
   function send(event: FormEvent) {
     event.preventDefault();
     if (working || !text.trim()) return;
     mic.drop();
-    onSend(text.trim());
+    onSend(text.trim(), spoken.current);
+    spoken.current = false;
     setText("");
   }
 
   function pressMic() {
     if (mic.listening) return mic.finish();
     if (working) return;
+    // It would hear Genie say "Shall I place the order?".
+    onStopReading();
     setTyped(text);
     mic.start();
   }
@@ -54,6 +63,7 @@ export function Write({ working, hint, onSend, onNewChat }: Props) {
           onChange={(event) => {
             // Correcting a word mustn't be undone by the next one heard.
             mic.drop();
+            if (!event.target.value) spoken.current = false;
             setText(event.target.value);
           }}
           placeholder={mic.listening ? words.listening : hint}
@@ -88,6 +98,11 @@ export function Write({ working, hint, onSend, onNewChat }: Props) {
             {onNewChat && (
               <button type="button" className={buttons.plain} onClick={onNewChat}>
                 {words.newChat}
+              </button>
+            )}
+            {reading && (
+              <button type="button" className={buttons.plain} onClick={onStopReading}>
+                {words.stopReading}
               </button>
             )}
             {mic.failed && <p className={styles.note}>{words.micFailed}</p>}
