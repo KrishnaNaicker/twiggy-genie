@@ -100,6 +100,7 @@ test("a message that was spoken and then rewritten by hand is still read out", a
   await openChat(page);
   await page.getByRole("button", { name: "Speak" }).click();
   await hear(page, "a pav bhaji cheese");
+  await expect(box(page)).toHaveValue("a pav bhaji cheese");
   await box(page).press("End");
   for (let i = 0; i < "cheese".length; i++) await box(page).press("Backspace");
   await box(page).pressSequentially("please");
