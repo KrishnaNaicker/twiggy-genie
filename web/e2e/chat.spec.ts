@@ -9,7 +9,8 @@ test("a reply streams in under the kitchen steps", async ({ page }) => {
   await signIn(page);
   await page.goto("/chat");
   await expect(page.getByText("What are you hungry for?")).toHaveCount(1);
-  await expect(box(page)).toHaveAttribute("placeholder", "Something spicy under ₹300");
+  // Which example it is goes by the time of day. See examples.spec.ts.
+  await expect(box(page)).toHaveAttribute("placeholder", /^Something \w+ under ₹\d+$/);
   await say(page, "Something spicy under ₹300, here in 30 minutes. I’m veg, no peanuts.");
 
   const looked = talk(page).getByText(/^Looked at \d+ places in Delhi that fit$/);
