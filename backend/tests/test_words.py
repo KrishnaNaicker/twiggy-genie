@@ -55,7 +55,7 @@ def test_checked_and_not_confirmed_never_look_the_same() -> None:
     assert unsure == ["not_confirmed", "cannot_confirm", "menu_does_not_say"]
 
 
-def test_krishnas_wording() -> None:
+def test_the_approved_wording() -> None:
     order = make_order(
         total=2450, requires_ack=("HIGH_VALUE", "OVER_BUDGET"), unverified=("sesame",)
     )

@@ -307,20 +307,29 @@ had tried some of them while writing the prompt.
 ## AI usage log
 
 **Claude Code wrote the code,** the tests and these documents, with the model Claude Opus 5.6. Every
-commit names it as co-author. Krishna chose the features and rules, gave the design direction, edited
-the Hinglish wording, and decided what to fix and what to spend.
+commit names it as co-author.
+
+**A second Claude session, a chat in a Claude project, was the guide between Krishna and Claude Code.**
+Krishna told it his ideas in rough form. It put them in order, corrected what wouldn't work, and turned
+them into plans and prompts for Claude Code.
+
+**Krishna** set the goal and said how it should look and work. He made or approved the decisions, after
+judging each suggestion and not just accepting it. He also set the spending limits, and ran and deployed
+the project.
 
 | Tool | Used for |
 |---|---|
-| Claude Code | Planning details, all code, tests and docs |
-| A second, separate Claude session | Reviewing the work after each part. It also wrote the 14 harder eval requests |
+| Claude Code | All code, tests and docs, and the detailed plan for each part |
+| The guide session | The build plan and most of the prompts for Claude Code. The design direction and the mockup of the chat screen. Many of the rules and the changes to the Hinglish wording. The 14 harder eval requests. Reviews of the work, and tests of the live site |
 | Claude Sonnet 5.6 and Haiku 5.5 | The model inside Genie, and in the evals |
+
+Krishna approved the plan, the design, the rules and the wording. We know of no other AI tools.
 
 **How the work was checked:**
 
 - Tests for every rule, run on each push. In the last review rounds, each bug first got a test that
   failed.
-- Reviews by the separate session, which had not written the code.
+- Reviews by the guide session, which had not written the code but had written much of the plan.
 - Evals that score from the database and the tool calls. Only for requests that can't be met do they
   also check Genie's words. Their safety check shares no code with the app's rules.
 - Reading the saved chats, because a passing score can hide a bad answer.

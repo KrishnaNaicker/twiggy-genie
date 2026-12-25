@@ -1,5 +1,6 @@
-# Fourteen harder requests. They were written with a separate Claude session, the one that reviewed
-# the work, so neither the prompt nor the code had seen them before the first run.
+# Fourteen harder requests. They were written by a separate Claude session, which also wrote the
+# plan and reviewed the work, but not the code. So neither the prompt nor the code had seen them
+# before the first run.
 #
 # first          the user's first message, word for word
 # then           what the user says later, and at which moment:

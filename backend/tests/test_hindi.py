@@ -82,7 +82,7 @@ def test_an_order_command(message: str) -> None:
 @pytest.mark.parametrize(
     "message",
     [
-        # Krishna's three.
+        # These three were asked for by name.
         *("हाँ लेकिन रुको", "अभी नहीं", "मत करो"),
         *("नहीं", "नही", "ना", "न", "नो", "जी नहीं", "हाँ नहीं", "हाँ मत", "ठीक नहीं है"),
         *("अभी मत करो", "ऑर्डर मत करो", "ऑर्डर नहीं", "रुको", "हाँ रुको", "हाँ पर रुको"),
