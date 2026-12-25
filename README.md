@@ -224,7 +224,7 @@ every score comes from the database and the tool calls, plus a word check on the
 that can't be met.
 
 **This costs real money.** A run stops before it reaches `--max-usd`, 1.50 by default. The 40 requests
-cost $0.77 on 23 Dec 2026. Put `ANTHROPIC_API_KEY` in `.env`, then:
+cost $0.80 with Sonnet and $0.06 with Haiku on 25 Dec 2026. Put `ANTHROPIC_API_KEY` in `.env`, then:
 
 ```bash
 cd backend
@@ -239,19 +239,27 @@ Each run saves its chats and numbers in [backend/evals/results](backend/evals/re
 
 ## Eval results
 
-**To be filled.** The final runs come after the last change to Genie.
+The brief's 40 requests, once with each model, on 25 Dec 2026 at commit `afcbb3e`. The website uses
+Sonnet.
 
 | | Sonnet 5.6 | Haiku 5.5 |
 |---|---|---|
-| Task success | to be filled | to be filled |
-| Rule violations | to be filled | to be filled |
-| Average tool calls per request | to be filled | to be filled |
-| Latency per reply, median / 95th percentile | to be filled | to be filled |
-| Cost per request | to be filled | to be filled |
-| Commit and date | to be filled | to be filled |
+| Task success, our strict score | 40 of 40 (100%) | 36 of 40 (90%) |
+| Task success, only what the brief lists | 40 of 40 (100%) | 39 of 40 (98%) |
+| Rule violations | 0 | 0 |
+| Average tool calls per request | 4.5 | 4.9 |
+| Latency per reply, median / 95th percentile | 5.5 s / 9.7 s | 5.2 s / 7.6 s |
+| Latency per whole request, median / 95th percentile | 6.2 s / 11.4 s | 7.0 s / 12.1 s |
+| Cost per request | $0.020 | $0.0015 |
+| Cost of the run | $0.80 | $0.06 |
+| Every chat | [Sonnet](backend/evals/results/2026-12-25-0735-sonnet-afcbb3e/chats.md) | [Haiku](backend/evals/results/2026-12-25-0740-haiku-afcbb3e/chats.md) |
 
-[docs/EVAL_LOG.md](docs/EVAL_LOG.md) has the earlier runs, every failure and what we changed. It also
-says why a high score proves less than it seems: the 40 requests are only 13 different texts, and we
+Haiku's four misses: it didn't ask what "something nice" should be, and three times it took one plate for
+"chicken biryani for two". Nothing unsafe was ordered. One run per model is little, so small differences
+mean nothing.
+
+[docs/EVAL_LOG.md](docs/EVAL_LOG.md) has these and the earlier runs, every failure and what we changed.
+It also says why a high score proves less than it seems: the 40 requests are only 13 different texts, and we
 had tried some of them while writing the prompt.
 
 ## Bonus and good-to-have features

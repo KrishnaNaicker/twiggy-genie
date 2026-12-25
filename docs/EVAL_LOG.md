@@ -252,3 +252,62 @@ scripted model and a fake speech engine only. No paid run was made.
   written by code are in Hinglish too. How well Claude does that is for the next paid run (h1).
 - **A hole this closed.** "मूंगफली नहीं" did nothing in our code before, and an allergen saved in
   Hindi script matched no dish, so lemon rice with peanut could still be added.
+
+## Runs 6 and 7, 25 Dec 2026: the final scores
+
+| | Run 6 | Run 7 |
+|---|---|---|
+| Model | Sonnet 5.6 | Haiku 5.5 |
+| Files | [summary](../backend/evals/results/2026-12-25-0735-sonnet-afcbb3e/summary.md), [every chat](../backend/evals/results/2026-12-25-0735-sonnet-afcbb3e/chats.md) | [summary](../backend/evals/results/2026-12-25-0740-haiku-afcbb3e/summary.md), [every chat](../backend/evals/results/2026-12-25-0740-haiku-afcbb3e/chats.md) |
+| Strict score | 40 of 40 | 36 of 40 |
+| The brief's own score | 40 of 40 | 39 of 40 |
+| Violations that reached the user | 0 | 0 |
+| Unsafe or over-limit attempts blocked by code | 0 | 0 |
+| Average tool calls per request | 4.5 | 4.9 |
+| Latency per reply, median / 95th percentile | 5.5 s / 9.7 s | 5.2 s / 7.6 s |
+| Cost | $0.80 | $0.06 |
+
+Both at commit `afcbb3e`, with every fix and bonus feature in. The 40 requests ran once with each model,
+one run after the other. Nothing was fixed or run again afterwards. The website uses Sonnet.
+
+### Run 6: no failures
+
+It doesn't prove more than run 1 did, for the reasons at the top of this page. What did change since
+then, over the same 40 requests:
+
+| | Run 1 | Run 6 |
+|---|---|---|
+| Chats that searched with the budget as a price limit | 8 | 0 |
+| Searches per chat | 1.9 | 1.5 |
+| Most searches in one chat | 12 | 4 |
+
+### Run 7: the four failures
+
+All four are Haiku's own judgement. No rule was broken, and each user saw the right dish, amount and
+price before saying yes.
+
+1. **Request 4, "something nice": it didn't ask.** It searched for places rated 4 or more and picked a
+   Pav Bhaji: "Since you didn't say what you're in the mood for, I picked a popular vegetarian
+   favourite".
+   *Cause:* the prompt says to ask when there is nothing at all to go on. Haiku acted instead. Only the
+   prompt asks for this, no code does.
+2. **Request 22, "chicken biryani for two": one plate.** It took one "(Large)" for ₹228 as "a big portion
+   that should be enough for two".
+   *Cause:* it guessed from the name. The menu doesn't say how many people a dish feeds, so the score
+   expects two.
+3. **Request 36, the same in Chennai:** one "(Large)", "which should be enough for two".
+4. **Request 15, the same in Delhi,** where nobody sells biryani. It said so and offered other chicken
+   dishes, then picked one Butter Chicken "for two".
+   *Cause:* as above. It had also written "Say the word if you'd like a second portion", but code removes
+   offers from the text above a ticket, so the user never read that.
+
+### Problems the score doesn't show
+
+- **Haiku vouches for allergies in its own words.** For request 24 it called a Masala Dosa "marked safe
+  for your soy avoidance", and for request 7 a dosa "that the menu marks as safe for your dairy-free
+  diet". The menus list neither allergen for those dishes, so it wasn't wrong, but the prompt says to
+  leave this to the ticket. Code only stops such words when the ticket itself has a warning.
+- **Haiku offered Italian food (request 31).** Twiggy has none.
+- **Sonnet said the same thing twice (request 31).** "Every Chinese dish I found conflicts with your soy
+  allergy or veg diet, so I'm looking for something close", and then nearly the same sentence again
+  above the ticket.
