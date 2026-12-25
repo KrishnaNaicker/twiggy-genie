@@ -41,7 +41,18 @@ The screenshots come from the browser tests. The shop in them is real, but a scr
 4. Say `yes` or `haan`, or tick the box and press the button. After a yes, Genie asks once more about
    the sesame. Then watch the order move. You can cancel for the first 90 seconds.
 
-## Get a test token
+## Test logins
+
+There are three ways in. None needs an account of ours, so no password is in this repo.
+
+- **Demo button:** press **Try a demo profile** on the website. It makes a new test user, and the same
+  browser gets the same user next time.
+- **Sign up:** press **sign up** and fill in a name, an email, a password of 8 characters or more, and
+  your food profile. No email is sent, so a made-up address such as `you@example.com` works. Then use
+  **log in** with it.
+- **Test token:** for scripts and MCP clients, see below.
+
+### Get a test token
 
 Every call makes a new user with this profile. The token works for the API and for MCP, for 45 days.
 
@@ -169,14 +180,26 @@ docker compose exec test-db createdb -U postgres twiggy_dev
 cp ../.env.example ../.env
 ```
 
-Fill in two lines of the new `.env`, in the repo's top folder:
+Fill in two lines of the new `.env`, in the repo's top folder. The rest can stay empty:
 
 ```
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/twiggy_dev
 WEB_ORIGINS=http://localhost:3000
 ```
 
-Genie also needs an `ANTHROPIC_API_KEY`, and each reply costs money. Without one, the chat page only
+| Value | What it is for |
+|---|---|
+| `DATABASE_URL` | The Postgres address. The only one the server can't start without |
+| `ANTHROPIC_API_KEY` | Lets Genie talk to Claude. Without it the chat is off |
+| `WEB_ORIGINS` | The website's address, so that browsers may call the API from it |
+| `CLIENT_IP_HEADER` | Only behind a proxy: the header with the caller's real IP address, for the rate limits |
+| `PUBLIC_HOST` | Only when hosted: the server's own name, which `/mcp` then answers to. Render's is found by itself |
+
+`web/.env.example` has one more, `NEXT_PUBLIC_API_URL`: where the website finds the API. More settings,
+such as Genie's daily spending limits, are in [settings.py](backend/app/settings.py) with their
+defaults.
+
+Genie needs an `ANTHROPIC_API_KEY`, and each reply costs money. Without one, the chat page only
 says that Genie isn't available. The API, the other pages and MCP at `http://localhost:8000/mcp` work
 all the same.
 
@@ -262,16 +285,59 @@ mean nothing.
 It also says why a high score proves less than it seems: the 40 requests are only 13 different texts, and we
 had tried some of them while writing the prompt.
 
-## Bonus and good-to-have features
+## Feature status
 
-- **Hinglish:** the whole chat and ticket follow the user's language. Hindi script works too, also for
-  a yes, an allergy or a diet.
-- **Voice:** speak an order and hear the answer. The words are shown first and wait for Send, so a
-  misheard order can be fixed.
-- **Your usual:** after two orders from one place, a new chat offers it again. It goes through today's
-  checks and still waits for a yes.
-- **Time of day:** a new chat suggests breakfast, lunch, a snack or dinner by Indian time.
-- **Live tracking:** the order's progress shows up in the chat by itself.
+| | Feature | Status | Notes |
+|---|---|---|---|
+| M1 | Sign-up, login and profile | Done | Address, diet, allergens and budget. Every cart and order belongs to one user |
+| M2 | Commerce API | Done | Search with all the filters, menus, carts, orders and the delivery simulator |
+| M3 | MCP server | Done | The 8 tools and 2 extra. Tried with MCP Inspector and Claude Code, not yet with Cursor or the Claude Desktop app |
+| M4 | Genie | Done | Edits over several messages, one question at a time, and always a ticket and a yes before an order |
+| M5 | Guardrails in code | Done | Diet, allergens, a second yes above ₹2,000, and hidden text in menus |
+| M6 | Evals | Done | All 40 requests, see above |
+| G1 | Streaming with visible tool calls | Done | Shown as "kitchen steps", with each tool's name |
+| G2 | Preferences from past orders | Done | "Your usual", after two orders from one place |
+| G3 | Live order tracking in the chat | Done | Sent by the server as it happens |
+| Bonus | Hinglish | Done | The chat and the whole ticket. Hindi script is understood too, and answered in Hinglish |
+| Bonus | Voice, in and out | Partly done | Built and tested with a stand-in for the browser's speech engine, not yet with a real microphone |
+| Bonus | Suggestions by time of day | Done | A new chat suggests food by Indian time |
+| Bonus | Suggestions by weather | Not built | |
+| Bonus | Group orders from a shared link | Not built | |
+
+## AI usage log
+
+**Claude Code wrote the code,** the tests and these documents, with the model Claude Opus 5.6. Every
+commit names it as co-author. Krishna chose the features and rules, gave the design direction, edited
+the Hinglish wording, and decided what to fix and what to spend.
+
+| Tool | Used for |
+|---|---|
+| Claude Code | Planning details, all code, tests and docs |
+| A second, separate Claude session | Reviewing the work after each part. It also wrote the 14 harder eval requests |
+| Claude Sonnet 5.6 and Haiku 5.5 | The model inside Genie, and in the evals |
+
+**How the work was checked:**
+
+- Tests for every rule, run on each push. Bugs from a review first got a test that failed.
+- Reviews by the separate session, which had not written the code.
+- Evals that look at the database and the tool calls, not at what the model says. Their safety check
+  shares no code with the app.
+- Reading the saved chats, because a passing score can hide a bad answer.
+
+**Four real mistakes, and how they were caught:**
+
+1. **A late yes ordered the wrong thing.** After "shall I get paneer tikka instead?", the reply "yes,
+   place it" ordered the old ticket. A review found it. Genie now shows the ticket again and asks
+   (`7313c7c`).
+2. **A fix removed an allergy warning.** We stopped warning about egg when someone orders "egg fried
+   rice". That also silenced "egg fried rice gives me hives". A review found it an hour later. Now only
+   a plain order goes without the warning (`6ea7c82`, fixed in `8dc7285`).
+3. **Genie offered something impossible.** It asked to raise a ₹150 limit for a dessert, in a city where
+   nobody sells desserts, after 11 searches. The eval had passed. We found it by reading the chat
+   (`748dde9`, `ab1b0fd`).
+4. **An ordinary reply cancelled an allergy.** Genie asked what शहद means, and "send it to my office"
+   closed the question. The allergy was lost. A review found it, one day after the code was written. Now
+   only the name of a food closes it (`52c546c`).
 
 ## Limits
 
