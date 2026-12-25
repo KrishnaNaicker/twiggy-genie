@@ -67,6 +67,46 @@ The user writes "something spicy under ₹300, no peanuts".
    30 seconds, cooking after 90, then on the way and delivered. Cooking and driving run 15 times faster
    than real life. The website listens on a stream that sends each change.
 
+## Data model
+
+```mermaid
+erDiagram
+    users ||--o{ api_tokens : "logs in with"
+    users ||--o| carts : has
+    users ||--o{ cart_items : "has in the cart"
+    users ||--o{ confirmations : previews
+    users ||--o{ orders : places
+    users ||--o{ conversations : chats
+    restaurants ||--o{ dishes : serves
+    restaurants ||--o{ carts : "is the cart's kitchen"
+    restaurants ||--o{ orders : cooks
+    dishes ||--o{ cart_items : "is in"
+    confirmations ||--o| orders : becomes
+```
+
+| Table | What a row is |
+|---|---|
+| `users` | A person: login, diet, allergens, budget and delivery address |
+| `api_tokens` | A login. Only a hash of the token, with an end date |
+| `restaurants`, `dishes` | The dataset, loaded once. Users never change it |
+| `carts` | A user's one cart, and the restaurant it is from |
+| `cart_items` | One dish in a user's cart, 1 to 20 of it |
+| `confirmations` | A preview: the total, what it covered, when it ends and whether it was used |
+| `orders` | A placed order, with its own copy of the dishes, prices and address |
+| `conversations` | A chat with Genie: its messages, its limits and the waiting ticket |
+| `model_spend` | What Claude cost per day, for a user, an IP address or the whole site |
+
+**How a cart or an order belongs to one user:**
+
+- **Every private row carries a `user_id`.** For `carts` it is the primary key, so nobody can have two.
+- **The user comes only from the token.** No route and no tool takes a user id.
+- **Every lookup asks for the id and the user together.** Someone else's order or confirmation id gets
+  the same answer as a made-up one, so nobody can find out that it exists.
+- **One confirmation makes one order at most.** The database itself refuses a second order with the same
+  `confirmation_id`.
+
+An order keeps copies instead of pointing at the menu, so a later price change can't rewrite the past.
+
 ## Why the confirmation id lives in code
 
 A prompt is a request. Code is a lock.
