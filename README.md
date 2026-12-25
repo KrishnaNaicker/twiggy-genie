@@ -318,10 +318,11 @@ the Hinglish wording, and decided what to fix and what to spend.
 
 **How the work was checked:**
 
-- Tests for every rule, run on each push. Bugs from a review first got a test that failed.
+- Tests for every rule, run on each push. In the last review rounds, each bug first got a test that
+  failed.
 - Reviews by the separate session, which had not written the code.
-- Evals that look at the database and the tool calls, not at what the model says. Their safety check
-  shares no code with the app.
+- Evals that score from the database and the tool calls. Only for requests that can't be met do they
+  also check Genie's words. Their safety check shares no code with the app's rules.
 - Reading the saved chats, because a passing score can hide a bad answer.
 
 **Four real mistakes, and how they were caught:**
