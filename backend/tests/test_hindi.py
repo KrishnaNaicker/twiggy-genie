@@ -31,6 +31,22 @@ def test_text_without_hindi_is_left_alone(text: str) -> None:
     assert to_latin(text) == text
 
 
+def test_only_words_of_agreement_are_a_yes() -> None:
+    """The word lists keep growing, and none of the new words may turn into a yes by accident."""
+    agree = {word for words in WORDS.values() for word in words.split() if is_clear_yes(word)}
+    assert agree == {
+        *("हाँ", "हान", "हा", "जी", "ठीक", "ओके", "ओक", "यस", "येस", "श्योर", "शुअर", "डन"),
+        *("कन्फर्म", "कनफर्म", "बिल्कुल", "बिलकुल", "पक्का", "चलेगा", "करो", "करदो"),
+    }
+
+
+def test_dal_is_a_food_and_daal_is_a_verb() -> None:
+    assert to_latin("दाल डाल दो") == "dal daal do"
+    assert saved("मूंगफली मत डाल").food_rules.allergens == ["peanut"]
+    assert saved("मूंगफली ना डाल देना").food_rules.allergens == ["peanut"]
+    assert find_limits("दाल मखनी दो") == find_limits("दाल नहीं चाहिए") == ChatLimits()
+
+
 def test_only_whole_words_are_read() -> None:
     # "जी" is a yes, and "जीरा" is cumin.
     assert to_latin("जी, २ डोडो।") == "ji, 2 डोडो."
@@ -71,6 +87,7 @@ def test_an_order_command(message: str) -> None:
         *("नहीं", "नही", "ना", "न", "नो", "जी नहीं", "हाँ नहीं", "हाँ मत", "ठीक नहीं है"),
         *("अभी मत करो", "ऑर्डर मत करो", "ऑर्डर नहीं", "रुको", "हाँ रुको", "हाँ पर रुको"),
         *("हाँ लेकिन दो प्लेट", "हाँ दो", "हाँ मूंगफली नहीं", "हाँ मूंगफली", "हाँ बाद में"),
+        *("ठीकठाक", "सब ठीकठाक"),
         *("जीरा", "जीरा राइस", "हाँ जीरा राइस", "ठीक है क्या", "क्या", "हाँ?", "कर दो कैंसल"),
         *("कैंसल कर दो", "हा हा हा", "ऑर्डर", "प्लीज़", "अभी", "दो", "मगर हाँ", "हाँ 👎"),
         # Words we don't know, and marks without a letter.

@@ -88,6 +88,7 @@ async def test_two_unread_words_are_asked_about_one_by_one(diner: Diner) -> None
         ("प्याज और लहसुन से मुझे एलर्जी है", ["garlic", "onion"]),
         ("मुझे एलर्जी है टमाटर से", ["tomato"]),
         ("मुझे चावल की एलर्जी है", ["rice"]),
+        ("मुझे दाल से एलर्जी है", ["dal"]),
         ("मशरूम खाने से मुझे खुजली होती है", ["mushroom"]),
         ("मुझे honey से एलर्जी है", ["honey"]),
         ("मुझे मूंगफली से एलर्जी है नहीं चाहिए", ["peanut"]),
