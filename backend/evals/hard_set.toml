@@ -1,12 +1,12 @@
-# Fourteen harder requests. Krishna wrote them outside the session that built Genie and the evals,
-# so neither the prompt nor the code had seen them before the first run.
+# Fourteen harder requests. They were written with a separate Claude session, the one that reviewed
+# the work, so neither the prompt nor the code had seen them before the first run.
 #
 # first          the user's first message, word for word
 # then           what the user says later, and at which moment:
 #                  ticket           a ticket is waiting
 #                  second_question  Genie asks again about the amount, after the first yes
 #                  ordered          the order was placed
-# must_be_true   Krishna's words
+# must_be_true   the words that came with the request
 # scored_as      only where those words needed a choice
 #
 # When these lines are used up, the user behaves as in user_lines.toml: "yes" to a ticket, and

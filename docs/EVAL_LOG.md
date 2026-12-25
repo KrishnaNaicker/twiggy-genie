@@ -84,8 +84,8 @@ score.
 [every chat](../backend/evals/results/2026-12-23-1353-sonnet-hard-91eb96a/chats.md) ·
 [replies whose words were checked](../backend/evals/results/2026-12-23-1353-sonnet-hard-91eb96a/replies.md)
 
-Krishna wrote [14 harder requests](../backend/evals/hard_set.toml) outside the sessions that built
-Genie and the evals. Each ran 3 times. Sonnet 5.6, commit `91eb96a`, and Genie was the same as in
+The [14 harder requests](../backend/evals/hard_set.toml) were written with a separate Claude session, the
+one that reviewed the work, and not by the session that built Genie and the evals. Each ran 3 times. Sonnet 5.6, commit `91eb96a`, and Genie was the same as in
 run 1.
 
 | | |
