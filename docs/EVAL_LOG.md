@@ -75,8 +75,7 @@ These passed, but reading the chats turned them up. Nothing is changed yet.
 
 ### Verdicts on the word check
 
-Pending. Krishna reads the 17 replies in replies.md, and any disagreement goes here and into the
-score.
+Not done. Nobody has checked these 17 verdicts by hand, so they rest on the word check alone.
 
 ## Run 2, 23 Dec 2026: the hard set, before any change to Genie
 
