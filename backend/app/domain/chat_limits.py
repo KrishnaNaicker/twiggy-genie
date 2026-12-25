@@ -330,10 +330,16 @@ def find_unread_limits(message: str) -> list[str]:
     return read_hindi_refusals(message).unread
 
 
+def find_unread_allergies(message: str) -> list[str]:
+    """List those that the message calls an allergy."""
+    return read_hindi_refusals(message).unread_allergies
+
+
 def read_hindi_refusals(message: str) -> Refused:
     """Read what a message in Hindi script refuses. Nothing is refused in "क्या इसमें शहद है?"."""
     allergies: list[str] = []
     unread: list[str] = []
+    unread_allergies: list[str] = []
     if has_hindi(message):
         for sentence in SENTENCE.findall(to_latin(message).lower()):
             asks = STARTS_A_QUESTION.match(sentence) or ENDS_WITH_KYA.search(sentence)
@@ -345,7 +351,9 @@ def read_hindi_refusals(message: str) -> Refused:
             found = find_refused(sentence)
             allergies += found.allergies
             unread += found.unread
-    return Refused(list(dict.fromkeys(allergies)), list(dict.fromkeys(unread)))
+            unread_allergies += found.unread_allergies
+    everything = (allergies, unread, unread_allergies)
+    return Refused(*(list(dict.fromkeys(found)) for found in everything))
 
 
 def find_allergens(text: str) -> list[str]:

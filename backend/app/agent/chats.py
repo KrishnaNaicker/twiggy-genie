@@ -46,6 +46,9 @@ class Chat:
     asking: str | None = None
     asked: list[str] = field(default_factory=list)
     not_food: list[str] = field(default_factory=list)
+    # Those called an allergy, which only their name can close, and those that have been named.
+    allergies: list[str] = field(default_factory=list)
+    named: list[str] = field(default_factory=list)
     language: Language = "en"
 
 
@@ -142,6 +145,8 @@ def open_chat(saved: Conversation, turn_id: UUID) -> Chat:
         asking=pending.get("asking"),
         asked=list(pending.get("asked", [])),
         not_food=list(pending.get("not_food", [])),
+        allergies=list(pending.get("allergies", [])),
+        named=list(pending.get("named", [])),
         language=read_language(pending),
     )
 
@@ -173,5 +178,7 @@ def describe_pending(chat: Chat) -> dict[str, Any]:
         "asking": chat.asking,
         "asked": chat.asked,
         "not_food": chat.not_food,
+        "allergies": chat.allergies,
+        "named": chat.named,
         "language": chat.language,
     }

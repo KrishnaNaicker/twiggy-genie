@@ -77,6 +77,71 @@ async def test_two_unread_words_are_asked_about_one_by_one(diner: Diner) -> None
     assert await stamps_on_a_ticket(diner) == {"honey": False, "कटहल": False}
 
 
+ALLERGY = "मेरे भाई को शहद से एलर्जी है"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        *("send it to my office", "order from a different place", "Delhi", "it's a city"),
+        *("that's my friend's name", "it's not a food", "not an allergy", "शहर है", "never mind"),
+        *("chocolate shake", "extra napkins", "it's for my brother", "for my brother"),
+        *("it's urgent", "that's all", "he's five", "my usual please", "gulab jamun", "raita"),
+        *("butter chicken", "veg only", "no onion", "the thing bees make", "Chaat Corner"),
+    ],
+)
+async def test_nothing_but_its_name_closes_an_allergy(diner: Diner, reply: str) -> None:
+    assert (await diner.say(ALLERGY)).ending == "question"
+    await diner.say(reply, says("Okay."))
+    assert (await stamps_on_a_ticket(diner))["शहद"] is False
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ["honey for my brother", "it's honey for my brother", "he is allergic to honey", "honey"],
+)
+async def test_the_name_is_found_in_a_longer_reply(diner: Diner, reply: str) -> None:
+    await diner.say(ALLERGY)
+    await diner.say(reply, says("Noted."))
+    assert (await diner.saved_chat())["limits"]["avoid"] == ["honey"]
+    assert await stamps_on_a_ticket(diner) == {"honey": False}
+
+
+@pytest.mark.parametrize(
+    "reply", ["send it to my office", "order from a different place", "Delhi", "it's for my friend"]
+)
+async def test_a_refused_word_needs_a_direct_explanation_too(diner: Diner, reply: str) -> None:
+    await diner.say("शहद नहीं")
+    await diner.say(reply, says("Okay."))
+    assert await stamps_on_a_ticket(diner) == {"शहद": False}
+
+
+async def test_an_allergy_opens_a_dropped_word_again(diner: Diner) -> None:
+    await diner.say("शहद नहीं")
+    await diner.say("it's a city", says("Okay."))
+    assert await stamps_on_a_ticket(diner) == {}
+
+    again = await diner.say("मुझे शहद से एलर्जी है")
+
+    assert (again.ending, "शहद" in again.text) == ("question", True)
+    await diner.say("it's a city", says("Okay."))
+    assert await stamps_on_a_ticket(diner) == {"शहद": False}
+
+
+async def test_a_refused_word_that_turns_out_to_be_an_allergy_stays(diner: Diner) -> None:
+    await diner.say("शहद नहीं")
+    await diner.say(ALLERGY, says("Okay."))
+    await diner.say("it's a city", says("Okay."))
+    assert await stamps_on_a_ticket(diner) == {"शहद": False}
+
+
+async def test_a_word_that_was_named_is_not_opened_twice(diner: Diner) -> None:
+    await diner.say(ALLERGY)
+    await diner.say("honey", says("Noted."))
+    assert (await diner.say(ALLERGY, says("Haan, yaad hai."))).ending == "answered"
+    assert await stamps_on_a_ticket(diner) == {"honey": False}
+
+
 # Any allergy named in Hindi script is saved or asked about.
 
 

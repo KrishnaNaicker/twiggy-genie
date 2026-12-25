@@ -87,8 +87,17 @@ def test_an_order_command(message: str) -> None:
         *("नहीं", "नही", "ना", "न", "नो", "जी नहीं", "हाँ नहीं", "हाँ मत", "ठीक नहीं है"),
         *("अभी मत करो", "ऑर्डर मत करो", "ऑर्डर नहीं", "रुको", "हाँ रुको", "हाँ पर रुको"),
         *("हाँ लेकिन दो प्लेट", "हाँ दो", "हाँ मूंगफली नहीं", "हाँ मूंगफली", "हाँ बाद में"),
-        *("ठीकठाक", "सब ठीकठाक"),
-        *("जीरा", "जीरा राइस", "हाँ जीरा राइस", "ठीक है क्या", "क्या", "हाँ?", "कर दो कैंसल"),
+        *(
+            "ठीकठाक",
+            "सब ठीकठाक",
+            "जीरा",
+            "जीरा राइस",
+            "हाँ जीरा राइस",
+            "ठीक है क्या",
+            "क्या",
+            "हाँ?",
+            "कर दो कैंसल",
+        ),
         *("कैंसल कर दो", "हा हा हा", "ऑर्डर", "प्लीज़", "अभी", "दो", "मगर हाँ", "हाँ 👎"),
         # Words we don't know, and marks without a letter.
         *("ठीक है रहने दो", "रहने दो", "कर दो ना", "हाँ मगर एक और", "मत कर दो", "हाँ पर अभी नहीं"),
@@ -279,7 +288,9 @@ def test_a_limit_we_cannot_read_is_noticed(message: str, unread: list[str]) -> N
         ("no, honey", {"avoid": ["honey"]}),
         ("matlab water chestnut", {"avoid": ["water chestnut"]}),
         ("honey and jackfruit", {"avoid": ["honey", "jackfruit"]}),
-        ("it's a masala mix", {"avoid": ["masala mix"]}),
+        ("kiwi fruit", {"avoid": ["kiwi fruit"]}),
+        ("oh sorry, raw honey", {"avoid": ["honey"]}),
+        ("strawberries", {"avoid": ["strawberries"]}),
         ("vegetarian", {"diet": "veg"}),
         ("it's jain", {"diet": "jain"}),
     ],
@@ -292,7 +303,7 @@ def test_the_english_word_is_read(answer: str, expected: dict[str, Any]) -> None
 @pytest.mark.parametrize(
     "answer",
     [
-        *("it's a city", "a city", "it is my brother's name", "Delhi", "not a food", "शहर है"),
+        *("it's a city", "it is my brother's name", "it's Delhi", "not a food", "शहर है"),
         *("it's not an allergy", "I'm not allergic, no allergy", "एलर्जी नहीं है", "खाने की चीज़ नहीं है"),
     ],
 )

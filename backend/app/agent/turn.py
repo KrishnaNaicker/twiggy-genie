@@ -41,6 +41,7 @@ from app.domain.chat_limits import (
     asks_about_a_limit,
     drops_the_limit,
     find_limits,
+    find_unread_allergies,
     find_unread_limits,
     numbers_in,
 )
@@ -614,7 +615,14 @@ class Turn:
     def next_unread(self, message: str) -> str | None:
         """Note the Hindi words we can't read, and return the next one to ask about."""
         chat = self.chat
-        closed = {*chat.unread, *chat.not_food}
+        for word in find_unread_allergies(message):
+            if word in chat.not_food:
+                # "It's a city" can't have been about this, so it is worth another question.
+                chat.not_food.remove(word)
+                chat.asked.remove(word)
+            if word not in chat.allergies:
+                chat.allergies.append(word)
+        closed = {*chat.unread, *chat.not_food, *chat.named}
         chat.unread += [word for word in find_unread_limits(message) if word not in closed]
         return next((word for word in chat.unread if word not in chat.asked), None)
 
@@ -633,7 +641,9 @@ class Turn:
             if len(chat.unread) != 1 or answer.kind != "not_food":
                 return None
             [asking] = chat.unread
-        if answer.kind == "unclear":
+        # What somebody is allergic to closes on the name of a food, and on nothing else.
+        is_open = asking in chat.allergies and not answer.limits.avoid
+        if answer.kind == "unclear" or is_open:
             if not re.search(r"[A-Za-z]{3}", message) or is_clear_yes(message):
                 return None
             return (
@@ -644,6 +654,7 @@ class Turn:
         chat.unread.remove(asking)
         chat.limits = chat.limits.merge(answer.limits)
         if answer.kind == "named":
+            chat.named.append(asking)
             return None
         chat.not_food.append(asking)
         # A ticket may still say "Not confirmed" for it.

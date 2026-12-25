@@ -51,6 +51,8 @@ class Refused(NamedTuple):
     allergies: list[str]
     # Hindi words we can't read.
     unread: list[str]
+    # Those of them that the sentence calls an allergy, and doesn't only refuse.
+    unread_allergies: list[str]
 
 
 ENGLISH_NAMES = {
@@ -91,7 +93,8 @@ def find_refused(sentence: str) -> Refused:
             refused += things_refused(words, at)
     unread = [word for word in [*refused, *allergies] if has_hindi(word)]
     known = [ENGLISH_NAMES.get(word, word) for word in allergies if not has_hindi(word)]
-    return Refused(list(dict.fromkeys(known)), list(dict.fromkeys(unread)))
+    worst = [word for word in allergies if has_hindi(word)]
+    return Refused(*(list(dict.fromkeys(found)) for found in (known, unread, worst)))
 
 
 def is_refusal(words: list[str], at: int) -> bool:

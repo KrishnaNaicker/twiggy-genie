@@ -112,8 +112,9 @@ same way, see [words.ts](../web/src/lib/words.ts).
 
 When a message in Hindi script refuses something that the code can't read, or names it as an allergy,
 Genie asks for the English word (`done: question`), one word at a time, and a `cart` event voids the
-ticket. The word stays on every new ticket as a stamp with `confirmed: false` until the user says
-what it is, or that it is no food.
+ticket. The word stays on every new ticket as a stamp with `confirmed: false` until the user names
+the food. A word that was only refused also goes away after a direct "it's a city". One from an
+allergy doesn't.
 
 Voice needs nothing from the API. The browser turns speech into the text of an ordinary message, so
 a spoken yes goes through the same check as a typed one.
