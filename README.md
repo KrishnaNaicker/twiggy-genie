@@ -299,7 +299,7 @@ had tried some of them while writing the prompt.
 | G2 | Preferences from past orders | Done | "Your usual", after two orders from one place |
 | G3 | Live order tracking in the chat | Done | Sent by the server as it happens |
 | Bonus | Hinglish | Done | The chat and the whole ticket. Hindi script is understood too, and answered in Hinglish |
-| Bonus | Voice, in and out | Partly done | Built and tested with a stand-in for the browser's speech engine, not yet with a real microphone |
+| Bonus | Voice, in and out | Done | Tried on the live site with a real microphone, on one phone in Chrome, in English and Hindi. It depends on the browser |
 | Bonus | Suggestions by time of day | Done | A new chat suggests food by Indian time |
 | Bonus | Suggestions by weather | Not built | |
 | Bonus | Group orders from a shared link | Not built | |
@@ -357,7 +357,8 @@ Krishna approved the plan, the design, the rules and the wording. We know of no 
 - **Vegan can't be promised,** because the menus have no such label.
 - **Opening hours are shown but not enforced.** Only restaurants marked closed refuse orders.
 - **Voice depends on the browser.** The button is hidden where there is no speech engine. Some browsers
-  send the audio to their maker. We tested it with a stand-in, not yet with a real microphone.
+  send the audio to their maker. Speaking and reading aloud were tested with a real microphone on one
+  phone only, in Chrome, in English and Hindi.
 - **Hindi script is read from a word list.** For an unknown word that may be an allergy, Genie asks for
   the English one.
 - **Genie has a daily spending limit** for each user, each network and the whole site. The order button
